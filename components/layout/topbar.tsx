@@ -21,6 +21,8 @@ function getPageTitle(pathname: string) {
   if (pathname.startsWith("/guardia/rondas")) return "Rondas";
   if (pathname.startsWith("/guardia/visitas")) return "Visitas";
   if (pathname.startsWith("/guardia/bitacora")) return "Bitácora";
+  if (pathname.startsWith("/usuarios")) return "Usuarios";
+  if (pathname.startsWith("/residentes/anunciar")) return "Anunciar visita";
   if (pathname.startsWith("/residentes/residencia")) return "Mi residencia";
   if (pathname.startsWith("/residentes")) return "Mis visitas";
   if (pathname.startsWith("/ajustes")) return "Ajustes";
@@ -37,6 +39,8 @@ function getPageDescription(pathname: string) {
     return "Validación y seguimiento de visitas.";
   if (pathname.startsWith("/guardia/bitacora"))
     return "Registro cronológico de eventos y novedades.";
+  if (pathname.startsWith("/usuarios"))
+    return "Cuentas de residencias, guardias y supervisores.";
   if (pathname.startsWith("/residentes/residencia"))
     return "Quiénes pueden autorizar en tu casa.";
   if (pathname.startsWith("/residentes"))
@@ -83,7 +87,7 @@ export function Topbar() {
             />
           </div>
 
-          {user?.role !== "resident" ? (
+          {user?.role === "guard" ? (
           <button
             type="button"
             onClick={openDetectionsModal}

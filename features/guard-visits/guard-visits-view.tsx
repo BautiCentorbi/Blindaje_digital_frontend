@@ -1,21 +1,23 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { VisitStatus } from "@/lib/mocks/visits.mock";
+import type { VisitItem, VisitStatus } from "@/lib/mocks/visits.mock";
 import { ManualEntryModal } from "./manual-entry-modal";
-import { VisitsToolbar } from "./visits-toolbar";
+import { bySchedule, isAnnounced } from "@/lib/visits";
+import { VisitsToolbar, type VisitFilter } from "./visits-toolbar";
 import { VisitsList } from "./visits-list";
 import { VisitDetailModal } from "./visit-detail-modal";
 import { useGuardVisits } from "./guard-visits-provider";
 
-type VisitFilter = "all" | "pending" | "active" | "checked_out" | "rejected";
-
 function isNotGranted(status: VisitStatus) {
-  return status === "rejected" || status === "expired";
+  return ["rejected", "expired", "cancelled"].includes(status);
 }
 
-function isActiveVisit(status: VisitStatus) {
-  return status === "approved" || status === "checked_in";
+function isActiveVisit(visit: VisitItem) {
+  return (
+    visit.status === "checked_in" ||
+    (visit.status === "approved" && !isAnnounced(visit))
+  );
 }
 
 export function GuardVisitsView() {
@@ -57,8 +59,11 @@ export function GuardVisitsView() {
 
   const filteredVisits = useMemo(() => {
     if (activeFilter === "all") return searchedVisits;
+    if (activeFilter === "announced") {
+      return searchedVisits.filter(isAnnounced).sort(bySchedule);
+    }
     if (activeFilter === "active") {
-      return searchedVisits.filter((visit) => isActiveVisit(visit.status));
+      return searchedVisits.filter(isActiveVisit);
     }
     if (activeFilter === "rejected") {
       return searchedVisits.filter((visit) => isNotGranted(visit.status));
@@ -70,7 +75,8 @@ export function GuardVisitsView() {
     () => ({
       all: visits.length,
       pending: visits.filter((visit) => visit.status === "pending").length,
-      active: visits.filter((visit) => isActiveVisit(visit.status)).length,
+      announced: visits.filter(isAnnounced).length,
+      active: visits.filter(isActiveVisit).length,
       checked_out: visits.filter((visit) => visit.status === "checked_out")
         .length,
       rejected: visits.filter((visit) => isNotGranted(visit.status)).length,
@@ -164,6 +170,7 @@ export function GuardVisitsView() {
 
               <div className="mt-5 grid gap-3">
                 <SummaryItem label="Total" value={counts.all} />
+                <SummaryItem label="Anunciadas" value={counts.announced} />
                 <SummaryItem label="Pendientes" value={counts.pending} />
                 <SummaryItem label="Activas" value={counts.active} />
                 <SummaryItem label="Finalizadas" value={counts.checked_out} />
@@ -173,9 +180,9 @@ export function GuardVisitsView() {
             <div className="rounded-[28px] border border-[#e7e7ee] bg-white p-5 shadow-[0_18px_50px_-30px_rgba(0,0,0,0.18)]">
               <p className="text-sm font-medium text-[#6D28D9]">Criterio UI</p>
               <p className="mt-3 text-sm leading-6 text-[#666670]">
-                Las detecciones automáticas siguen activas en toda la app. El
-                guardia registra las visitas, pero nadie ingresa hasta que el
-                residente lo autoriza.
+                Las visitas anunciadas ya tienen la autorización de la casa:
+                compará los datos y registrá el ingreso. A las demás las tiene
+                que autorizar la residencia en el momento.
               </p>
             </div>
           </div>

@@ -23,6 +23,15 @@ export type ResidentOption = {
   unit: string | null;
 };
 
+export type AnnouncedVisitInput = {
+  visitorName: string;
+  visitorDocument: string;
+  /** ISO 8601 con zona horaria. */
+  scheduledAt: string;
+  vehiclePlate?: string;
+  companions: { name: string; document: string }[];
+};
+
 export type ManualVisitInput = {
   visitorName: string;
   visitorDocument: string;
@@ -48,6 +57,7 @@ function mapStatus(s: string): VisitStatus {
     case "COMPLETED":   return "checked_out";
     case "REJECTED":    return "rejected";
     case "EXPIRED":     return "expired";
+    case "CANCELLED":   return "cancelled";
     default:            return "pending";
   }
 }
@@ -106,6 +116,10 @@ export const fetchResidents = () =>
 
 export const registerManualVisit = (input: ManualVisitInput) =>
   postVisit("/api/visits/manual", input);
+export const announceVisit = (input: AnnouncedVisitInput) =>
+  postVisit("/api/visits", input);
+export const cancelVisit = (id: string) =>
+  postVisit(`/api/visits/${id}/cancel`);
 export const approveVisit = (id: string) =>
   postVisit(`/api/visits/${id}/approve`);
 export const rejectVisit = (id: string) =>

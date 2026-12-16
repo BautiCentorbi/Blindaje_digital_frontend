@@ -1,0 +1,41 @@
+import type { HouseholdMember } from "./household";
+import { apiFetch } from "./client";
+
+export type AccountRole = "RESIDENT" | "GUARD" | "SUPERVISOR";
+
+export type Account = {
+  id: number;
+  username: string;
+  fullName: string;
+  unit: string | null;
+  role: AccountRole;
+  status: "ACTIVE" | "INACTIVE" | "SUSPENDED";
+  members: HouseholdMember[];
+};
+
+export type NewAccountInput = {
+  username: string;
+  fullName: string;
+  role: AccountRole;
+  unit?: string;
+};
+
+const USERS = "/api/users";
+
+const post = <T>(path: string, body?: unknown) =>
+  apiFetch<T>(path, {
+    method: "POST",
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+
+export const fetchAccounts = () => apiFetch<Account[]>(USERS);
+export const createAccount = (input: NewAccountInput) =>
+  post<{ user: Account; password: string }>(USERS, input);
+export const resetPassword = (id: number) =>
+  post<{ password: string }>(`${USERS}/${id}/password`);
+export const setAccountActive = (id: number, active: boolean) =>
+  post<{ status: Account["status"] }>(
+    `${USERS}/${id}/${active ? "activate" : "suspend"}`,
+  );
+export const resetMemberPin = (id: number, memberId: number) =>
+  post<{ pin: string }>(`${USERS}/${id}/members/${memberId}/pin`);

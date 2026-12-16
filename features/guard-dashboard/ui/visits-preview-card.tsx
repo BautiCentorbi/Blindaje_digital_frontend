@@ -77,5 +77,6 @@ function getVisitStatusLabel(status: VisitItem["status"]) {
   if (status === "checked_in") return "En sitio";
   if (status === "checked_out") return "Finalizada";
   if (status === "expired") return "Vencida";
+  if (status === "cancelled") return "Cancelada";
   return "Rechazada";
 }

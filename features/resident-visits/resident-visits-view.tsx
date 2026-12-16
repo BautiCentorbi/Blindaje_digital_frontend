@@ -1,6 +1,14 @@
 "use client";
 
-import { approveVisit, fetchOwnVisits, rejectVisit } from "@/lib/api/visits";
+import { useState } from "react";
+import Link from "next/link";
+import {
+  approveVisit,
+  cancelVisit,
+  fetchOwnVisits,
+  rejectVisit,
+} from "@/lib/api/visits";
+import { bySchedule, formatSchedule } from "@/lib/visits";
 import { VisitStatusBadge } from "@/features/guard-visits/visit-status-badge";
 import type { VisitItem } from "@/lib/mocks/visits.mock";
 import { useLiveVisits } from "@/shared/hooks/use-live-visits";
@@ -13,7 +21,13 @@ export function ResidentVisitsView() {
     useLiveVisits(fetchOwnVisits);
 
   const requests = visits.filter((visit) => visit.status === "pending");
-  const others = visits.filter((visit) => visit.status !== "pending");
+  // Todo lo autorizado que todavía no entró, lo haya cargado la casa o la guardia.
+  const upcoming = visits
+    .filter((visit) => visit.status === "approved")
+    .sort(bySchedule);
+  const others = visits.filter(
+    (visit) => visit.status !== "pending" && visit.status !== "approved",
+  );
 
   async function answer(id: string, action: typeof approveVisit) {
     const done = await runAction(() => action(id));
@@ -76,6 +90,36 @@ export function ResidentVisitsView() {
         </div>
       </div>
 
+      <div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold tracking-[-0.02em] text-[#18181b]">
+            Por llegar
+          </h2>
+          <Link
+            href="/residentes/anunciar"
+            className="inline-flex min-h-12 items-center rounded-2xl bg-[#6D28D9] px-5 text-sm font-medium text-white transition hover:bg-violet-700"
+          >
+            Anunciar visita
+          </Link>
+        </div>
+        {upcoming.length > 0 ? (
+          <ul className="mt-3 divide-y divide-[#efeff4] rounded-[24px] border border-[#e7e7ee] bg-white px-4">
+            {upcoming.map((visit) => (
+              <UpcomingRow
+                key={visit.id}
+                visit={visit}
+                onCancel={() => runAction(() => cancelVisit(visit.id))}
+              />
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-3 text-sm leading-6 text-[#666670]">
+            Si esperás a alguien, anuncialo: la guardia lo deja pasar sin
+            llamarte.
+          </p>
+        )}
+      </div>
+
       {others.length > 0 ? (
         <div>
           <h2 className="text-lg font-semibold tracking-[-0.02em] text-[#18181b]">
@@ -89,6 +133,76 @@ export function ResidentVisitsView() {
         </div>
       ) : null}
     </section>
+  );
+}
+
+function UpcomingRow({
+  visit,
+  onCancel,
+}: {
+  visit: VisitItem;
+  onCancel: () => Promise<boolean>;
+}) {
+  const [isConfirming, setIsConfirming] = useState(false);
+  const [isBusy, setIsBusy] = useState(false);
+
+  async function handleCancel() {
+    setIsBusy(true);
+    await onCancel();
+    setIsBusy(false);
+    setIsConfirming(false);
+  }
+
+  return (
+    <li className="py-4">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate text-base font-medium text-[#1f1f24]">
+            {visit.visitorName}
+          </p>
+          <p className="mt-0.5 text-sm text-[#666670]">
+            Llega {formatSchedule(visit)}
+          </p>
+          <p className="mt-0.5 text-sm text-[#4f4f59]">
+            Autorizó: {visit.decidedBy}
+          </p>
+        </div>
+        {isConfirming ? null : (
+          <button
+            type="button"
+            onClick={() => setIsConfirming(true)}
+            className="min-h-11 text-sm font-medium text-red-700 underline"
+          >
+            Cancelar
+          </button>
+        )}
+      </div>
+
+      {isConfirming ? (
+        <div className="mt-3">
+          <p className="text-sm text-[#1f1f24]">
+            La guardia ya no va a dejar pasar a {visit.visitorName}.
+          </p>
+          <div className="mt-3 flex gap-2">
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={handleCancel}
+              className="min-h-11 rounded-2xl bg-red-700 px-4 text-sm font-medium text-white disabled:opacity-60"
+            >
+              Cancelar la visita
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsConfirming(false)}
+              className="min-h-11 rounded-2xl border border-[#e4e4ea] bg-white px-4 text-sm font-medium text-[#4f4f59]"
+            >
+              Mantenerla
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </li>
   );
 }
 

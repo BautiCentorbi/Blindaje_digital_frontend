@@ -153,7 +153,7 @@ export function GuardVisitsProvider({ children }: { children: ReactNode }) {
       ) : null}
 
       <DetectionReviewModal
-        open={isStaff && Boolean(detectionInReview)}
+        open={user?.role === "guard" && Boolean(detectionInReview)}
         detection={detectionInReview}
         suggestedVisit={suggestedVisit}
         onClose={() => setSelectedDetectionId(null)}

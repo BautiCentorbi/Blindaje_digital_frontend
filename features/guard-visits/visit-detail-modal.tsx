@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 import type { VisitItem } from "@/lib/mocks/visits.mock";
+import { formatSchedule } from "@/lib/visits";
 import { VisitStatusBadge } from "./visit-status-badge";
 
 type VisitDetailModalProps = {
@@ -46,7 +47,7 @@ export function VisitDetailModal({
           <DetailRow label="Documento" value={visit.documentId} />
           <DetailRow label="Residente" value={visit.residentName} />
           <DetailRow label="Destino" value={visit.destination} />
-          <DetailRow label="Horario" value={visit.expectedTime} />
+          <DetailRow label="Horario" value={formatSchedule(visit)} />
           <DetailRow
             label="Hora de ingreso"
             value={visit.horaIngreso ?? "Sin registro"}

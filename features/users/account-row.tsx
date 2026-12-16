@@ -1,0 +1,179 @@
+"use client";
+
+import { useState } from "react";
+import type { HouseholdMember } from "@/lib/api/household";
+import type { Account } from "@/lib/api/users";
+
+const roleNames: Record<Account["role"], string> = {
+  RESIDENT: "Residencia",
+  GUARD: "Guardia",
+  SUPERVISOR: "Supervisor",
+};
+
+type Confirmation = {
+  message: string;
+  label: string;
+  action: () => Promise<void>;
+};
+
+type AccountRowProps = {
+  account: Account;
+  onResetPassword: () => Promise<void>;
+  onSetActive: (active: boolean) => Promise<void>;
+  onResetPin: (member: HouseholdMember) => Promise<void>;
+};
+
+export function AccountRow({
+  account,
+  onResetPassword,
+  onSetActive,
+  onResetPin,
+}: AccountRowProps) {
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const [isBusy, setIsBusy] = useState(false);
+  const isActive = account.status === "ACTIVE";
+
+  async function run(action: () => Promise<void>) {
+    setIsBusy(true);
+    await action();
+    setIsBusy(false);
+    setConfirmation(null);
+  }
+
+  return (
+    <li className="py-5">
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+        <div className="min-w-0">
+          <p className="text-base font-medium text-[#1f1f24]">
+            {account.fullName}
+            {isActive ? null : (
+              <span className="ml-2 rounded-full bg-red-50 px-2.5 py-1 text-xs font-medium text-red-700">
+                Suspendida
+              </span>
+            )}
+          </p>
+          <p className="mt-0.5 break-words text-sm text-[#666670]">
+            {account.unit ?? roleNames[account.role]}. Usuario:{" "}
+            {account.username}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-x-5">
+          <RowAction
+            onClick={() =>
+              setConfirmation({
+                message:
+                  "Se genera una contraseña nueva y se cierran todas las sesiones de esta cuenta.",
+                label: "Generar contraseña",
+                action: onResetPassword,
+              })
+            }
+          >
+            Nueva contraseña
+          </RowAction>
+          {isActive ? (
+            <RowAction
+              danger
+              onClick={() =>
+                setConfirmation({
+                  message:
+                    "Pierde el acceso ahora mismo, en todos sus dispositivos. Se puede reactivar después.",
+                  label: "Suspender cuenta",
+                  action: () => onSetActive(false),
+                })
+              }
+            >
+              Suspender
+            </RowAction>
+          ) : (
+            <RowAction onClick={() => run(() => onSetActive(true))}>
+              Reactivar
+            </RowAction>
+          )}
+        </div>
+      </div>
+
+      {account.role === "RESIDENT" && account.members.length === 0 ? (
+        <p className="mt-2 text-sm text-[#666670]">
+          Todavía nadie entró. La primera persona que lo haga queda como
+          titular.
+        </p>
+      ) : null}
+
+      {account.members.length > 0 ? (
+        <ul className="mt-2 border-l-2 border-[#efeff4] pl-4">
+          {account.members.map((member) => (
+            <li
+              key={member.id}
+              className="flex flex-wrap items-center justify-between gap-x-4 text-sm text-[#4f4f59]"
+            >
+              <span>
+                {member.fullName}
+                {member.isOwner ? " (titular)" : ""}
+              </span>
+              <RowAction
+                onClick={() =>
+                  setConfirmation({
+                    message: `Se genera un PIN nuevo para ${member.fullName}. Su casa recibe un aviso del cambio.`,
+                    label: "Generar PIN",
+                    action: () => onResetPin(member),
+                  })
+                }
+              >
+                Restablecer PIN
+              </RowAction>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {confirmation ? (
+        <div className="mt-3 rounded-2xl bg-[#f4f4f8] p-4">
+          <p className="text-sm leading-6 text-[#1f1f24]">
+            {confirmation.message}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={() => run(confirmation.action)}
+              className="min-h-11 rounded-2xl bg-[#18181b] px-4 text-sm font-medium text-white disabled:opacity-60"
+            >
+              {confirmation.label}
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmation(null)}
+              className="min-h-11 rounded-2xl border border-[#e4e4ea] bg-white px-4 text-sm font-medium text-[#4f4f59]"
+            >
+              Cancelar
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </li>
+  );
+}
+
+function RowAction({
+  danger,
+  onClick,
+  children,
+}: {
+  danger?: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={[
+        "min-h-11 text-sm font-medium underline",
+        danger ? "text-red-700" : "text-[#6D28D9]",
+      ].join(" ")}
+    >
+      {children}
+    </button>
+  );
+}

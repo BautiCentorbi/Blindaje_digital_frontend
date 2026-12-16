@@ -55,6 +55,14 @@ export const residentNavigation = [
   },
 ];
 
+const usersItem = { label: "Usuarios", href: "/usuarios", icon: Users };
+
 export function getNavigation(role?: UserRole) {
-  return role === "resident" ? residentNavigation : navigation;
+  if (role === "resident") return residentNavigation;
+  if (role === "admin_global") return [usersItem, ...navigation];
+  // Todavía no está definido qué visitas puede ver un supervisor.
+  if (role === "admin_local") {
+    return navigation.filter((item) => item.href !== "/guardia/visitas");
+  }
+  return navigation;
 }

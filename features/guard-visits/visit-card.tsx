@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { DoorOpen, DoorClosed, Eye, XCircle } from "lucide-react";
 import type { VisitItem } from "@/lib/mocks/visits.mock";
+import { formatSchedule, isAnnounced, isTooEarly } from "@/lib/visits";
 import { ExpiryCountdown } from "@/shared/ui/expiry-countdown";
+import { VisitCompareDialog } from "./visit-compare-dialog";
 import { VisitStatusBadge } from "./visit-status-badge";
 
 type VisitCardProps = {
@@ -22,6 +24,8 @@ export function VisitCard({
   onView,
 }: VisitCardProps) {
   const [isBusy, setIsBusy] = useState(false);
+  const [isComparing, setIsComparing] = useState(false);
+  const announced = isAnnounced(visit);
   const [currentTime, setCurrentTime] = useState(() => Date.now());
 
   useEffect(() => {
@@ -62,21 +66,29 @@ export function VisitCard({
 
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm text-[#666670]">
         <span>DNI: {visit.documentId}</span>
-        <span>Hora: {visit.expectedTime}</span>
+        <span>
+          {announced ? "Llega" : "Fecha"}: {formatSchedule(visit)}
+        </span>
         <span>Patente: {visit.vehiclePlate ?? "—"}</span>
       </div>
 
       {visit.decidedBy ? (
         <p className="mt-3 text-sm font-medium text-[#1f1f24]">
-          {visit.status === "rejected" ? "Rechazó" : "Autorizó"}:{" "}
+          {visit.status === "rejected"
+            ? "Rechazó"
+            : announced
+              ? "Anunció"
+              : "Autorizó"}
+          :{" "}
           {visit.decidedBy}
         </p>
       ) : null}
 
       {visit.status === "expired" ? (
         <p className="mt-3 text-sm font-medium text-[#4f4f59]">
-          Nadie de la residencia respondió a tiempo. Para insistir, cargá un
-          ingreso nuevo.
+          {visit.decidedBy
+            ? "La persona no llegó y la autorización venció."
+            : "Nadie de la residencia respondió a tiempo. Para insistir, cargá un ingreso nuevo."}
         </p>
       ) : null}
 
@@ -131,7 +143,24 @@ export function VisitCard({
           </>
         ) : null}
 
-        {visit.status === "approved" ? (
+        {announced ? (
+          isTooEarly(visit) ? (
+            <span className="inline-flex items-center px-1 py-2 text-sm text-[#666670]">
+              Todavía no es el día
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setIsComparing(true)}
+              className="inline-flex items-center gap-2 rounded-2xl bg-sky-700 px-3 py-2 text-sm font-medium text-white transition hover:bg-sky-800"
+            >
+              <DoorOpen className="h-4 w-4" />
+              Llegó: comparar datos
+            </button>
+          )
+        ) : null}
+
+        {visit.status === "approved" && !announced ? (
           <button
             type="button"
             disabled={isBusy}
@@ -155,6 +184,14 @@ export function VisitCard({
           </button>
         ) : null}
       </div>
+
+      {isComparing ? (
+        <VisitCompareDialog
+          visit={visit}
+          onConfirm={() => onCheckIn(visit.id)}
+          onClose={() => setIsComparing(false)}
+        />
+      ) : null}
     </article>
   );
 }

@@ -1,6 +1,12 @@
 "use client";
 
-type VisitFilter = "all" | "pending" | "active" | "checked_out" | "rejected";
+export type VisitFilter =
+  | "all"
+  | "announced"
+  | "pending"
+  | "active"
+  | "checked_out"
+  | "rejected";
 
 type VisitsToolbarProps = {
   activeFilter: VisitFilter;
@@ -12,10 +18,11 @@ type VisitsToolbarProps = {
 
 const filters: { value: VisitFilter; label: string }[] = [
   { value: "all", label: "Todas" },
+  { value: "announced", label: "Anunciadas" },
   { value: "pending", label: "Pendientes" },
   { value: "active", label: "Activas" },
   { value: "checked_out", label: "Finalizadas" },
-  { value: "rejected", label: "Rechazadas o vencidas" },
+  { value: "rejected", label: "Sin ingreso" },
 ];
 
 export function VisitsToolbar({

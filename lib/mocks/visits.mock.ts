@@ -4,7 +4,8 @@
   | "checked_in"
   | "checked_out"
   | "rejected"
-  | "expired";
+  | "expired"
+  | "cancelled";
 
 export type VisitItem = {
   id: string;

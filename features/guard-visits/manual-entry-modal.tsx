@@ -10,15 +10,13 @@ import {
 import { X, ScanText, CarFront } from "lucide-react";
 import { OcrScanModal, type OcrDniResult } from "./ocr-scan-modal";
 import { LprScanModal, type LprResult } from "./lpr-scan-modal";
-import { CompanionsForm } from "./companions-form";
+import { isValidDocument, onlyDigits } from "@/lib/visits";
+import { CompanionsForm } from "@/shared/ui/companions-form";
 
 type ManualEntryModalProps = {
   onClose: () => void;
   onSubmit: (input: ManualVisitInput) => Promise<boolean>;
 };
-
-const onlyDigits = (value: string) => value.replace(/\D/g, "");
-const isValidDocument = (value: string) => /^\d{7,8}$/.test(onlyDigits(value));
 
 function residentLabel({ fullName, unit }: ResidentOption) {
   return unit ? `${fullName} · ${unit}` : fullName;

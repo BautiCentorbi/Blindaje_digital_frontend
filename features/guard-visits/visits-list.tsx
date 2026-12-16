@@ -1,9 +1,9 @@
 ﻿"use client";
 
 import type { VisitItem } from "@/lib/mocks/visits.mock";
+import { bySchedule, isAnnounced } from "@/lib/visits";
 import { VisitCard } from "./visit-card";
-
-type VisitFilter = "all" | "pending" | "active" | "checked_out" | "rejected";
+import type { VisitFilter } from "./visits-toolbar";
 
 type VisitsListProps = {
   visits: VisitItem[];
@@ -15,7 +15,7 @@ type VisitsListProps = {
 };
 
 const isClosed = (visit: VisitItem) =>
-  ["checked_out", "rejected", "expired"].includes(visit.status);
+  ["checked_out", "rejected", "expired", "cancelled"].includes(visit.status);
 
 export function VisitsList({
   visits,
@@ -39,12 +39,12 @@ export function VisitsList({
   }
 
   if (activeFilter === "all") {
-    const openVisits = visits.filter(
-      (visit) => !isClosed(visit),
-    );
-    const closedVisits = visits.filter(
-      isClosed,
-    );
+    // Primero lo que requiere atención; después las anunciadas, por orden de llegada.
+    const openVisits = [
+      ...visits.filter((visit) => !isClosed(visit) && !isAnnounced(visit)),
+      ...visits.filter(isAnnounced).sort(bySchedule),
+    ];
+    const closedVisits = visits.filter(isClosed);
 
     return (
       <div className="space-y-6">
