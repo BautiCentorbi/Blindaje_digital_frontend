@@ -1,37 +1,28 @@
 ﻿"use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { getErrorMessage } from "@/lib/api/client";
+import {
+  fetchResidents,
+  type ManualVisitInput,
+  type ResidentOption,
+} from "@/lib/api/visits";
 import { X, ScanText, CarFront } from "lucide-react";
 import { OcrScanModal, type OcrDniResult } from "./ocr-scan-modal";
 import { LprScanModal, type LprResult } from "./lpr-scan-modal";
 import { CompanionsForm } from "./companions-form";
 
-type ResidentOption = {
-  id: string;
-  label: string;
-};
-
-export type ManualEntryPayload = {
-  entryType: "pedestrian" | "vehicle";
-  firstName: string;
-  lastName: string;
-  documentId: string;
-  residentId: string;
-  residentLabel: string;
-  companions: {
-    fullName: string;
-    documentId: string;
-  }[];
-  vehiclePlate?: string;
-  driverLicenseNumber?: string;
-};
-
 type ManualEntryModalProps = {
-  open: boolean;
-  residents: ResidentOption[];
   onClose: () => void;
-  onSubmit: (payload: ManualEntryPayload) => void;
+  onSubmit: (input: ManualVisitInput) => Promise<boolean>;
 };
+
+const onlyDigits = (value: string) => value.replace(/\D/g, "");
+const isValidDocument = (value: string) => /^\d{7,8}$/.test(onlyDigits(value));
+
+function residentLabel({ fullName, unit }: ResidentOption) {
+  return unit ? `${fullName} · ${unit}` : fullName;
+}
 
 const emptyCompanions = [
   { fullName: "", documentId: "" },
@@ -41,14 +32,15 @@ const emptyCompanions = [
 ];
 
 export function ManualEntryModal({
-  open,
-  residents,
   onClose,
   onSubmit,
 }: ManualEntryModalProps) {
   const [entryType, setEntryType] = useState<"pedestrian" | "vehicle">(
     "pedestrian",
   );
+  const [residents, setResidents] = useState<ResidentOption[]>([]);
+  const [residentsError, setResidentsError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [documentId, setDocumentId] = useState("");
@@ -60,21 +52,32 @@ export function ManualEntryModal({
   const [isOcrOpen, setIsOcrOpen] = useState(false);
   const [isLprOpen, setIsLprOpen] = useState(false);
 
+  useEffect(() => {
+    fetchResidents()
+      .then(setResidents)
+      .catch((cause) => setResidentsError(getErrorMessage(cause)));
+  }, []);
+
   const selectedResident = useMemo(
-    () => residents.find((resident) => resident.id === residentId) ?? null,
+    () =>
+      residents.find((resident) => String(resident.id) === residentId) ?? null,
     [residentId, residents],
   );
   const isVehicleEntry = entryType === "vehicle";
+  const activeCompanions = companions.slice(0, companionsCount);
+  const hasValidCompanions = activeCompanions.every(
+    (companion) =>
+      companion.fullName.trim() && isValidDocument(companion.documentId),
+  );
   const canSubmit =
+    hasValidCompanions &&
     firstName.trim().length > 0 &&
     lastName.trim().length > 0 &&
-    documentId.trim().length > 0 &&
+    isValidDocument(documentId) &&
     residentId.trim().length > 0 &&
     (!isVehicleEntry ||
       (vehiclePlate.trim().length > 0 &&
         driverLicenseNumber.trim().length > 0));
-
-  if (!open) return null;
 
   function handleClose() {
     onClose();
@@ -104,30 +107,27 @@ export function ManualEntryModal({
     );
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!canSubmit) return;
+    if (!canSubmit || isSubmitting) return;
 
-    const companionsPayload = companions
-      .slice(0, companionsCount)
-      .filter(
-        (companion) => companion.fullName.trim() && companion.documentId.trim(),
-      );
-
-    onSubmit({
-      entryType,
-      firstName,
-      lastName,
-      documentId,
-      residentId,
-      residentLabel: selectedResident?.label ?? "",
-      companions: companionsPayload,
+    setIsSubmitting(true);
+    const saved = await onSubmit({
+      visitorName: `${firstName.trim()} ${lastName.trim()}`,
+      visitorDocument: onlyDigits(documentId),
+      residentId: Number(residentId),
       vehiclePlate: isVehicleEntry ? vehiclePlate : undefined,
-      driverLicenseNumber: isVehicleEntry ? driverLicenseNumber : undefined,
+      driverLicense: isVehicleEntry ? driverLicenseNumber : undefined,
+      companions: activeCompanions.map(({ fullName, documentId: document }) => ({
+        name: fullName,
+        document: onlyDigits(document),
+      })),
     });
+    setIsSubmitting(false);
 
-    onClose();
+    // Si falla queda abierto, para no perder lo cargado.
+    if (saved) onClose();
   }
 
   return (
@@ -247,10 +247,15 @@ export function ManualEntryModal({
                     <option value="">Seleccionar residente</option>
                     {residents.map((resident) => (
                       <option key={resident.id} value={resident.id}>
-                        {resident.label}
+                        {residentLabel(resident)}
                       </option>
                     ))}
                   </select>
+                  {residentsError ? (
+                    <p role="alert" className="text-sm text-red-700">
+                      No se pudieron cargar los residentes. {residentsError}
+                    </p>
+                  ) : null}
                 </div>
               </div>
 
@@ -297,7 +302,9 @@ export function ManualEntryModal({
                   </p>
                   <p>
                     <span className="font-medium">Residente:</span>{" "}
-                    {selectedResident?.label || "Sin seleccionar"}
+                    {selectedResident
+                      ? residentLabel(selectedResident)
+                      : "Sin seleccionar"}
                   </p>
                   {isVehicleEntry ? (
                     <>
@@ -320,7 +327,11 @@ export function ManualEntryModal({
 
               {!canSubmit ? (
                 <p className="text-sm text-[#666670]">
-                  Completá nombre, apellido, DNI y residente para registrar la visita.
+                  Completá nombre, apellido, DNI (7 u 8 dígitos) y residente para
+                  registrar la visita.
+                  {hasValidCompanions
+                    ? ""
+                    : " Falta el nombre o el DNI de algún acompañante."}
                   {isVehicleEntry
                     ? " En ingresos vehiculares también se requiere patente y licencia."
                     : ""}
@@ -329,10 +340,10 @@ export function ManualEntryModal({
 
               <button
                 type="submit"
-                disabled={!canSubmit}
+                disabled={!canSubmit || isSubmitting}
                 className="w-full rounded-2xl bg-[#6D28D9] px-4 py-3 text-sm font-medium text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                Registrar visita
+                {isSubmitting ? "Registrando..." : "Registrar y pedir autorización"}
               </button>
             </div>
           </form>

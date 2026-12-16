@@ -8,17 +8,15 @@ type VisitFilter = "all" | "pending" | "active" | "checked_out" | "rejected";
 type VisitsListProps = {
   visits: VisitItem[];
   activeFilter: VisitFilter;
-  onApprove: (visitId: string) => void;
-  onReject: (visitId: string) => void;
-  onCheckIn: (visitId: string) => void;
-  onCheckOut: (visitId: string) => void;
+  onReject: (visitId: string) => Promise<boolean>;
+  onCheckIn: (visitId: string) => Promise<boolean>;
+  onCheckOut: (visitId: string) => Promise<boolean>;
   onView: (visitId: string) => void;
 };
 
 export function VisitsList({
   visits,
   activeFilter,
-  onApprove,
   onReject,
   onCheckIn,
   onCheckOut,
@@ -53,7 +51,6 @@ export function VisitsList({
               <VisitCard
                 key={visit.id}
                 visit={visit}
-                onApprove={onApprove}
                 onReject={onReject}
                 onCheckIn={onCheckIn}
                 onCheckOut={onCheckOut}
@@ -71,7 +68,6 @@ export function VisitsList({
                 <VisitCard
                   key={visit.id}
                   visit={visit}
-                  onApprove={onApprove}
                   onReject={onReject}
                   onCheckIn={onCheckIn}
                   onCheckOut={onCheckOut}
@@ -91,7 +87,6 @@ export function VisitsList({
         <VisitCard
           key={visit.id}
           visit={visit}
-          onApprove={onApprove}
           onReject={onReject}
           onCheckIn={onCheckIn}
           onCheckOut={onCheckOut}

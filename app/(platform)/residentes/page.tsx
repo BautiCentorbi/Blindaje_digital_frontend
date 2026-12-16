@@ -1,9 +1,5 @@
-import React from 'react'
+import { ResidentVisitsView } from "@/features/resident-visits/resident-visits-view";
 
-const page = () => {
-  return (
-    <div>page</div>
-  )
+export default function ResidentesPage() {
+  return <ResidentVisitsView />;
 }
-
-export default page

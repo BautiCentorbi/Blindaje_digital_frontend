@@ -3,7 +3,16 @@
 import { Bell, Search, Menu, ChevronDown } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
+import { useAuth } from "@/lib/auth/auth-context";
+import type { UserRole } from "@/lib/auth/auth-types";
 import { useGuardVisits } from "@/features/guard-visits/guard-visits-provider";
+
+const roleLabels: Record<UserRole, string> = {
+  guard: "Guardia",
+  resident: "Residente",
+  admin_local: "Supervisor",
+  admin_global: "Administrador",
+};
 
 function getPageTitle(pathname: string) {
   if (pathname === "/guardia") return "Panel";
@@ -11,6 +20,7 @@ function getPageTitle(pathname: string) {
   if (pathname.startsWith("/guardia/rondas")) return "Rondas";
   if (pathname.startsWith("/guardia/visitas")) return "Visitas";
   if (pathname.startsWith("/guardia/bitacora")) return "Bitácora";
+  if (pathname.startsWith("/residentes")) return "Mis visitas";
   if (pathname.startsWith("/ajustes")) return "Ajustes";
   return "Blindaje Digital";
 }
@@ -25,12 +35,15 @@ function getPageDescription(pathname: string) {
     return "Validación y seguimiento de visitas.";
   if (pathname.startsWith("/guardia/bitacora"))
     return "Registro cronológico de eventos y novedades.";
+  if (pathname.startsWith("/residentes"))
+    return "Autorizá quién entra a tu casa.";
   if (pathname.startsWith("/ajustes")) return "Configuración general del sistema.";
   return "Plataforma de gestión operativa.";
 }
 
 export function Topbar() {
   const pathname = usePathname();
+  const { user } = useAuth();
   const { openDetectionsModal, pendingDetectionsCount } = useGuardVisits();
 
   return (
@@ -71,6 +84,7 @@ export function Topbar() {
             />
           </div>
 
+          {user?.role !== "resident" ? (
           <button
             type="button"
             onClick={openDetectionsModal}
@@ -86,18 +100,21 @@ export function Topbar() {
               <span className="absolute right-3 top-3 h-2.5 w-2.5 rounded-full bg-[#6D28D9]" />
             )}
           </button>
+          ) : null}
 
           <button
             type="button"
             className="inline-flex items-center gap-3 rounded-2xl border border-[#e4e4ea] bg-white px-3 py-2.5 transition hover:border-violet-200"
           >
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-100 text-sm font-semibold text-[#6D28D9]">
-              BC
+              {user?.name.slice(0, 2).toUpperCase()}
             </div>
 
             <div className="hidden text-left sm:block">
-              <p className="text-sm font-medium text-[#212129]">Bautista</p>
-              <p className="text-xs text-[#74747f]">Administrador</p>
+              <p className="text-sm font-medium text-[#212129]">{user?.name}</p>
+              <p className="text-xs text-[#74747f]">
+                {user ? roleLabels[user.role] : ""}
+              </p>
             </div>
 
             <ChevronDown className="hidden h-4 w-4 text-[#8a8a95] sm:block" />

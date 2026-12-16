@@ -1,0 +1,64 @@
+import type { VisitItem } from "@/lib/mocks/visits.mock";
+import { API_BASE } from "./client";
+import { mapBackendVisit, type BackendVisit } from "./visits";
+
+type Handlers = {
+  onVisit: (visit: VisitItem) => void;
+  /** Se llama en cada conexión: es el momento de recuperar lo que se perdió. */
+  onReady: () => void;
+  onDisconnect: () => void;
+};
+
+const UNAUTHORIZED = 4401;
+const MAX_RETRY_MS = 15_000;
+
+/** Mantiene abierta la conexión en vivo y reintenta sola. Devuelve cómo cerrarla. */
+export function connectRealtime({ onVisit, onReady, onDisconnect }: Handlers) {
+  let socket: WebSocket;
+  let retryTimer: number | undefined;
+  let attempts = 0;
+  let stopped = false;
+
+  function open() {
+    const url = new URL(`${API_BASE}/ws`, window.location.href);
+    url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+    socket = new WebSocket(url);
+
+    socket.onopen = () => {
+      const token = localStorage.getItem("auth_token");
+      socket.send(JSON.stringify({ type: "auth", token }));
+    };
+
+    socket.onmessage = (event) => {
+      if (stopped) return;
+      const message = JSON.parse(event.data) as {
+        type: string;
+        visit?: BackendVisit;
+      };
+      if (message.type === "ready") {
+        attempts = 0;
+        onReady();
+      } else if (message.visit) {
+        onVisit(mapBackendVisit(message.visit));
+      }
+    };
+
+    socket.onclose = (event) => {
+      if (stopped) return;
+      onDisconnect();
+      if (event.code === UNAUTHORIZED) return;
+      retryTimer = window.setTimeout(
+        open,
+        Math.min(1_000 * 2 ** attempts++, MAX_RETRY_MS),
+      );
+    };
+  }
+
+  open();
+
+  return () => {
+    stopped = true;
+    window.clearTimeout(retryTimer);
+    socket.close();
+  };
+}

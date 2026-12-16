@@ -1,27 +1,26 @@
 ﻿"use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, DoorOpen, DoorClosed, Eye, XCircle } from "lucide-react";
+import { DoorOpen, DoorClosed, Eye, XCircle } from "lucide-react";
 import type { VisitItem } from "@/lib/mocks/visits.mock";
 import { VisitStatusBadge } from "./visit-status-badge";
 
 type VisitCardProps = {
   visit: VisitItem;
-  onApprove: (visitId: string) => void;
-  onReject: (visitId: string) => void;
-  onCheckIn: (visitId: string) => void;
-  onCheckOut: (visitId: string) => void;
+  onReject: (visitId: string) => Promise<boolean>;
+  onCheckIn: (visitId: string) => Promise<boolean>;
+  onCheckOut: (visitId: string) => Promise<boolean>;
   onView: (visitId: string) => void;
 };
 
 export function VisitCard({
   visit,
-  onApprove,
   onReject,
   onCheckIn,
   onCheckOut,
   onView,
 }: VisitCardProps) {
+  const [isBusy, setIsBusy] = useState(false);
   const [currentTime, setCurrentTime] = useState(() => Date.now());
 
   useEffect(() => {
@@ -38,6 +37,12 @@ export function VisitCard({
     if (visit.status !== "checked_in" || !visit.horaIngreso) return null;
     return formatElapsedTime(visit.horaIngreso, currentTime);
   }, [currentTime, visit.horaIngreso, visit.status]);
+
+  async function run(action: (visitId: string) => Promise<boolean>) {
+    setIsBusy(true);
+    await action(visit.id);
+    setIsBusy(false);
+  }
 
   return (
     <article className="rounded-[24px] border border-[#e7e7ee] bg-white p-4 shadow-[0_18px_50px_-30px_rgba(0,0,0,0.18)]">
@@ -92,19 +97,15 @@ export function VisitCard({
 
         {visit.status === "pending" ? (
           <>
-            <button
-              type="button"
-              onClick={() => onApprove(visit.id)}
-              className="inline-flex items-center gap-2 rounded-2xl bg-[#6D28D9] px-3 py-2 text-sm font-medium text-white transition hover:bg-violet-700"
-            >
-              <CheckCircle2 className="h-4 w-4" />
-              Autorizar
-            </button>
+            <span className="inline-flex items-center rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800">
+              Esperando la autorización del residente
+            </span>
 
             <button
               type="button"
-              onClick={() => onReject(visit.id)}
-              className="inline-flex items-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 transition hover:bg-red-100"
+              disabled={isBusy}
+              onClick={() => run(onReject)}
+              className="inline-flex disabled:opacity-60 items-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 transition hover:bg-red-100"
             >
               <XCircle className="h-4 w-4" />
               Rechazar
@@ -115,8 +116,9 @@ export function VisitCard({
         {visit.status === "approved" ? (
           <button
             type="button"
-            onClick={() => onCheckIn(visit.id)}
-            className="inline-flex items-center gap-2 rounded-2xl bg-sky-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-sky-700"
+            disabled={isBusy}
+            onClick={() => run(onCheckIn)}
+            className="inline-flex disabled:opacity-60 items-center gap-2 rounded-2xl bg-sky-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-sky-700"
           >
             <DoorOpen className="h-4 w-4" />
             Validar ingreso
@@ -126,8 +128,9 @@ export function VisitCard({
         {visit.status === "checked_in" ? (
           <button
             type="button"
-            onClick={() => onCheckOut(visit.id)}
-            className="inline-flex items-center gap-2 rounded-2xl bg-emerald-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-emerald-700"
+            disabled={isBusy}
+            onClick={() => run(onCheckOut)}
+            className="inline-flex disabled:opacity-60 items-center gap-2 rounded-2xl bg-emerald-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-emerald-700"
           >
             <DoorClosed className="h-4 w-4" />
             Registrar salida

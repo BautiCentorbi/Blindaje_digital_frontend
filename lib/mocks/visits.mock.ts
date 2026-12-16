@@ -16,6 +16,11 @@ export type VisitItem = {
   horaSalida?: string;
   vehiclePlate?: string;
   notes?: string;
+  /** Fecha y hora previstas, en ISO 8601. */
+  scheduledAt?: string;
+  /** Guardia que la cargó; vacío si la cargó el propio residente. */
+  registeredByGuard?: string;
+  companions?: { name: string; document: string }[];
   status: VisitStatus;
 };
 

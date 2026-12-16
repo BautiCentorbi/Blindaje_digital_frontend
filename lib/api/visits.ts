@@ -1,19 +1,36 @@
-import { apiFetch } from "./client";
 import type { VisitItem, VisitStatus } from "@/lib/mocks/visits.mock";
+import { apiFetch } from "./client";
 
-type BackendVisit = {
+export type BackendVisit = {
   id: number;
   visitorName: string;
   visitorDocument: string;
-  vehiclePlate?: string | null;
+  vehiclePlate: string | null;
   scheduledAt: string;
   status: string;
-  entryTime?: string | null;
-  exitTime?: string | null;
-  residentId: number;
+  entryTime: string | null;
+  exitTime: string | null;
+  companions: { id: number; name: string; document: string }[];
+  resident: { fullName: string; unit: string | null };
+  registeredBy: { fullName: string; role: string };
 };
 
-function formatTime(iso: string | null | undefined): string | undefined {
+export type ResidentOption = {
+  id: number;
+  fullName: string;
+  unit: string | null;
+};
+
+export type ManualVisitInput = {
+  visitorName: string;
+  visitorDocument: string;
+  residentId: number;
+  vehiclePlate?: string;
+  driverLicense?: string;
+  companions: { name: string; document: string }[];
+};
+
+function formatTime(iso: string | null): string | undefined {
   if (!iso) return undefined;
   return new Date(iso).toLocaleTimeString("es-AR", {
     hour: "2-digit",
@@ -37,31 +54,49 @@ export function mapBackendVisit(raw: BackendVisit): VisitItem {
     id: String(raw.id),
     visitorName: raw.visitorName,
     documentId: raw.visitorDocument,
-    residentName: `Residente #${raw.residentId}`,
-    destination: `Residente #${raw.residentId}`,
+    residentName: raw.resident.fullName,
+    destination: raw.resident.unit ?? "Sin unidad",
     expectedTime: formatTime(raw.scheduledAt) ?? "–",
     horaIngreso: formatTime(raw.entryTime),
     horaSalida: formatTime(raw.exitTime),
     vehiclePlate: raw.vehiclePlate ?? undefined,
+    scheduledAt: raw.scheduledAt,
+    registeredByGuard:
+      raw.registeredBy.role === "RESIDENT"
+        ? undefined
+        : raw.registeredBy.fullName,
+    companions: raw.companions.map(({ name, document }) => ({
+      name,
+      document,
+    })),
     status: mapStatus(raw.status),
   };
 }
 
-export async function fetchVisits(): Promise<VisitItem[]> {
-  const data = await apiFetch<BackendVisit[]>("/api/visits");
+async function fetchList(path: string): Promise<VisitItem[]> {
+  const data = await apiFetch<BackendVisit[]>(path);
   return data.map(mapBackendVisit);
 }
 
-export async function registerEntry(visitId: string): Promise<VisitItem> {
-  const data = await apiFetch<BackendVisit>(`/api/visits/${visitId}/entry`, {
+async function postVisit(path: string, body?: unknown): Promise<VisitItem> {
+  const data = await apiFetch<BackendVisit>(path, {
     method: "POST",
+    body: body === undefined ? undefined : JSON.stringify(body),
   });
   return mapBackendVisit(data);
 }
 
-export async function registerExit(visitId: string): Promise<VisitItem> {
-  const data = await apiFetch<BackendVisit>(`/api/visits/${visitId}/exit`, {
-    method: "POST",
-  });
-  return mapBackendVisit(data);
-}
+export const fetchVisits = () => fetchList("/api/visits");
+export const fetchOwnVisits = () => fetchList("/api/visits/mis-visitas");
+export const fetchResidents = () =>
+  apiFetch<ResidentOption[]>("/api/residents");
+
+export const registerManualVisit = (input: ManualVisitInput) =>
+  postVisit("/api/visits/manual", input);
+export const approveVisit = (id: string) =>
+  postVisit(`/api/visits/${id}/approve`);
+export const rejectVisit = (id: string) =>
+  postVisit(`/api/visits/${id}/reject`);
+export const registerEntry = (id: string) =>
+  postVisit(`/api/visits/${id}/entry`);
+export const registerExit = (id: string) => postVisit(`/api/visits/${id}/exit`);

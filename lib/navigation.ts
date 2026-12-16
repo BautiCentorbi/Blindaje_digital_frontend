@@ -1,3 +1,4 @@
+import type { UserRole } from "@/lib/auth/auth-types";
 import {
   LayoutDashboard,
   ClipboardList,
@@ -39,3 +40,15 @@ export const navigation = [
     icon: Settings,
   },
 ];
+
+export const residentNavigation = [
+  {
+    label: "Mis visitas",
+    href: "/residentes",
+    icon: UserRound,
+  },
+];
+
+export function getNavigation(role?: UserRole) {
+  return role === "resident" ? residentNavigation : navigation;
+}

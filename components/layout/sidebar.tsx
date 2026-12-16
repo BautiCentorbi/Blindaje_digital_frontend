@@ -4,8 +4,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronRight, LogOut } from "lucide-react";
 import { motion } from "framer-motion";
-import { navigation } from "@/lib/navigation";
+import { getNavigation } from "@/lib/navigation";
 import { useAuth } from "@/lib/auth/auth-context";
+import { getDefaultRouteByRole } from "@/lib/auth/auth-utils";
 import Image from "next/image";
 
 export function Sidebar() {
@@ -22,7 +23,10 @@ export function Sidebar() {
     <aside className="hidden h-screen overflow-hidden border-r border-[#e7e7ee] bg-white lg:sticky lg:top-0 lg:flex lg:flex-col">
       {" "}
       <div className="flex h-20 items-center border-b border-[#eeeeF4] px-6">
-        <Link href="/guardia" className="flex items-center gap-3">
+        <Link
+          href={user ? getDefaultRouteByRole(user.role) : "/login"}
+          className="flex items-center gap-3"
+        >
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
@@ -59,7 +63,7 @@ export function Sidebar() {
           </p>
         </div>
         <nav className="space-y-1.5">
-          {navigation.map((item) => {
+          {getNavigation(user?.role).map((item) => {
             const isActive =
               pathname === item.href || pathname.startsWith(`${item.href}/`);
             const Icon = item.icon;
