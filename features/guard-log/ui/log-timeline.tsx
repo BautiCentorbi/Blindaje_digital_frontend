@@ -1,19 +1,19 @@
-"use client";
+﻿"use client";
 
-import type { GuardLogFilter, GuardLogItem } from "@/lib/mocks/log.mock";
+import type { GuardEvent, GuardEventFilter } from "@/entities/guard-event/types";
 import { LogItem } from "./log-item";
 
 type LogTimelineProps = {
-  activeFilter: GuardLogFilter;
+  activeFilter: GuardEventFilter;
   groups: {
     dateKey: string;
     dateLabel: string;
-    items: GuardLogItem[];
+    items: GuardEvent[];
   }[];
   onOpenDetail: (itemId: string) => void;
 };
 
-const emptyStateByFilter: Record<GuardLogFilter, { title: string; message: string }> = {
+const emptyStateByFilter: Record<GuardEventFilter, { title: string; message: string }> = {
   all: {
     title: "No hay movimientos cargados",
     message: "Cuando se registren novedades del turno, la bitácora operativa va a mostrarlas acá.",

@@ -1,11 +1,8 @@
-"use client";
+﻿"use client";
 
 import { useMemo, useState } from "react";
-import {
-  guardLogMock,
-  type GuardLogFilter,
-  type GuardLogItem,
-} from "@/lib/mocks/log.mock";
+import type { GuardEvent, GuardEventFilter } from "@/entities/guard-event/types";
+import { guardEventsMock } from "@/lib/mocks/guard-events.mock";
 import { LogDetailModal } from "./log-detail-modal";
 import { LogTimeline } from "./log-timeline";
 import { LogToolbar } from "./log-toolbar";
@@ -13,7 +10,7 @@ import { LogToolbar } from "./log-toolbar";
 type TimelineGroup = {
   dateKey: string;
   dateLabel: string;
-  items: GuardLogItem[];
+  items: GuardEvent[];
 };
 
 function getDateLabel(dateKey: string) {
@@ -34,13 +31,17 @@ function getDateLabel(dateKey: string) {
   }).format(target);
 }
 
-function getEventTimestamp(item: GuardLogItem) {
-  return new Date(`${item.dateKey}T${item.timeLabel}:00`).getTime();
+function getEventTimestamp(item: GuardEvent) {
+  return new Date(item.timestamp).getTime();
+}
+
+function getDateKey(timestamp: string) {
+  return timestamp.slice(0, 10);
 }
 
 export function GuardLogView() {
-  const [items] = useState<GuardLogItem[]>(guardLogMock);
-  const [activeFilter, setActiveFilter] = useState<GuardLogFilter>("all");
+  const [items] = useState<GuardEvent[]>(guardEventsMock);
+  const [activeFilter, setActiveFilter] = useState<GuardEventFilter>("all");
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
 
   const orderedItems = useMemo(
@@ -68,15 +69,16 @@ export function GuardLogView() {
   const timelineGroups = useMemo(() => {
     return filteredItems.reduce<TimelineGroup[]>((groups, item) => {
       const currentGroup = groups.at(-1);
+      const dateKey = getDateKey(item.timestamp);
 
-      if (currentGroup?.dateKey === item.dateKey) {
+      if (currentGroup?.dateKey === dateKey) {
         currentGroup.items.push(item);
         return groups;
       }
 
       groups.push({
-        dateKey: item.dateKey,
-        dateLabel: getDateLabel(item.dateKey),
+        dateKey,
+        dateLabel: getDateLabel(dateKey),
         items: [item],
       });
 
