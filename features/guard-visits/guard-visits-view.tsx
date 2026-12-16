@@ -4,7 +4,8 @@ import { useMemo, useState } from "react";
 import type { VisitItem, VisitStatus } from "@/lib/mocks/visits.mock";
 import { AUTOMATIC_DETECTIONS } from "@/lib/features";
 import { ManualEntryModal } from "./manual-entry-modal";
-import { bySchedule, isAnnounced } from "@/lib/visits";
+import { bySchedule, isAnnounced, isOverstayed } from "@/lib/visits";
+import { useNow } from "@/shared/hooks/use-now";
 import { VisitsToolbar, type VisitFilter } from "./visits-toolbar";
 import { VisitsList } from "./visits-list";
 import { VisitDetailModal } from "./visit-detail-modal";
@@ -22,6 +23,7 @@ function isActiveVisit(visit: VisitItem) {
 }
 
 export function GuardVisitsView() {
+  const now = useNow(60_000);
   const [isManualEntryOpen, setIsManualEntryOpen] = useState(false);
   const [activeFilter, setActiveFilter] = useState<VisitFilter>("all");
   const [searchTerm, setSearchTerm] = useState("");
@@ -66,11 +68,14 @@ export function GuardVisitsView() {
     if (activeFilter === "active") {
       return searchedVisits.filter(isActiveVisit);
     }
+    if (activeFilter === "overstayed") {
+      return searchedVisits.filter((visit) => isOverstayed(visit, now));
+    }
     if (activeFilter === "rejected") {
       return searchedVisits.filter((visit) => isNotGranted(visit.status));
     }
     return searchedVisits.filter((visit) => visit.status === activeFilter);
-  }, [searchedVisits, activeFilter]);
+  }, [searchedVisits, activeFilter, now]);
 
   const counts = useMemo(
     () => ({
@@ -78,11 +83,12 @@ export function GuardVisitsView() {
       pending: visits.filter((visit) => visit.status === "pending").length,
       announced: visits.filter(isAnnounced).length,
       active: visits.filter(isActiveVisit).length,
+      overstayed: visits.filter((visit) => isOverstayed(visit, now)).length,
       checked_out: visits.filter((visit) => visit.status === "checked_out")
         .length,
       rejected: visits.filter((visit) => isNotGranted(visit.status)).length,
     }),
-    [visits],
+    [visits, now],
   );
 
   function handleView(visitId: string) {
@@ -142,6 +148,30 @@ export function GuardVisitsView() {
             Sin conexión en vivo. Reintentando: los datos pueden estar
             desactualizados.
           </p>
+        ) : null}
+
+        {counts.overstayed > 0 && activeFilter !== "overstayed" ? (
+          <div
+            role="status"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+          >
+            <p className="font-medium">
+              {counts.overstayed === 1
+                ? "Una visita lleva más de 12 horas adentro."
+                : `${counts.overstayed} visitas llevan más de 12 horas adentro.`}{" "}
+              Puede faltar registrar la salida.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchTerm("");
+                setActiveFilter("overstayed");
+              }}
+              className="min-h-11 rounded-2xl border border-amber-300 bg-white px-4 font-medium transition hover:bg-amber-100"
+            >
+              Revisar
+            </button>
+          </div>
         ) : null}
 
         <div className="grid gap-6 xl:grid-cols-[1fr_300px]">

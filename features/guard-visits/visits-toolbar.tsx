@@ -5,6 +5,7 @@ export type VisitFilter =
   | "announced"
   | "pending"
   | "active"
+  | "overstayed"
   | "checked_out"
   | "rejected";
 
@@ -21,6 +22,7 @@ const filters: { value: VisitFilter; label: string }[] = [
   { value: "announced", label: "Anunciadas" },
   { value: "pending", label: "Pendientes" },
   { value: "active", label: "Activas" },
+  { value: "overstayed", label: "Más de 12 h" },
   { value: "checked_out", label: "Finalizadas" },
   { value: "rejected", label: "Sin ingreso" },
 ];

@@ -16,6 +16,12 @@ export type VisitItem = {
   expectedTime: string;
   horaIngreso?: string;
   horaSalida?: string;
+  /** Entrada y salida completas, en ISO 8601. */
+  entryTime?: string;
+  exitTime?: string;
+  /** Quién anotó la entrada y la salida; vacío en las visitas anteriores a este registro. */
+  entryBy?: string;
+  exitBy?: string;
   vehiclePlate?: string;
   notes?: string;
   /** Fecha y hora previstas, en ISO 8601. */

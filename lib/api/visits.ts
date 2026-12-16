@@ -13,6 +13,8 @@ export type BackendVisit = {
   companions: { id: number; name: string; document: string }[];
   resident: { fullName: string; unit: string | null };
   registeredBy: { fullName: string; role: string };
+  entryBy: { fullName: string; role: string } | null;
+  exitBy: { fullName: string; role: string } | null;
   decidedByMember: { fullName: string; relationship: string | null } | null;
   expiresAt: string | null;
 };
@@ -80,6 +82,10 @@ export function mapBackendVisit(raw: BackendVisit): VisitItem {
     expectedTime: formatTime(raw.scheduledAt) ?? "–",
     horaIngreso: formatTime(raw.entryTime),
     horaSalida: formatTime(raw.exitTime),
+    entryTime: raw.entryTime ?? undefined,
+    exitTime: raw.exitTime ?? undefined,
+    entryBy: raw.entryBy?.fullName,
+    exitBy: raw.exitBy?.fullName,
     vehiclePlate: raw.vehiclePlate ?? undefined,
     scheduledAt: raw.scheduledAt,
     registeredByGuard:

@@ -1,9 +1,17 @@
 ﻿"use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { DoorOpen, DoorClosed, Eye, XCircle } from "lucide-react";
 import type { VisitItem } from "@/lib/mocks/visits.mock";
-import { formatSchedule, isAnnounced, isTooEarly } from "@/lib/visits";
+import {
+  formatElapsed,
+  formatMoment,
+  formatSchedule,
+  isAnnounced,
+  isOverstayed,
+  isTooEarly,
+} from "@/lib/visits";
+import { useNow } from "@/shared/hooks/use-now";
 import { ExpiryCountdown } from "@/shared/ui/expiry-countdown";
 import { VisitCompareDialog } from "./visit-compare-dialog";
 import { VisitStatusBadge } from "./visit-status-badge";
@@ -26,22 +34,8 @@ export function VisitCard({
   const [isBusy, setIsBusy] = useState(false);
   const [isComparing, setIsComparing] = useState(false);
   const announced = isAnnounced(visit);
-  const [currentTime, setCurrentTime] = useState(() => Date.now());
-
-  useEffect(() => {
-    if (visit.status !== "checked_in" || !visit.horaIngreso) return;
-
-    const intervalId = window.setInterval(() => {
-      setCurrentTime(Date.now());
-    }, 60_000);
-
-    return () => window.clearInterval(intervalId);
-  }, [visit.status, visit.horaIngreso]);
-
-  const permanencia = useMemo(() => {
-    if (visit.status !== "checked_in" || !visit.horaIngreso) return null;
-    return formatElapsedTime(visit.horaIngreso, currentTime);
-  }, [currentTime, visit.horaIngreso, visit.status]);
+  const now = useNow(60_000, visit.status === "checked_in");
+  const overstayed = isOverstayed(visit, now);
 
   async function run(action: (visitId: string) => Promise<boolean>) {
     setIsBusy(true);
@@ -92,22 +86,43 @@ export function VisitCard({
         </p>
       ) : null}
 
-      {visit.status === "checked_in" && visit.horaIngreso ? (
-        <div className="mt-3 rounded-2xl border border-emerald-100 bg-emerald-50/80 px-3 py-2 text-sm text-emerald-900">
-          <p className="font-medium">En el predio desde las {visit.horaIngreso}</p>
-          <p className="mt-1 text-emerald-800/80">
-            Tiempo en propiedad: {permanencia ?? "Calculando..."}
+      {visit.status === "checked_in" && visit.entryTime ? (
+        <div
+          className={[
+            "mt-3 rounded-2xl border px-3 py-2 text-sm",
+            overstayed
+              ? "border-amber-200 bg-amber-50 text-amber-900"
+              : "border-emerald-100 bg-emerald-50/80 text-emerald-900",
+          ].join(" ")}
+        >
+          <p className="font-medium">
+            En el predio desde {formatMoment(visit.entryTime)}
           </p>
+          <p className="mt-1">
+            Tiempo en propiedad: {formatElapsed(visit.entryTime, now)}
+          </p>
+          {visit.entryBy ? (
+            <p className="mt-1">Registró el ingreso: {visit.entryBy}</p>
+          ) : null}
+          {overstayed ? (
+            <p className="mt-2 font-medium">
+              Confirmá si sigue adentro. Si ya se fue, registrá la salida.
+            </p>
+          ) : null}
         </div>
       ) : null}
 
-      {visit.status === "checked_out" && visit.horaIngreso && visit.horaSalida ? (
+      {visit.status === "checked_out" && visit.entryTime && visit.exitTime ? (
         <div className="mt-3 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800">
           <p>
-            <span className="font-medium">Ingreso:</span> {visit.horaIngreso}
+            <span className="font-medium">Ingreso:</span>{" "}
+            {formatMoment(visit.entryTime)}
+            {visit.entryBy ? `, registró ${visit.entryBy}` : null}
           </p>
           <p className="mt-1">
-            <span className="font-medium">Salida:</span> {visit.horaSalida}
+            <span className="font-medium">Salida:</span>{" "}
+            {formatMoment(visit.exitTime)}
+            {visit.exitBy ? `, registró ${visit.exitBy}` : null}
           </p>
         </div>
       ) : null}
@@ -194,36 +209,4 @@ export function VisitCard({
       ) : null}
     </article>
   );
-}
-
-function formatElapsedTime(horaIngreso: string, now: number) {
-  const [hours, minutes] = horaIngreso.split(":").map(Number);
-
-  if (Number.isNaN(hours) || Number.isNaN(minutes)) {
-    return null;
-  }
-
-  const ingreso = new Date(now);
-  ingreso.setHours(hours, minutes, 0, 0);
-
-  if (ingreso.getTime() > now) {
-    ingreso.setDate(ingreso.getDate() - 1);
-  }
-
-  const diffInMinutes = Math.max(
-    0,
-    Math.floor((now - ingreso.getTime()) / 60_000),
-  );
-  const elapsedHours = Math.floor(diffInMinutes / 60);
-  const elapsedMinutes = diffInMinutes % 60;
-
-  if (elapsedHours === 0) {
-    return `${elapsedMinutes} min`;
-  }
-
-  if (elapsedMinutes === 0) {
-    return `${elapsedHours} h`;
-  }
-
-  return `${elapsedHours} h ${elapsedMinutes} min`;
 }

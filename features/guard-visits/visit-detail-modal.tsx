@@ -2,7 +2,7 @@
 
 import { X } from "lucide-react";
 import type { VisitItem } from "@/lib/mocks/visits.mock";
-import { formatSchedule } from "@/lib/visits";
+import { formatMoment, formatSchedule } from "@/lib/visits";
 import { VisitStatusBadge } from "./visit-status-badge";
 
 type VisitDetailModalProps = {
@@ -19,8 +19,8 @@ export function VisitDetailModal({
   if (!open || !visit) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#18181b]/40 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-2xl rounded-[28px] border border-[#e7e7ee] bg-white p-6 shadow-[0_24px_80px_-24px_rgba(0,0,0,0.32)]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#18181b]/40 p-4 backdrop-blur-sm">
+      <div className="m-auto w-full max-w-2xl rounded-[28px] border border-[#e7e7ee] bg-white p-6 shadow-[0_24px_80px_-24px_rgba(0,0,0,0.32)]">
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-sm font-medium text-[#6D28D9]">Detalle de visita</p>
@@ -49,12 +49,12 @@ export function VisitDetailModal({
           <DetailRow label="Destino" value={visit.destination} />
           <DetailRow label="Horario" value={formatSchedule(visit)} />
           <DetailRow
-            label="Hora de ingreso"
-            value={visit.horaIngreso ?? "Sin registro"}
+            label="Ingreso"
+            value={describeMovement(visit.entryTime, visit.entryBy)}
           />
           <DetailRow
-            label="Hora de salida"
-            value={visit.horaSalida ?? "Sin registro"}
+            label="Salida"
+            value={describeMovement(visit.exitTime, visit.exitBy)}
           />
           <DetailRow label="Patente" value={visit.vehiclePlate ?? "Sin registro"} />
           <DetailRow
@@ -79,6 +79,11 @@ export function VisitDetailModal({
       </div>
     </div>
   );
+}
+
+function describeMovement(time?: string, by?: string) {
+  if (!time) return "Sin registro";
+  return by ? `${formatMoment(time)}, registró ${by}` : formatMoment(time);
 }
 
 function DetailRow({ label, value }: { label: string; value: string }) {
