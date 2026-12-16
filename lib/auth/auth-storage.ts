@@ -1,6 +1,8 @@
 import { SessionUser } from "./auth-types";
 
 const SESSION_KEY = "blindaje-digital-session";
+/** Token de la residencia, sin persona: permite volver a elegir quién la usa. */
+export const ACCOUNT_TOKEN_KEY = "account_token";
 const SESSION_EVENT = "blindaje-digital-session-change";
 let cachedSessionRaw: string | null | undefined;
 let cachedSessionValue: SessionUser | null = null;
@@ -46,6 +48,7 @@ export function clearSession() {
   if (typeof window === "undefined") return;
   localStorage.removeItem(SESSION_KEY);
   localStorage.removeItem("auth_token");
+  localStorage.removeItem(ACCOUNT_TOKEN_KEY);
   notifySessionChange();
 }
 

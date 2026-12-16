@@ -6,9 +6,10 @@ import {
   useMemo,
   useSyncExternalStore,
 } from "react";
-import { SessionUser } from "./auth-types";
+import type { SessionMember, SessionUser } from "./auth-types";
 import { mapBackendRole } from "./auth-utils";
 import {
+  ACCOUNT_TOKEN_KEY,
   clearSession,
   getSession,
   saveSession,
@@ -20,6 +21,10 @@ interface AuthContextValue {
   isLoading: boolean;
   login: (email: string, password: string) => Promise<SessionUser | null>;
   logout: () => void;
+  /** Pasa de la cuenta de la residencia a una de sus personas. */
+  selectMember: (member: SessionMember, token: string) => void;
+  /** Vuelve a preguntar quién está usando la cuenta. */
+  leaveMember: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -59,6 +64,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     localStorage.setItem("auth_token", token);
+    localStorage.setItem(ACCOUNT_TOKEN_KEY, token);
 
     // JWT payload contains: sub (username), role, userId, tenantId
     const payload = JSON.parse(atob(token.split(".")[1]));
@@ -78,12 +84,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     clearSession();
   }
 
+  function selectMember(member: SessionMember, token: string) {
+    const session = getSession();
+    if (!session) return;
+    localStorage.setItem("auth_token", token);
+    saveSession({ ...session, member });
+  }
+
+  function leaveMember() {
+    const session = getSession();
+    const accountToken = localStorage.getItem(ACCOUNT_TOKEN_KEY);
+    if (!session || !accountToken) return clearSession();
+    localStorage.setItem("auth_token", accountToken);
+    saveSession({ ...session, member: undefined });
+  }
+
   const value = useMemo(
     () => ({
       user,
       isLoading,
       login,
       logout,
+      selectMember,
+      leaveMember,
     }),
     [user, isLoading],
   );

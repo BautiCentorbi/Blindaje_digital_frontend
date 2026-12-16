@@ -42,7 +42,8 @@ export function ResidentVisitsView() {
           Esperan tu respuesta
         </h2>
         <p className="mt-1 text-sm text-[#666670]">
-          Nadie ingresa hasta que vos lo autorices.
+          Nadie ingresa hasta que alguien de tu casa lo autorice. Tienen 15
+          minutos para responder.
         </p>
 
         <div className="mt-4 space-y-3">
@@ -98,6 +99,12 @@ function VisitRow({ visit }: { visit: VisitItem }) {
         <p className="mt-0.5 text-sm text-[#666670]">
           {[date, visit.expectedTime].filter(Boolean).join(", ")}
         </p>
+        {visit.decidedBy ? (
+          <p className="mt-0.5 text-sm text-[#4f4f59]">
+            {visit.status === "rejected" ? "Rechazó" : "Autorizó"}:{" "}
+            {visit.decidedBy}
+          </p>
+        ) : null}
       </div>
       <VisitStatusBadge status={visit.status} />
     </li>

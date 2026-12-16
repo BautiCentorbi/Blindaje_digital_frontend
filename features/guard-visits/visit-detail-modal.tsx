@@ -61,6 +61,10 @@ export function VisitDetailModal({
             value={visit.registeredByGuard ?? "El residente"}
           />
           <DetailRow
+            label={visit.status === "rejected" ? "Rechazada por" : "Autorizada por"}
+            value={visit.decidedBy ?? "Nadie"}
+          />
+          <DetailRow
             label="Acompañantes"
             value={
               visit.companions?.length

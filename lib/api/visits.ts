@@ -13,6 +13,8 @@ export type BackendVisit = {
   companions: { id: number; name: string; document: string }[];
   resident: { fullName: string; unit: string | null };
   registeredBy: { fullName: string; role: string };
+  decidedByMember: { fullName: string; relationship: string | null } | null;
+  expiresAt: string | null;
 };
 
 export type ResidentOption = {
@@ -45,8 +47,17 @@ function mapStatus(s: string): VisitStatus {
     case "IN_PROGRESS": return "checked_in";
     case "COMPLETED":   return "checked_out";
     case "REJECTED":    return "rejected";
+    case "EXPIRED":     return "expired";
     default:            return "pending";
   }
+}
+
+function formatDecidedBy(raw: BackendVisit): string | undefined {
+  const person = raw.decidedByMember;
+  if (!person) return raw.status === "REJECTED" ? "La guardia" : undefined;
+  return person.relationship
+    ? `${person.fullName} (${person.relationship.toLowerCase()})`
+    : person.fullName;
 }
 
 export function mapBackendVisit(raw: BackendVisit): VisitItem {
@@ -65,6 +76,8 @@ export function mapBackendVisit(raw: BackendVisit): VisitItem {
       raw.registeredBy.role === "RESIDENT"
         ? undefined
         : raw.registeredBy.fullName,
+    decidedBy: formatDecidedBy(raw),
+    expiresAt: raw.expiresAt ?? undefined,
     companions: raw.companions.map(({ name, document }) => ({
       name,
       document,

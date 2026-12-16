@@ -10,6 +10,10 @@ import { useGuardVisits } from "./guard-visits-provider";
 
 type VisitFilter = "all" | "pending" | "active" | "checked_out" | "rejected";
 
+function isNotGranted(status: VisitStatus) {
+  return status === "rejected" || status === "expired";
+}
+
 function isActiveVisit(status: VisitStatus) {
   return status === "approved" || status === "checked_in";
 }
@@ -56,6 +60,9 @@ export function GuardVisitsView() {
     if (activeFilter === "active") {
       return searchedVisits.filter((visit) => isActiveVisit(visit.status));
     }
+    if (activeFilter === "rejected") {
+      return searchedVisits.filter((visit) => isNotGranted(visit.status));
+    }
     return searchedVisits.filter((visit) => visit.status === activeFilter);
   }, [searchedVisits, activeFilter]);
 
@@ -66,7 +73,7 @@ export function GuardVisitsView() {
       active: visits.filter((visit) => isActiveVisit(visit.status)).length,
       checked_out: visits.filter((visit) => visit.status === "checked_out")
         .length,
-      rejected: visits.filter((visit) => visit.status === "rejected").length,
+      rejected: visits.filter((visit) => isNotGranted(visit.status)).length,
     }),
     [visits],
   );

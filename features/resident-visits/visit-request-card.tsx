@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { VisitItem } from "@/lib/mocks/visits.mock";
+import { ExpiryCountdown } from "@/shared/ui/expiry-countdown";
 
 type VisitRequestCardProps = {
   visit: VisitItem;
@@ -31,6 +32,11 @@ export function VisitRequestCard({
         Registrada a las {visit.expectedTime}
         {visit.registeredByGuard ? ` por ${visit.registeredByGuard}` : ""}
       </p>
+      {visit.expiresAt ? (
+        <p className="mt-1 text-sm font-medium text-amber-800">
+          <ExpiryCountdown expiresAt={visit.expiresAt} />
+        </p>
+      ) : null}
 
       <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm text-[#1f1f24]">
         <dt className="text-[#666670]">DNI</dt>

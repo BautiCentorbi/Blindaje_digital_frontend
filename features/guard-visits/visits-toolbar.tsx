@@ -15,7 +15,7 @@ const filters: { value: VisitFilter; label: string }[] = [
   { value: "pending", label: "Pendientes" },
   { value: "active", label: "Activas" },
   { value: "checked_out", label: "Finalizadas" },
-  { value: "rejected", label: "Rechazadas" },
+  { value: "rejected", label: "Rechazadas o vencidas" },
 ];
 
 export function VisitsToolbar({

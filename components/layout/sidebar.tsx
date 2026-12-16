@@ -9,10 +9,18 @@ import { useAuth } from "@/lib/auth/auth-context";
 import { getDefaultRouteByRole } from "@/lib/auth/auth-utils";
 import Image from "next/image";
 
-export function Sidebar() {
+/** Contenido del menú; en el celular se muestra dentro de MobileNavigation. */
+export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, logout } = useAuth();
+  const { user, logout, leaveMember } = useAuth();
+  const items = getNavigation(user?.role);
+  // Solo la ruta más específica queda marcada.
+  const activeHref = items
+    .map((item) => item.href)
+    .filter((href) => pathname === href || pathname.startsWith(`${href}/`))
+    .sort((left, right) => right.length - left.length)[0];
+  const indicatorId = onNavigate ? "drawer-indicator" : "sidebar-indicator";
 
   function handleLogout() {
     logout();
@@ -20,11 +28,11 @@ export function Sidebar() {
   }
 
   return (
-    <aside className="hidden h-screen overflow-hidden border-r border-[#e7e7ee] bg-white lg:sticky lg:top-0 lg:flex lg:flex-col">
-      {" "}
+    <>
       <div className="flex h-20 items-center border-b border-[#eeeeF4] px-6">
         <Link
           href={user ? getDefaultRouteByRole(user.role) : "/login"}
+          onClick={onNavigate}
           className="flex items-center gap-3"
         >
           <motion.div
@@ -63,15 +71,16 @@ export function Sidebar() {
           </p>
         </div>
         <nav className="space-y-1.5">
-          {getNavigation(user?.role).map((item) => {
-            const isActive =
-              pathname === item.href || pathname.startsWith(`${item.href}/`);
+          {items.map((item) => {
+            const isActive = item.href === activeHref;
             const Icon = item.icon;
 
             return (
               <Link
                 key={item.href}
                 href={item.href}
+                onClick={onNavigate}
+                aria-current={isActive ? "page" : undefined}
                 className="relative block rounded-2xl"
               >
                 <motion.div
@@ -111,7 +120,7 @@ export function Sidebar() {
 
                 {isActive ? (
                   <motion.div
-                    layoutId="sidebar-active-indicator"
+                    layoutId={indicatorId}
                     className="absolute left-0 top-2 h-[calc(100%-16px)] w-1 rounded-full bg-[#6D28D9]"
                   />
                 ) : null}
@@ -127,16 +136,33 @@ export function Sidebar() {
           </p>
 
           <p className="mt-2 text-sm font-medium text-[#202028]">
-            {user?.name ?? "Usuario"}
+            {user?.member?.fullName ?? user?.name ?? "Usuario"}
           </p>
 
-          <p className="mt-1 text-sm text-[#676772]">
-            {user?.shift ?? "Sin turno asignado"}
-          </p>
+          {user?.role === "resident" ? (
+            user.member ? (
+              <button
+                type="button"
+                onClick={() => {
+                  onNavigate?.();
+                  leaveMember();
+                }}
+                className="mt-4 min-h-11 w-full rounded-2xl border border-[#e4e4ea] bg-white px-3 text-sm font-medium text-[#4f4f59] transition hover:border-violet-200 hover:text-[#6D28D9]"
+              >
+                Cambiar de persona
+              </button>
+            ) : null
+          ) : (
+            <>
+              <p className="mt-1 text-sm text-[#676772]">
+                {user?.shift ?? "Sin turno asignado"}
+              </p>
 
-          <div className="mt-4 inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
-            {user?.status === "active" ? "En servicio" : "Inactivo"}
-          </div>
+              <div className="mt-4 inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
+                {user?.status === "active" ? "En servicio" : "Inactivo"}
+              </div>
+            </>
+          )}
 
           <button
             type="button"
@@ -148,6 +174,14 @@ export function Sidebar() {
           </button>
         </div>
       </div>
+    </>
+  );
+}
+
+export function Sidebar() {
+  return (
+    <aside className="hidden h-screen overflow-hidden border-r border-[#e7e7ee] bg-white lg:sticky lg:top-0 lg:flex lg:flex-col">
+      <SidebarContent />
     </aside>
   );
 }

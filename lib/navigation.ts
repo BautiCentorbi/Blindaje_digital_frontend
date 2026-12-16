@@ -4,6 +4,7 @@ import {
   ClipboardList,
   ShieldCheck,
   UserRound,
+  Users,
   BookText,
   Settings,
 } from "lucide-react";
@@ -46,6 +47,11 @@ export const residentNavigation = [
     label: "Mis visitas",
     href: "/residentes",
     icon: UserRound,
+  },
+  {
+    label: "Mi residencia",
+    href: "/residentes/residencia",
+    icon: Users,
   },
 ];
 

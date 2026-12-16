@@ -14,6 +14,9 @@ type VisitsListProps = {
   onView: (visitId: string) => void;
 };
 
+const isClosed = (visit: VisitItem) =>
+  ["checked_out", "rejected", "expired"].includes(visit.status);
+
 export function VisitsList({
   visits,
   activeFilter,
@@ -37,10 +40,10 @@ export function VisitsList({
 
   if (activeFilter === "all") {
     const openVisits = visits.filter(
-      (visit) => visit.status !== "checked_out" && visit.status !== "rejected",
+      (visit) => !isClosed(visit),
     );
     const closedVisits = visits.filter(
-      (visit) => visit.status === "checked_out" || visit.status === "rejected",
+      isClosed,
     );
 
     return (
