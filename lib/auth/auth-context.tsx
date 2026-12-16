@@ -7,7 +7,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { SessionUser } from "./auth-types";
-import { authenticateUser } from "./auth-utils";
+import { mapBackendRole } from "./auth-utils";
 import {
   clearSession,
   getSession,
@@ -42,14 +42,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const isLoading = !isHydrated;
 
   async function login(email: string, password: string) {
-    const authenticatedUser = authenticateUser(email, password);
+    const BASE = process.env.NEXT_PUBLIC_API_URL;
 
-    if (!authenticatedUser) {
+    let token: string;
+    try {
+      const res = await fetch(`${BASE}/api/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: email, password }),
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      token = data.token;
+    } catch {
       return null;
     }
 
-    saveSession(authenticatedUser);
-    return authenticatedUser;
+    localStorage.setItem("auth_token", token);
+
+    // JWT payload contains: sub (username), role, userId, tenantId
+    const payload = JSON.parse(atob(token.split(".")[1]));
+
+    const sessionUser: SessionUser = {
+      id: String(payload.userId ?? ""),
+      name: payload.sub ?? email,
+      email: email,
+      role: mapBackendRole(payload.role),
+    };
+
+    saveSession(sessionUser);
+    return sessionUser;
   }
 
   function logout() {

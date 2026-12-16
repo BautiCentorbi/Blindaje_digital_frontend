@@ -3,6 +3,7 @@
 import {
   createContext,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -12,10 +13,14 @@ import {
   type DetectionItem,
 } from "@/lib/mocks/detections.mock";
 import {
-  visitsMock,
   type VisitItem,
   type VisitStatus,
 } from "@/lib/mocks/visits.mock";
+import {
+  fetchVisits,
+  registerEntry,
+  registerExit,
+} from "@/lib/api/visits";
 import { DetectionReviewModal } from "./detection-review-modal";
 import { DetectionsModal } from "./detections-modal";
 
@@ -43,7 +48,11 @@ function getCurrentHourMinute() {
 }
 
 export function GuardVisitsProvider({ children }: { children: ReactNode }) {
-  const [visits, setVisits] = useState<VisitItem[]>(visitsMock);
+  const [visits, setVisits] = useState<VisitItem[]>([]);
+
+  useEffect(() => {
+    fetchVisits().then(setVisits).catch(console.error);
+  }, []);
   const [detections, setDetections] = useState<DetectionItem[]>(detectionsMock);
   const [isDetectionsModalOpen, setIsDetectionsModalOpen] = useState(false);
   const [selectedDetectionId, setSelectedDetectionId] = useState<string | null>(
@@ -149,9 +158,26 @@ export function GuardVisitsProvider({ children }: { children: ReactNode }) {
       openDetectionsModal: () => setIsDetectionsModalOpen(true),
       approveVisit: (visitId: string) => updateVisitStatus(visitId, "approved"),
       rejectVisit: (visitId: string) => updateVisitStatus(visitId, "rejected"),
-      checkInVisit: (visitId: string) => updateVisitStatus(visitId, "checked_in"),
-      checkOutVisit: (visitId: string) =>
-        updateVisitStatus(visitId, "checked_out"),
+      checkInVisit: async (visitId: string) => {
+        try {
+          const updated = await registerEntry(visitId);
+          setVisits((current) =>
+            current.map((v) => (v.id === visitId ? updated : v)),
+          );
+        } catch {
+          updateVisitStatus(visitId, "checked_in");
+        }
+      },
+      checkOutVisit: async (visitId: string) => {
+        try {
+          const updated = await registerExit(visitId);
+          setVisits((current) =>
+            current.map((v) => (v.id === visitId ? updated : v)),
+          );
+        } catch {
+          updateVisitStatus(visitId, "checked_out");
+        }
+      },
       addManualVisit,
     }),
     [visits, pendingDetections.length],

@@ -1,26 +1,13 @@
-import { mockUsers } from "./mock-users";
-import { SessionUser, UserRole } from "./auth-types";
+import { UserRole } from "./auth-types";
 
-export function authenticateUser(email: string, password: string): SessionUser | null {
-  const normalizedEmail = email.trim().toLowerCase();
-
-  const user = mockUsers.find(
-    (item) =>
-      item.email.toLowerCase() === normalizedEmail &&
-      item.password === password
-  );
-
-  if (!user) return null;
-
-  return {
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    role: user.role,
-    propertyId: user.propertyId,
-    shift: user.shift,
-    status: user.status,
-  };
+export function mapBackendRole(backendRole: string): UserRole {
+  switch (backendRole?.toUpperCase()) {
+    case "GUARD":      return "guard";
+    case "RESIDENT":   return "resident";
+    case "SUPERVISOR": return "admin_local";
+    case "ADMIN":      return "admin_global";
+    default:           return "guard";
+  }
 }
 
 export function getDefaultRouteByRole(role: UserRole): string {

@@ -13,8 +13,8 @@ export function LoginScreen() {
   const { login } = useAuth();
 
   const [showPassword, setShowPassword] = useState(false);
-  const [email, setEmail] = useState("guardia@blindaje.com");
-  const [password, setPassword] = useState("123456");
+  const [username, setUsername] = useState("guardia");
+  const [password, setPassword] = useState("guardia123");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -24,10 +24,10 @@ export function LoginScreen() {
     setIsSubmitting(true);
 
     try {
-      const user = await login(email, password);
+      const user = await login(username, password);
 
       if (!user) {
-        setError("Credenciales inválidas. Verificá el correo y la contraseña.");
+        setError("Credenciales inválidas. Verificá el usuario y la contraseña.");
         return;
       }
 
@@ -139,17 +139,17 @@ export function LoginScreen() {
               <form className="space-y-5" onSubmit={handleSubmit}>
                 <div className="space-y-2">
                   <label
-                    htmlFor="email"
+                    htmlFor="username"
                     className="text-sm font-medium text-[#2f2f37]"
                   >
-                    Correo electrónico
+                    Usuario
                   </label>
                   <input
-                    id="email"
-                    type="email"
-                    placeholder="nombre@empresa.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    id="username"
+                    type="text"
+                    placeholder="nombre de usuario"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
                     className="h-12 w-full rounded-2xl border border-[#dddde6] bg-[#fffce8] px-4 text-sm text-[#1f1f24] outline-none transition placeholder:text-[#9b9ba5] focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10"
                   />
                 </div>
@@ -214,10 +214,10 @@ export function LoginScreen() {
                   Usuarios de prueba
                 </p>
                 <div className="mt-2 space-y-1 text-sm text-[#5d5d68]">
-                  <p>Guardia: guardia@blindaje.com / 123456</p>
-                  <p>Residente: residente@blindaje.com / 123456</p>
-                  <p>Admin local: admin@blindaje.com / 123456</p>
-                  <p>Admin global: global@blindaje.com / 123456</p>
+                  <p>Guardia: guardia / guardia123</p>
+                  <p>Residente: residente / residente123</p>
+                  <p>Supervisor: supervisor / super123</p>
+                  <p>Admin: admin / admin123</p>
                 </div>
               </div>
             </div>

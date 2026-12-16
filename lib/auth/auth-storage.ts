@@ -45,6 +45,7 @@ export function getSession(): SessionUser | null {
 export function clearSession() {
   if (typeof window === "undefined") return;
   localStorage.removeItem(SESSION_KEY);
+  localStorage.removeItem("auth_token");
   notifySessionChange();
 }
 
