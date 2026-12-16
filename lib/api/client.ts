@@ -1,4 +1,10 @@
-import { clearSession } from "@/lib/auth/auth-storage";
+import {
+  clearSession,
+  getRefreshToken,
+  getToken,
+  saveTokens,
+  type SessionTokens,
+} from "@/lib/auth/auth-storage";
 
 export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "";
 
@@ -20,15 +26,10 @@ async function readErrorMessage(res: Response): Promise<string> {
   return body?.message ?? CONNECTION_ERROR;
 }
 
-export async function apiFetch<T>(
-  path: string,
-  options?: RequestInit,
-): Promise<T> {
-  const token = localStorage.getItem("auth_token");
-
-  let res: Response;
+async function send(path: string, options?: RequestInit) {
+  const token = getToken();
   try {
-    res = await fetch(`${API_BASE}${path}`, {
+    return await fetch(`${API_BASE}${path}`, {
       ...options,
       headers: {
         "Content-Type": "application/json",
@@ -39,9 +40,56 @@ export async function apiFetch<T>(
   } catch {
     throw new ApiError(0, CONNECTION_ERROR);
   }
+}
+
+let renewal: Promise<boolean> | null = null;
+
+/**
+ * Cambia el token vencido por uno nuevo. Si el servidor ya no acepta la sesión, la cierra
+ * y ProtectedRoute lleva al login; si solo falla la conexión, la conserva.
+ */
+export function renewSession(): Promise<boolean> {
+  // Varios pedidos pueden fallar a la vez: renueva uno solo.
+  renewal ??= renew().finally(() => {
+    renewal = null;
+  });
+  return renewal;
+}
+
+async function renew() {
+  const refreshToken = getRefreshToken();
+  if (!refreshToken) {
+    clearSession();
+    return false;
+  }
+
+  const res = await send("/api/auth/refresh", {
+    method: "POST",
+    body: JSON.stringify({ refreshToken }),
+  });
+  // Mientras tanto pudo cambiar la persona, o renovarla otra pestaña.
+  if (getRefreshToken() !== refreshToken) return getToken() !== null;
+
+  if (res.status === 401) {
+    clearSession();
+    return false;
+  }
+  if (!res.ok) throw new ApiError(res.status, await readErrorMessage(res));
+
+  saveTokens((await res.json()) as SessionTokens);
+  return true;
+}
+
+export async function apiFetch<T>(
+  path: string,
+  options?: RequestInit,
+): Promise<T> {
+  let res = await send(path, options);
+  if (res.status === 401 && (await renewSession())) {
+    res = await send(path, options);
+  }
 
   if (!res.ok) {
-    // Sesión vencida o suspendida: ProtectedRoute lleva al login.
     if (res.status === 401) clearSession();
     throw new ApiError(res.status, await readErrorMessage(res));
   }

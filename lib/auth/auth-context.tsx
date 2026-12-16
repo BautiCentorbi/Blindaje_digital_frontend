@@ -7,13 +7,15 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { SessionMember, SessionUser } from "./auth-types";
+import { leaveMemberSession } from "@/lib/api/household";
 import { disablePush } from "@/lib/push";
 import { mapBackendRole } from "./auth-utils";
 import {
-  ACCOUNT_TOKEN_KEY,
   clearSession,
   getSession,
   saveSession,
+  saveTokens,
+  type SessionTokens,
   subscribeToSessionChange,
 } from "./auth-storage";
 
@@ -23,9 +25,9 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<SessionUser | null>;
   logout: () => void;
   /** Pasa de la cuenta de la residencia a una de sus personas. */
-  selectMember: (member: SessionMember, token: string) => void;
+  selectMember: (member: SessionMember, tokens: SessionTokens) => void;
   /** Vuelve a preguntar quién está usando la cuenta. */
-  leaveMember: () => void;
+  leaveMember: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -50,7 +52,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   async function login(email: string, password: string) {
     const BASE = process.env.NEXT_PUBLIC_API_URL;
 
-    let token: string;
+    let tokens: Required<SessionTokens>;
     try {
       const res = await fetch(`${BASE}/api/auth/login`, {
         method: "POST",
@@ -58,17 +60,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         body: JSON.stringify({ username: email, password }),
       });
       if (!res.ok) return null;
-      const data = await res.json();
-      token = data.token;
+      tokens = await res.json();
     } catch {
       return null;
     }
 
-    localStorage.setItem("auth_token", token);
-    localStorage.setItem(ACCOUNT_TOKEN_KEY, token);
-
     // JWT payload contains: sub (username), role, userId, tenantId
-    const payload = JSON.parse(atob(token.split(".")[1]));
+    const payload = JSON.parse(atob(tokens.token.split(".")[1]));
 
     const sessionUser: SessionUser = {
       id: String(payload.userId ?? ""),
@@ -77,6 +75,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       role: mapBackendRole(payload.role),
     };
 
+    const { token, refreshToken } = tokens;
+    saveTokens(
+      sessionUser.role === "resident" ? { token, refreshToken } : { token },
+    );
     saveSession(sessionUser);
     return sessionUser;
   }
@@ -87,19 +89,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     clearSession();
   }
 
-  function selectMember(member: SessionMember, token: string) {
+  function selectMember(member: SessionMember, tokens: SessionTokens) {
     const session = getSession();
     if (!session) return;
-    localStorage.setItem("auth_token", token);
+    saveTokens(tokens);
     saveSession({ ...session, member });
   }
 
-  function leaveMember() {
-    const session = getSession();
-    const accountToken = localStorage.getItem(ACCOUNT_TOKEN_KEY);
-    if (!session || !accountToken) return clearSession();
-    localStorage.setItem("auth_token", accountToken);
-    saveSession({ ...session, member: undefined });
+  async function leaveMember() {
+    try {
+      saveTokens(await leaveMemberSession());
+      const session = getSession();
+      if (session) saveSession({ ...session, member: undefined });
+    } catch {
+      // Quien pide salir nunca debe quedar adentro, aunque no haya conexión.
+      clearSession();
+    }
   }
 
   const value = useMemo(

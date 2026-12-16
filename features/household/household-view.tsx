@@ -9,6 +9,8 @@ import {
   type HouseholdMember,
 } from "@/lib/api/household";
 import { useAuth } from "@/lib/auth/auth-context";
+import { saveTokens } from "@/lib/auth/auth-storage";
+import { syncPush } from "@/lib/push";
 import { MemberForm } from "./member-form";
 import { NotificationsCard } from "./notifications-card";
 import { isValidPin, PinInput } from "./pin-input";
@@ -26,7 +28,7 @@ export function HouseholdView() {
       .catch((cause) => setError(getErrorMessage(cause)));
   }, []);
 
-  async function run(action: () => Promise<HouseholdMember>, done: string) {
+  async function run(action: () => Promise<unknown>, done: string) {
     setError(null);
     setMessage(null);
     try {
@@ -38,6 +40,14 @@ export function HouseholdView() {
       setError(getErrorMessage(cause));
       return false;
     }
+  }
+
+  async function changePin(id: number, pin: string) {
+    const { session } = await changeMemberPin(id, pin);
+    if (!session) return;
+    saveTokens(session);
+    // Al cambiar el PIN también se olvidan los dispositivos: este se vuelve a registrar.
+    syncPush().catch(console.error);
   }
 
   return (
@@ -67,8 +77,8 @@ export function HouseholdView() {
               canRemove={Boolean(current?.isOwner && !member.isOwner)}
               onChangePin={(pin) =>
                 run(
-                  () => changeMemberPin(member.id, pin),
-                  `Se cambió el PIN de ${member.fullName}.`,
+                  () => changePin(member.id, pin),
+                  `Se cambió el PIN de ${member.fullName} y se cerró su sesión en los demás dispositivos.`,
                 )
               }
               onRemove={() =>
@@ -166,6 +176,10 @@ function MemberRow({
 
       {mode === "pin" ? (
         <form onSubmit={handlePinSubmit} className="mt-4 max-w-xs space-y-3">
+          <p className="text-sm leading-6 text-[#4f4f59]">
+            Se cierra la sesión de {member.fullName} en los demás dispositivos.
+            Sirve si perdió el celular.
+          </p>
           <PinInput label="PIN nuevo" value={pin} onChange={setPin} autoFocus isNew />
           <ConfirmButtons
             label="Guardar PIN"

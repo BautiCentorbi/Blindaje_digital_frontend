@@ -1,5 +1,6 @@
 import type { VisitItem } from "@/lib/mocks/visits.mock";
-import { API_BASE } from "./client";
+import { getToken } from "@/lib/auth/auth-storage";
+import { API_BASE, renewSession } from "./client";
 import { mapBackendVisit, type BackendVisit } from "./visits";
 
 type Handlers = {
@@ -25,8 +26,7 @@ export function connectRealtime({ onVisit, onReady, onDisconnect }: Handlers) {
     socket = new WebSocket(url);
 
     socket.onopen = () => {
-      const token = localStorage.getItem("auth_token");
-      socket.send(JSON.stringify({ type: "auth", token }));
+      socket.send(JSON.stringify({ type: "auth", token: getToken() }));
     };
 
     socket.onmessage = (event) => {
@@ -43,10 +43,14 @@ export function connectRealtime({ onVisit, onReady, onDisconnect }: Handlers) {
       }
     };
 
-    socket.onclose = (event) => {
+    socket.onclose = async (event) => {
       if (stopped) return;
       onDisconnect();
-      if (event.code === UNAUTHORIZED) return;
+      if (event.code === UNAUTHORIZED) {
+        // Sin conexión conserva la sesión y vuelve a intentar.
+        const canRetry = await renewSession().catch(() => true);
+        if (!canRetry || stopped) return;
+      }
       retryTimer = window.setTimeout(
         open,
         Math.min(1_000 * 2 ** attempts++, MAX_RETRY_MS),

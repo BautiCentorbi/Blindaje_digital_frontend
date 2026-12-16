@@ -39,8 +39,11 @@ function MemberPicker() {
   }, []);
 
   async function enter(member: HouseholdMember, pin: string) {
-    const session = await startMemberSession(member.id, pin);
-    selectMember(session.member, session.token);
+    const { member: person, ...tokens } = await startMemberSession(
+      member.id,
+      pin,
+    );
+    selectMember(person, tokens);
   }
 
   return (
