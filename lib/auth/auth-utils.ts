@@ -24,3 +24,21 @@ export function getDefaultRouteByRole(role: UserRole): string {
       return "/login";
   }
 }
+
+const STAFF: UserRole[] = ["guard", "admin_local", "admin_global"];
+
+/** Quién puede abrir cada sección, con sus subpáginas. Lo que no figura acá no lo abre nadie. */
+const SECTION_ROLES: Record<string, UserRole[]> = {
+  "/guardia": STAFF,
+  "/ajustes": STAFF,
+  "/usuarios": ["admin_global"],
+  "/residentes": ["resident"],
+};
+
+/** Evita pantallas ajenas; los datos los protege la API, que controla el rol en cada pedido. */
+export const canOpen = (role: UserRole, pathname: string) =>
+  Object.entries(SECTION_ROLES).some(
+    ([section, roles]) =>
+      (pathname === section || pathname.startsWith(`${section}/`)) &&
+      roles.includes(role),
+  );
