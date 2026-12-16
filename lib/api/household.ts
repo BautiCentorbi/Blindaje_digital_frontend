@@ -7,11 +7,14 @@ export type HouseholdMember = {
   fullName: string;
   relationship: string | null;
   isOwner: boolean;
+  /** Últimos tres números del DNI, o null si no está cargado. */
+  documentEnding: string | null;
 };
 
 export type NewMemberInput = {
   fullName: string;
   relationship?: string;
+  document?: string;
   pin: string;
 };
 
@@ -38,6 +41,8 @@ export const changeMemberPin = (id: number, pin: string) =>
     /** Viene solo si cambió el propio: la sesión anterior deja de servir. */
     session: SessionTokens | null;
   }>("PUT", `${MEMBERS}/${id}/pin`, { pin });
+export const setMemberDocument = (id: number, document: string | null) =>
+  send<HouseholdMember>("PUT", `${MEMBERS}/${id}/document`, { document });
 export const leaveMemberSession = () =>
   send<SessionTokens>("POST", "/api/household/session/leave");
 export const removeMember = (id: number) =>

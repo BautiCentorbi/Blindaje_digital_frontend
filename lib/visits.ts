@@ -81,3 +81,16 @@ export function formatElapsed(iso: string, now: number) {
       .join(" ") || "menos de 1 min"
   );
 }
+
+/** Cuántas veces ya ingresó esa persona, según las visitas registradas. */
+export function describeHistory(visits: VisitItem[], documentId: string) {
+  const entries = visits
+    .filter((visit) => visit.documentId === documentId && visit.entryTime)
+    .sort((left, right) =>
+      (right.entryTime ?? "").localeCompare(left.entryTime ?? ""),
+    );
+  const [last] = entries;
+  if (!last?.entryTime) return "Es la primera vez que ingresa.";
+  const times = entries.length === 1 ? "una vez" : `${entries.length} veces`;
+  return `Ya ingresó ${times}. La última, ${formatMoment(last.entryTime)}, a ${last.destination}.`;
+}

@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import type { VehicleEntry } from "@/lib/api/visits";
 import type { VisitItem } from "@/lib/mocks/visits.mock";
 import { bySchedule, isAnnounced } from "@/lib/visits";
 import { VisitCard } from "./visit-card";
@@ -9,7 +10,10 @@ type VisitsListProps = {
   visits: VisitItem[];
   activeFilter: VisitFilter;
   onReject: (visitId: string) => Promise<boolean>;
-  onCheckIn: (visitId: string) => Promise<boolean>;
+  onCheckIn: (
+    visitId: string,
+    vehicle?: VehicleEntry | null,
+  ) => Promise<boolean>;
   onCheckOut: (visitId: string) => Promise<boolean>;
   onView: (visitId: string) => void;
 };

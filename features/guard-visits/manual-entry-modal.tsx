@@ -7,13 +7,18 @@ import {
   type ManualVisitInput,
   type ResidentOption,
 } from "@/lib/api/visits";
-import { X, ScanText, CarFront } from "lucide-react";
-import { OcrScanModal, type OcrDniResult } from "./ocr-scan-modal";
-import { LprScanModal, type LprResult } from "./lpr-scan-modal";
+import type { ScannedDocument } from "@/lib/documents/parse";
+import { X, ScanText } from "lucide-react";
+import { isValidPlate, VehicleFields, type VehicleDraft } from "./vehicle-fields";
+import { DocumentScanner } from "./document-scanner";
 import { isValidDocument, onlyDigits } from "@/lib/visits";
 import { CompanionsForm } from "@/shared/ui/companions-form";
 
 type ManualEntryModalProps = {
+  /** Lo que ya se leyó del DNI. */
+  initial?: ScannedDocument;
+  /** Si esa persona ya vino antes. */
+  history?: string;
   onClose: () => void;
   onSubmit: (input: ManualVisitInput) => Promise<boolean>;
 };
@@ -30,6 +35,8 @@ const emptyCompanions = [
 ];
 
 export function ManualEntryModal({
+  initial,
+  history,
   onClose,
   onSubmit,
 }: ManualEntryModalProps) {
@@ -39,16 +46,15 @@ export function ManualEntryModal({
   const [residents, setResidents] = useState<ResidentOption[]>([]);
   const [residentsError, setResidentsError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [documentId, setDocumentId] = useState("");
+  const [firstName, setFirstName] = useState(initial?.firstName ?? "");
+  const [lastName, setLastName] = useState(initial?.lastName ?? "");
+  const [documentId, setDocumentId] = useState(initial?.documentId ?? "");
   const [residentId, setResidentId] = useState("");
   const [companionsCount, setCompanionsCount] = useState(0);
   const [companions, setCompanions] = useState(emptyCompanions);
-  const [vehiclePlate, setVehiclePlate] = useState("");
-  const [driverLicenseNumber, setDriverLicenseNumber] = useState("");
-  const [isOcrOpen, setIsOcrOpen] = useState(false);
-  const [isLprOpen, setIsLprOpen] = useState(false);
+  const [vehicle, setVehicle] = useState<VehicleDraft>({ plate: "" });
+  /** De quién es el DNI que se está leyendo: la visita o un acompañante, por posición. */
+  const [scanTarget, setScanTarget] = useState<number | "visitor" | null>(null);
 
   useEffect(() => {
     fetchResidents()
@@ -74,21 +80,23 @@ export function ManualEntryModal({
     isValidDocument(documentId) &&
     residentId.trim().length > 0 &&
     (!isVehicleEntry ||
-      (vehiclePlate.trim().length > 0 &&
-        driverLicenseNumber.trim().length > 0));
+      (isValidPlate(vehicle.plate) && Boolean(vehicle.licensePhoto)));
 
   function handleClose() {
     onClose();
   }
 
-  function handleUseOcr(data: OcrDniResult) {
-    setFirstName(data.firstName);
-    setLastName(data.lastName);
-    setDocumentId(data.documentId);
-  }
-
-  function handleUseLpr(data: LprResult) {
-    setVehiclePlate(data.plate);
+  function handleScan(data: ScannedDocument) {
+    if (scanTarget === "visitor") {
+      setFirstName(data.firstName);
+      setLastName(data.lastName);
+      setDocumentId(data.documentId);
+    } else if (scanTarget !== null) {
+      const fullName = `${data.firstName} ${data.lastName}`.trim();
+      handleChangeCompanion(scanTarget, "fullName", fullName);
+      handleChangeCompanion(scanTarget, "documentId", data.documentId);
+    }
+    setScanTarget(null);
   }
 
   function handleChangeCompanion(
@@ -115,8 +123,10 @@ export function ManualEntryModal({
       visitorName: `${firstName.trim()} ${lastName.trim()}`,
       visitorDocument: onlyDigits(documentId),
       residentId: Number(residentId),
-      vehiclePlate: isVehicleEntry ? vehiclePlate : undefined,
-      driverLicense: isVehicleEntry ? driverLicenseNumber : undefined,
+      vehicle:
+        isVehicleEntry && vehicle.licensePhoto
+          ? { plate: vehicle.plate, licensePhoto: vehicle.licensePhoto }
+          : null,
       companions: activeCompanions.map(({ fullName, documentId: document }) => ({
         name: fullName,
         document: onlyDigits(document),
@@ -130,16 +140,17 @@ export function ManualEntryModal({
 
   return (
     <>
-      <div className="fixed inset-0 z-[55] flex items-center justify-center bg-[#18181b]/40 p-4 backdrop-blur-sm">
-        <div className="w-full max-w-4xl rounded-[28px] border border-[#e7e7ee] bg-white p-6 shadow-[0_24px_80px_-24px_rgba(0,0,0,0.32)]">
+      <div className="fixed inset-0 z-[55] flex items-center justify-center overflow-y-auto bg-[#18181b]/40 p-4 backdrop-blur-sm">
+        <div className="m-auto w-full max-w-4xl rounded-[28px] border border-[#e7e7ee] bg-white p-6 shadow-[0_24px_80px_-24px_rgba(0,0,0,0.32)]">
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="text-sm font-medium text-[#6D28D9]">Nuevo ingreso</p>
               <h3 className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-[#18181b]">
-                Alta manual asistida
+                Pedir autorización
               </h3>
               <p className="mt-2 text-sm leading-6 text-[#666670]">
-                Registro operativo con OCR DNI, LPR y carga de acompañantes.
+                Elegí a quién visita. La casa recibe el pedido y responde.{" "}
+                {history}
               </p>
             </div>
 
@@ -184,7 +195,7 @@ export function ManualEntryModal({
                   ].join(" ")}
                 >
                   <p className="text-sm font-medium text-[#1f1f24]">Vehicular</p>
-                  <p className="mt-1 text-sm text-[#666670]">Con dominio y licencia</p>
+                  <p className="mt-1 text-sm text-[#666670]">Con patente y carnet</p>
                 </button>
               </div>
 
@@ -192,23 +203,13 @@ export function ManualEntryModal({
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
-                    onClick={() => setIsOcrOpen(true)}
+                    onClick={() => setScanTarget("visitor")}
                     className="inline-flex items-center gap-2 rounded-2xl bg-[#6D28D9] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-violet-700"
                   >
                     <ScanText className="h-4 w-4" />
-                    Escanear DNI
+                    Leer DNI
                   </button>
 
-                  {isVehicleEntry ? (
-                    <button
-                      type="button"
-                      onClick={() => setIsLprOpen(true)}
-                      className="inline-flex items-center gap-2 rounded-2xl border border-[#e4e4ea] bg-white px-4 py-2.5 text-sm font-medium text-[#4f4f59]"
-                    >
-                      <CarFront className="h-4 w-4" />
-                      Detectar patente
-                    </button>
-                  ) : null}
                 </div>
               </div>
 
@@ -258,20 +259,21 @@ export function ManualEntryModal({
               </div>
 
               {isVehicleEntry ? (
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <InputField
-                    label="Patente / dominio"
-                    value={vehiclePlate}
-                    onChange={setVehiclePlate}
-                    required
-                  />
-                  <InputField
-                    label="Licencia de conducir"
-                    value={driverLicenseNumber}
-                    onChange={setDriverLicenseNumber}
-                    required
-                  />
-                </div>
+                <VehicleFields
+                  people={[
+                    {
+                      name: `${firstName} ${lastName}`.trim(),
+                      document: onlyDigits(documentId),
+                    },
+                    ...activeCompanions.map((companion) => ({
+                      name: companion.fullName,
+                      document: onlyDigits(companion.documentId),
+                    })),
+                  ]}
+                  documentPhoto={initial?.image}
+                  value={vehicle}
+                  onChange={setVehicle}
+                />
               ) : null}
 
               <CompanionsForm
@@ -279,6 +281,7 @@ export function ManualEntryModal({
                 companions={companions}
                 onChangeCount={setCompanionsCount}
                 onChangeCompanion={handleChangeCompanion}
+                onScan={setScanTarget}
               />
             </div>
 
@@ -308,11 +311,7 @@ export function ManualEntryModal({
                     <>
                       <p>
                         <span className="font-medium">Patente:</span>{" "}
-                        {vehiclePlate || "Sin dato"}
-                      </p>
-                      <p>
-                        <span className="font-medium">Licencia:</span>{" "}
-                        {driverLicenseNumber || "Sin dato"}
+                        {vehicle.plate || "Sin dato"}
                       </p>
                     </>
                   ) : null}
@@ -331,7 +330,7 @@ export function ManualEntryModal({
                     ? ""
                     : " Falta el nombre o el DNI de algún acompañante."}
                   {isVehicleEntry
-                    ? " En ingresos vehiculares también se requiere patente y licencia."
+                    ? " Con vehículo también hacen falta la patente y la foto del carnet."
                     : ""}
                 </p>
               ) : null}
@@ -348,18 +347,13 @@ export function ManualEntryModal({
         </div>
       </div>
 
-      <OcrScanModal
-        key={isOcrOpen ? "ocr-open" : "ocr-closed"}
-        open={isOcrOpen}
-        onClose={() => setIsOcrOpen(false)}
-        onUseData={handleUseOcr}
-      />
+      {scanTarget !== null ? (
+        <DocumentScanner
+          onRead={handleScan}
+          onClose={() => setScanTarget(null)}
+        />
+      ) : null}
 
-      <LprScanModal
-        open={isLprOpen}
-        onClose={() => setIsLprOpen(false)}
-        onUseData={handleUseLpr}
-      />
     </>
   );
 }

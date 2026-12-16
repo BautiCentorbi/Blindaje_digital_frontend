@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Copiados de node_modules por scripts/copy-document-reader.mjs.
+    "public/document-reader/**",
   ]),
 ]);
 

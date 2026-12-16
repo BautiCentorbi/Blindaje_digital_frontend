@@ -7,6 +7,7 @@ import {
   type HouseholdMember,
   type NewMemberInput,
 } from "@/lib/api/household";
+import { isValidDocument, onlyDigits } from "@/lib/visits";
 import { isValidPin, PinInput } from "./pin-input";
 
 type MemberFormProps = {
@@ -18,10 +19,14 @@ type MemberFormProps = {
 export function MemberForm({ submitLabel, onAdded }: MemberFormProps) {
   const [fullName, setFullName] = useState("");
   const [relationship, setRelationship] = useState("");
+  const [documentId, setDocumentId] = useState("");
   const [pin, setPin] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const canSubmit = fullName.trim().length >= 2 && isValidPin(pin);
+  const canSubmit =
+    fullName.trim().length >= 2 &&
+    isValidPin(pin) &&
+    (!documentId || isValidDocument(documentId));
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -29,10 +34,16 @@ export function MemberForm({ submitLabel, onAdded }: MemberFormProps) {
     setIsSaving(true);
     setError(null);
     try {
-      const input: NewMemberInput = { fullName, relationship, pin };
+      const input: NewMemberInput = {
+        fullName,
+        relationship,
+        document: onlyDigits(documentId) || undefined,
+        pin,
+      };
       const member = await addMember(input);
       setFullName("");
       setRelationship("");
+      setDocumentId("");
       setPin("");
       await onAdded(member, pin);
     } catch (cause) {
@@ -57,6 +68,13 @@ export function MemberForm({ submitLabel, onAdded }: MemberFormProps) {
         placeholder="Por ejemplo, hijo menor"
         maxLength={50}
       />
+      <TextField
+        label="DNI (opcional)"
+        value={documentId}
+        onChange={setDocumentId}
+        inputMode="numeric"
+        hint="Con el DNI cargado, la guardia registra su ingreso sin pedir autorización."
+      />
       <PinInput label="PIN de 4 a 6 números" value={pin} onChange={setPin} isNew />
 
       {error ? (
@@ -80,11 +98,14 @@ function TextField({
   label,
   value,
   onChange,
+  hint,
   ...inputProps
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
+  hint?: string;
+  inputMode?: "numeric";
   placeholder?: string;
   maxLength?: number;
 }) {
@@ -102,7 +123,13 @@ function TextField({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         className="h-12 w-full rounded-2xl border border-[#dddde6] bg-white px-4 text-base text-[#1f1f24] outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10"
+        aria-describedby={hint ? `${id}-hint` : undefined}
       />
+      {hint ? (
+        <p id={`${id}-hint`} className="text-sm leading-6 text-[#666670]">
+          {hint}
+        </p>
+      ) : null}
     </div>
   );
 }

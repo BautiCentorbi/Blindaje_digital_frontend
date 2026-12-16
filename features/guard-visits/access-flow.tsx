@@ -1,0 +1,281 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import {
+  identifyResident,
+  registerResidentEntry,
+  type IdentifiedResident,
+} from "@/lib/api/access";
+import { getErrorMessage } from "@/lib/api/client";
+import { restoreFromKnownName } from "@/lib/documents/names";
+import type { ScannedDocument } from "@/lib/documents/parse";
+import type { VisitItem } from "@/lib/mocks/visits.mock";
+import {
+  bySchedule,
+  describeHistory,
+  formatMoment,
+  isTooEarly,
+} from "@/lib/visits";
+import { DocumentScanner } from "./document-scanner";
+import { useGuardVisits } from "./guard-visits-provider";
+import { ManualEntryModal } from "./manual-entry-modal";
+import { VisitCompareDialog } from "./visit-compare-dialog";
+
+type Step =
+  | { type: "scan" }
+  | {
+      type: "resident";
+      residents: IdentifiedResident[];
+      document: ScannedDocument;
+    }
+  | { type: "inside"; visit: VisitItem; document: ScannedDocument }
+  | { type: "authorized"; visit: VisitItem; document: ScannedDocument }
+  | { type: "waiting"; visit: VisitItem }
+  | { type: "new"; document: ScannedDocument };
+
+type AccessFlowProps = {
+  onResidentEntered: () => void;
+  onClose: () => void;
+};
+
+const secondaryButton =
+  "min-h-12 w-full rounded-2xl border border-[#e4e4ea] bg-white px-4 text-sm font-medium text-[#4f4f59]";
+
+/** Con el DNI en la mano: decide si es un residente, una visita ya autorizada o alguien nuevo. */
+export function AccessFlow({ onResidentEntered, onClose }: AccessFlowProps) {
+  const { visits, checkInVisit, checkOutVisit, addManualVisit } =
+    useGuardVisits();
+  const [step, setStep] = useState<Step>({ type: "scan" });
+
+  function findArrival(document: ScannedDocument): Step {
+    const own = visits.filter(
+      (visit) => visit.documentId === document.documentId,
+    );
+    const authorized = own
+      .filter((visit) => visit.status === "approved" && !isTooEarly(visit))
+      .sort(bySchedule)[0];
+    if (authorized) return { type: "authorized", visit: authorized, document };
+
+    const waiting = own.find((visit) => visit.status === "pending");
+    return waiting
+      ? { type: "waiting", visit: waiting }
+      : { type: "new", document };
+  }
+
+  async function handleRead(scanned: ScannedDocument) {
+    // Si antes se corrigió una "Ñ" a mano, no hay que corregirla de nuevo.
+    const document = visits
+      .filter((visit) => visit.documentId === scanned.documentId)
+      .reduce(
+        (result, visit) => restoreFromKnownName(result, visit.visitorName),
+        scanned,
+      );
+    const residents = await identifyResident(document.documentId);
+    if (residents.length > 0) {
+      setStep({ type: "resident", residents, document });
+      return;
+    }
+    const inside = visits.find(
+      (visit) =>
+        visit.status === "checked_in" &&
+        visit.documentId === document.documentId,
+    );
+    setStep(
+      inside
+        ? { type: "inside", visit: inside, document }
+        : findArrival(document),
+    );
+  }
+
+  switch (step.type) {
+    case "scan":
+      return <DocumentScanner onRead={handleRead} onClose={onClose} />;
+
+    case "resident":
+      return (
+        <ResidentDialog
+          residents={step.residents}
+          documentId={step.document.documentId}
+          onEntered={onResidentEntered}
+          onClose={onClose}
+        />
+      );
+
+    case "inside":
+      return (
+        <StepDialog
+          title={`${step.visit.visitorName} figura adentro`}
+          onClose={onClose}
+        >
+          <p className="mt-2 text-sm leading-6 text-[#666670]">
+            Visita a {step.visit.destination}
+            {step.visit.entryTime
+              ? `, ingresó ${formatMoment(step.visit.entryTime)}`
+              : null}
+            .
+          </p>
+          <div className="mt-5 grid gap-2">
+            <ActionButton
+              onAction={async () => {
+                await checkOutVisit(step.visit.id);
+                onClose();
+              }}
+            >
+              Registrar salida
+            </ActionButton>
+            <button
+              type="button"
+              onClick={() => setStep(findArrival(step.document))}
+              className={secondaryButton}
+            >
+              Está entrando de nuevo
+            </button>
+          </div>
+        </StepDialog>
+      );
+
+    case "authorized":
+      return (
+        <VisitCompareDialog
+          visit={step.visit}
+          scanned={step.document}
+          onConfirm={(vehicle) => checkInVisit(step.visit.id, vehicle)}
+          onClose={onClose}
+        />
+      );
+
+    case "waiting":
+      return (
+        <StepDialog title="Falta la respuesta de la casa" onClose={onClose}>
+          <p className="mt-2 text-sm leading-6 text-[#666670]">
+            El ingreso de {step.visit.visitorName} a {step.visit.destination} ya
+            está pedido. Todavía no puede entrar.
+          </p>
+          <button
+            type="button"
+            onClick={onClose}
+            className={`${secondaryButton} mt-5`}
+          >
+            Entendido
+          </button>
+        </StepDialog>
+      );
+
+    case "new":
+      return (
+        <ManualEntryModal
+          initial={step.document}
+          history={describeHistory(visits, step.document.documentId)}
+          onClose={onClose}
+          onSubmit={addManualVisit}
+        />
+      );
+  }
+}
+
+function ResidentDialog({
+  residents,
+  documentId,
+  onEntered,
+  onClose,
+}: {
+  residents: IdentifiedResident[];
+  documentId: string;
+  onEntered: () => void;
+  onClose: () => void;
+}) {
+  const [error, setError] = useState<string | null>(null);
+
+  async function enter(memberId: number) {
+    setError(null);
+    try {
+      await registerResidentEntry(memberId, documentId);
+      onEntered();
+      onClose();
+    } catch (cause) {
+      setError(getErrorMessage(cause));
+    }
+  }
+
+  return (
+    <StepDialog title={residents[0].fullName} onClose={onClose}>
+      <p className="mt-2 text-sm leading-6 text-[#666670]">
+        Vive en el barrio: no hace falta autorización. Compará la foto del DNI
+        con la persona.
+      </p>
+      {error ? (
+        <p role="alert" className="mt-3 text-sm font-medium text-red-700">
+          {error}
+        </p>
+      ) : null}
+      <div className="mt-5 grid gap-2">
+        {residents.map(({ memberId, unit, residence }) => (
+          <ActionButton key={memberId} onAction={() => enter(memberId)}>
+            Registrar ingreso a {unit ?? residence}
+          </ActionButton>
+        ))}
+        <button type="button" onClick={onClose} className={secondaryButton}>
+          No es la persona
+        </button>
+      </div>
+    </StepDialog>
+  );
+}
+
+function ActionButton({
+  onAction,
+  children,
+}: {
+  onAction: () => Promise<void>;
+  children: React.ReactNode;
+}) {
+  const [isBusy, setIsBusy] = useState(false);
+
+  return (
+    <button
+      type="button"
+      disabled={isBusy}
+      onClick={async () => {
+        setIsBusy(true);
+        await onAction();
+        setIsBusy(false);
+      }}
+      className="min-h-12 w-full rounded-2xl bg-emerald-700 px-4 text-sm font-medium text-white transition hover:bg-emerald-800 disabled:opacity-60"
+    >
+      {children}
+    </button>
+  );
+}
+
+function StepDialog({
+  title,
+  onClose,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  children: React.ReactNode;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    dialogRef.current?.showModal();
+  }, []);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="access-title"
+      onClose={onClose}
+      className="m-auto w-[min(460px,calc(100vw-2rem))] rounded-[28px] bg-white p-6 text-[#1f1f24] backdrop:bg-[#18181b]/40"
+    >
+      <h3
+        id="access-title"
+        className="text-2xl font-semibold tracking-[-0.03em] text-[#18181b]"
+      >
+        {title}
+      </h3>
+      {children}
+    </dialog>
+  );
+}

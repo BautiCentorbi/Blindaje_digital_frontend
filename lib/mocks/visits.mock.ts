@@ -32,6 +32,8 @@ export type VisitItem = {
   decidedBy?: string;
   /** Hasta cuándo puede responder la residencia, en ISO 8601. */
   expiresAt?: string;
+  /** Hay una foto del carnet guardada mientras dura la estadía. */
+  hasLicensePhoto?: boolean;
   companions?: { name: string; document: string }[];
   status: VisitStatus;
 };

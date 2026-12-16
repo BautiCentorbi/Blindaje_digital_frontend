@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { DoorOpen, DoorClosed, Eye, XCircle } from "lucide-react";
+import type { VehicleEntry } from "@/lib/api/visits";
 import type { VisitItem } from "@/lib/mocks/visits.mock";
 import {
   formatElapsed,
@@ -19,7 +20,10 @@ import { VisitStatusBadge } from "./visit-status-badge";
 type VisitCardProps = {
   visit: VisitItem;
   onReject: (visitId: string) => Promise<boolean>;
-  onCheckIn: (visitId: string) => Promise<boolean>;
+  onCheckIn: (
+    visitId: string,
+    vehicle?: VehicleEntry | null,
+  ) => Promise<boolean>;
   onCheckOut: (visitId: string) => Promise<boolean>;
   onView: (visitId: string) => void;
 };
@@ -179,7 +183,12 @@ export function VisitCard({
           <button
             type="button"
             disabled={isBusy}
-            onClick={() => run(onCheckIn)}
+            onClick={() =>
+              // Con vehículo hace falta el carnet, si no se registró antes.
+              visit.vehiclePlate && !visit.hasLicensePhoto
+                ? setIsComparing(true)
+                : run((id) => onCheckIn(id))
+            }
             className="inline-flex disabled:opacity-60 items-center gap-2 rounded-2xl bg-sky-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-sky-700"
           >
             <DoorOpen className="h-4 w-4" />
@@ -203,7 +212,7 @@ export function VisitCard({
       {isComparing ? (
         <VisitCompareDialog
           visit={visit}
-          onConfirm={() => onCheckIn(visit.id)}
+          onConfirm={(vehicle) => onCheckIn(visit.id, vehicle)}
           onClose={() => setIsComparing(false)}
         />
       ) : null}

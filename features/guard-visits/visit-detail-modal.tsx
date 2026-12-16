@@ -1,8 +1,12 @@
 ﻿"use client";
 
+import { useState } from "react";
 import { X } from "lucide-react";
+import { getErrorMessage } from "@/lib/api/client";
+import { fetchLicensePhoto } from "@/lib/api/visits";
 import type { VisitItem } from "@/lib/mocks/visits.mock";
 import { formatMoment, formatSchedule } from "@/lib/visits";
+import { PhotoPreview } from "./photo-preview";
 import { VisitStatusBadge } from "./visit-status-badge";
 
 type VisitDetailModalProps = {
@@ -76,7 +80,46 @@ export function VisitDetailModal({
             }
           />
         </div>
+
+        {visit.hasLicensePhoto ? (
+          <LicensePhoto key={visit.id} visitId={visit.id} />
+        ) : null}
       </div>
+    </div>
+  );
+}
+
+function LicensePhoto({ visitId }: { visitId: string }) {
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function load() {
+    setError(null);
+    try {
+      setPhoto(await fetchLicensePhoto(visitId));
+    } catch (cause) {
+      setError(getErrorMessage(cause));
+    }
+  }
+
+  return (
+    <div className="mt-4">
+      {photo ? (
+        <PhotoPreview photo={photo} label="Carnet de conducir" />
+      ) : (
+        <button
+          type="button"
+          onClick={load}
+          className="min-h-11 text-sm font-medium text-[#6D28D9] underline"
+        >
+          Ver el carnet de conducir
+        </button>
+      )}
+      {error ? (
+        <p role="alert" className="text-sm text-red-700">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

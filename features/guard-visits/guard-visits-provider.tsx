@@ -19,6 +19,7 @@ import {
   registerManualVisit,
   rejectVisit,
   type ManualVisitInput,
+  type VehicleEntry,
 } from "@/lib/api/visits";
 import { AUTOMATIC_DETECTIONS } from "@/lib/features";
 import { useAuth } from "@/lib/auth/auth-context";
@@ -32,7 +33,10 @@ type GuardVisitsContextValue = {
   pendingDetectionsCount: number;
   openDetectionsModal: () => void;
   rejectVisit: (visitId: string) => Promise<boolean>;
-  checkInVisit: (visitId: string) => Promise<boolean>;
+  checkInVisit: (
+    visitId: string,
+    vehicle?: VehicleEntry | null,
+  ) => Promise<boolean>;
   checkOutVisit: (visitId: string) => Promise<boolean>;
   addManualVisit: (input: ManualVisitInput) => Promise<boolean>;
 };
@@ -86,7 +90,7 @@ export function GuardVisitsProvider({ children }: { children: ReactNode }) {
     detectionId: string,
     visitId?: string,
   ) {
-    if (visitId && !(await runAction(() => registerEntry(visitId)))) return;
+    if (visitId && !(await runAction(() => registerEntry(visitId, null)))) return;
 
     setDetections((current) =>
       current.map((detection) =>
@@ -129,8 +133,8 @@ export function GuardVisitsProvider({ children }: { children: ReactNode }) {
       pendingDetectionsCount: pendingDetections.length,
       openDetectionsModal: () => setIsDetectionsModalOpen(true),
       rejectVisit: (visitId: string) => runAction(() => rejectVisit(visitId)),
-      checkInVisit: (visitId: string) =>
-        runAction(() => registerEntry(visitId)),
+      checkInVisit: (visitId: string, vehicle?: VehicleEntry | null) =>
+        runAction(() => registerEntry(visitId, vehicle)),
       checkOutVisit: (visitId: string) =>
         runAction(() => registerExit(visitId)),
       addManualVisit: (input: ManualVisitInput) =>

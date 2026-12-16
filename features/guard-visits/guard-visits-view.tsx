@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import type { VisitItem, VisitStatus } from "@/lib/mocks/visits.mock";
 import { AUTOMATIC_DETECTIONS } from "@/lib/features";
-import { ManualEntryModal } from "./manual-entry-modal";
+import { AccessFlow } from "./access-flow";
+import { ResidentEntriesCard } from "./resident-entries-card";
 import { bySchedule, isAnnounced, isOverstayed } from "@/lib/visits";
 import { useNow } from "@/shared/hooks/use-now";
 import { VisitsToolbar, type VisitFilter } from "./visits-toolbar";
@@ -24,7 +25,8 @@ function isActiveVisit(visit: VisitItem) {
 
 export function GuardVisitsView() {
   const now = useNow(60_000);
-  const [isManualEntryOpen, setIsManualEntryOpen] = useState(false);
+  const [isAccessOpen, setIsAccessOpen] = useState(false);
+  const [residentEntriesVersion, setResidentEntriesVersion] = useState(0);
   const [activeFilter, setActiveFilter] = useState<VisitFilter>("all");
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedVisitId, setSelectedVisitId] = useState<string | null>(null);
@@ -37,7 +39,6 @@ export function GuardVisitsView() {
     rejectVisit,
     checkInVisit,
     checkOutVisit,
-    addManualVisit,
   } = useGuardVisits();
 
   const searchedVisits = useMemo(() => {
@@ -111,18 +112,18 @@ export function GuardVisitsView() {
               Visitas y accesos
             </h2>
             <p className="max-w-3xl text-sm leading-6 text-[#666670]">
-              Registrá quién llega, pedí la autorización de la casa y anotá la
-              entrada y la salida.
+              Leé el DNI de quien llega o se va. Si hace falta, se pide la
+              autorización de la casa.
             </p>
           </div>
 
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => setIsManualEntryOpen(true)}
+              onClick={() => setIsAccessOpen(true)}
               className="rounded-2xl bg-[#6D28D9] px-4 py-3 text-sm font-medium text-white transition hover:bg-violet-700"
             >
-              Nuevo ingreso
+              Leer DNI
             </button>
 
             {AUTOMATIC_DETECTIONS ? (
@@ -195,6 +196,8 @@ export function GuardVisitsView() {
           </div>
 
           <div className="space-y-4">
+            <ResidentEntriesCard key={residentEntriesVersion} />
+
             <div className="rounded-[28px] border border-[#e7e7ee] bg-white p-5 shadow-[0_18px_50px_-30px_rgba(0,0,0,0.18)]">
               <p className="text-sm font-medium text-[#6D28D9]">Resumen</p>
               <h3 className="mt-2 text-xl font-semibold tracking-[-0.03em] text-[#18181b]">
@@ -228,10 +231,12 @@ export function GuardVisitsView() {
         onClose={() => setIsVisitModalOpen(false)}
       />
 
-      {isManualEntryOpen ? (
-        <ManualEntryModal
-          onClose={() => setIsManualEntryOpen(false)}
-          onSubmit={addManualVisit}
+      {isAccessOpen ? (
+        <AccessFlow
+          onResidentEntered={() =>
+            setResidentEntriesVersion((version) => version + 1)
+          }
+          onClose={() => setIsAccessOpen(false)}
         />
       ) : null}
     </>

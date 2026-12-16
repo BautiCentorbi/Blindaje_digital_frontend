@@ -6,11 +6,13 @@ import {
   changeMemberPin,
   fetchMembers,
   removeMember,
+  setMemberDocument,
   type HouseholdMember,
 } from "@/lib/api/household";
 import { useAuth } from "@/lib/auth/auth-context";
 import { saveTokens } from "@/lib/auth/auth-storage";
 import { syncPush } from "@/lib/push";
+import { isValidDocument, onlyDigits } from "@/lib/visits";
 import { MemberForm } from "./member-form";
 import { NotificationsCard } from "./notifications-card";
 import { isValidPin, PinInput } from "./pin-input";
@@ -74,6 +76,15 @@ export function HouseholdView() {
               canChangePin={Boolean(
                 current?.isOwner || current?.id === member.id,
               )}
+              canChangeDocument={Boolean(current?.isOwner)}
+              onChangeDocument={(document) =>
+                run(
+                  () => setMemberDocument(member.id, document),
+                  document
+                    ? `${member.fullName} ya puede ingresar mostrando su DNI.`
+                    : `Se quitó el DNI de ${member.fullName}.`,
+                )
+              }
               canRemove={Boolean(current?.isOwner && !member.isOwner)}
               onChangePin={(pin) =>
                 run(
@@ -116,19 +127,37 @@ export function HouseholdView() {
 function MemberRow({
   member,
   canChangePin,
+  canChangeDocument,
   canRemove,
   onChangePin,
+  onChangeDocument,
   onRemove,
 }: {
   member: HouseholdMember;
   canChangePin: boolean;
+  canChangeDocument: boolean;
   canRemove: boolean;
   onChangePin: (pin: string) => Promise<boolean>;
+  onChangeDocument: (document: string | null) => Promise<boolean>;
   onRemove: () => Promise<boolean>;
 }) {
-  const [mode, setMode] = useState<"idle" | "pin" | "remove">("idle");
+  const [mode, setMode] = useState<"idle" | "pin" | "document" | "remove">("idle");
   const [pin, setPin] = useState("");
-  const details = [member.relationship, member.isOwner ? "Titular" : null];
+  const [documentId, setDocumentId] = useState("");
+  const details = [
+    member.relationship,
+    member.isOwner ? "Titular" : null,
+    member.documentEnding
+      ? `DNI terminado en ${member.documentEnding}`
+      : "Sin DNI cargado",
+  ];
+
+  async function saveDocument(document: string | null) {
+    if (await onChangeDocument(document)) {
+      setDocumentId("");
+      setMode("idle");
+    }
+  }
 
   async function handlePinSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -146,12 +175,21 @@ function MemberRow({
             {member.fullName}
           </p>
           <p className="text-sm text-[#666670]">
-            {details.filter(Boolean).join(", ")}
+            {details.filter(Boolean).join(". ")}
           </p>
         </div>
 
         {mode === "idle" ? (
-          <div className="flex gap-4 text-sm font-medium">
+          <div className="flex flex-wrap gap-x-4 text-sm font-medium">
+            {canChangeDocument ? (
+              <button
+                type="button"
+                onClick={() => setMode("document")}
+                className="min-h-11 text-[#6D28D9] underline"
+              >
+                {member.documentEnding ? "Cambiar DNI" : "Cargar DNI"}
+              </button>
+            ) : null}
             {canChangePin ? (
               <button
                 type="button"
@@ -186,6 +224,49 @@ function MemberRow({
             disabled={!isValidPin(pin)}
             onCancel={() => setMode("idle")}
           />
+        </form>
+      ) : null}
+
+      {mode === "document" ? (
+        <form
+          className="mt-4 max-w-sm space-y-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (isValidDocument(documentId)) {
+              saveDocument(onlyDigits(documentId));
+            }
+          }}
+        >
+          <p className="text-sm leading-6 text-[#4f4f59]">
+            Con el DNI cargado, la guardia registra el ingreso de{" "}
+            {member.fullName} sin pedir autorización. Cargá solo a quienes viven
+            en la casa.
+          </p>
+          <label className="block space-y-2 text-sm font-medium text-[#2f2f37]">
+            <span>DNI</span>
+            <input
+              type="text"
+              inputMode="numeric"
+              autoFocus
+              value={documentId}
+              onChange={(event) => setDocumentId(event.target.value)}
+              className="h-12 w-full rounded-2xl border border-[#dddde6] bg-white px-4 text-base font-normal text-[#1f1f24] outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10"
+            />
+          </label>
+          <ConfirmButtons
+            label="Guardar DNI"
+            disabled={!isValidDocument(documentId)}
+            onCancel={() => setMode("idle")}
+          />
+          {member.documentEnding ? (
+            <button
+              type="button"
+              onClick={() => saveDocument(null)}
+              className="min-h-11 text-sm font-medium text-red-700 underline"
+            >
+              Quitar el DNI
+            </button>
+          ) : null}
         </form>
       ) : null}
 

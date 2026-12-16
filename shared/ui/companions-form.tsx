@@ -12,6 +12,8 @@ type CompanionsFormProps = {
     field: "fullName" | "documentId",
     value: string,
   ) => void;
+  /** Si está, ofrece leer el DNI de cada acompañante con la cámara. */
+  onScan?: (index: number) => void;
 };
 
 export function CompanionsForm({
@@ -19,6 +21,7 @@ export function CompanionsForm({
   companions,
   onChangeCount,
   onChangeCompanion,
+  onScan,
 }: CompanionsFormProps) {
   return (
     <div className="space-y-4">
@@ -47,9 +50,20 @@ export function CompanionsForm({
               key={index}
               className="rounded-2xl border border-[#efeff4] bg-[#fafafe] p-4"
             >
-              <p className="text-sm font-medium text-[#1f1f24]">
-                Acompañante {index + 1}
-              </p>
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-sm font-medium text-[#1f1f24]">
+                  Acompañante {index + 1}
+                </p>
+                {onScan ? (
+                  <button
+                    type="button"
+                    onClick={() => onScan(index)}
+                    className="min-h-11 text-sm font-medium text-[#6D28D9] underline"
+                  >
+                    Leer DNI
+                  </button>
+                ) : null}
+              </div>
 
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <input

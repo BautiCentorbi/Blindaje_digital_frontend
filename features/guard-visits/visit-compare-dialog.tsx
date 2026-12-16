@@ -1,12 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { fetchLicensePhoto, type VehicleEntry } from "@/lib/api/visits";
+import type { ScannedDocument } from "@/lib/documents/parse";
 import type { VisitItem } from "@/lib/mocks/visits.mock";
-import { formatSchedule } from "@/lib/visits";
+import { describeHistory, formatSchedule } from "@/lib/visits";
+import { useGuardVisits } from "./guard-visits-provider";
+import { isValidPlate, VehicleFields, type VehicleDraft } from "./vehicle-fields";
 
 type VisitCompareDialogProps = {
   visit: VisitItem;
-  onConfirm: () => Promise<boolean>;
+  /** Lo leído del DNI, si se escaneó. */
+  scanned?: ScannedDocument;
+  onConfirm: (vehicle: VehicleEntry | null) => Promise<boolean>;
   onClose: () => void;
 };
 
@@ -14,22 +20,47 @@ type VisitCompareDialogProps = {
 const formatDocument = (document: string) =>
   document.replace(/\B(?=(\d{3})+$)/g, ".");
 
-/** La guardia compara lo que anunció la casa con quien está en la puerta. */
+/** La guardia compara lo que autorizó la casa con quien está en la puerta. */
 export function VisitCompareDialog({
   visit,
+  scanned,
   onConfirm,
   onClose,
 }: VisitCompareDialogProps) {
+  const { visits } = useGuardVisits();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [hasVehicle, setHasVehicle] = useState(Boolean(visit.vehiclePlate));
+  const [vehicle, setVehicle] = useState<VehicleDraft>({
+    plate: visit.vehiclePlate ?? "",
+  });
+  const scannedName = scanned
+    ? `${scanned.firstName} ${scanned.lastName}`.trim()
+    : "";
+  const isReady =
+    !hasVehicle || (isValidPlate(vehicle.plate) && vehicle.licensePhoto);
 
   useEffect(() => {
     dialogRef.current?.showModal();
   }, []);
 
+  // Si el carnet ya se registró al pedir la autorización, no hace falta otra foto.
+  useEffect(() => {
+    if (!visit.hasLicensePhoto) return;
+    fetchLicensePhoto(visit.id)
+      .then((licensePhoto) =>
+        setVehicle((current) => ({ licensePhoto, ...current })),
+      )
+      .catch(console.error);
+  }, [visit.id, visit.hasLicensePhoto]);
+
   async function handleConfirm() {
     setIsSaving(true);
-    await onConfirm();
+    await onConfirm(
+      hasVehicle && vehicle.licensePhoto
+        ? { plate: vehicle.plate, licensePhoto: vehicle.licensePhoto }
+        : null,
+    );
     // Si falló, el motivo aparece arriba en la pantalla.
     onClose();
   }
@@ -48,14 +79,15 @@ export function VisitCompareDialog({
         Compará con el documento
       </h3>
       <p className="mt-1 text-sm leading-6 text-[#666670]">
-        Va a {visit.destination}, {visit.residentName}. Anunciada por{" "}
-        {visit.decidedBy ?? "la residencia"} para {formatSchedule(visit)}.
+        Va a {visit.destination}, {visit.residentName}. Autorizada por{" "}
+        {visit.decidedBy ?? "la residencia"} para {formatSchedule(visit)}.{" "}
+        {describeHistory(visits, visit.documentId)}
       </p>
 
       <dl className="mt-5 divide-y divide-[#efeff4] border-y border-[#efeff4]">
         <Fact label="Nombre" value={visit.visitorName} />
+        {scannedName ? <Fact label="Dice el DNI" value={scannedName} /> : null}
         <Fact label="DNI" value={formatDocument(visit.documentId)} />
-        <Fact label="Patente" value={visit.vehiclePlate ?? "No indicada"} />
         {visit.companions?.map((companion, index) => (
           <Fact
             key={index}
@@ -65,10 +97,31 @@ export function VisitCompareDialog({
         ))}
       </dl>
 
+      <label className="mt-4 flex min-h-11 cursor-pointer items-center gap-3 text-base font-medium text-[#1f1f24]">
+        <input
+          type="checkbox"
+          checked={hasVehicle}
+          onChange={(event) => setHasVehicle(event.target.checked)}
+          className="h-5 w-5 accent-[#6D28D9]"
+        />
+        Entra con vehículo
+      </label>
+      {hasVehicle ? (
+        <VehicleFields
+          people={[
+            { name: visit.visitorName, document: visit.documentId },
+            ...(visit.companions ?? []),
+          ]}
+          documentPhoto={scanned?.image}
+          value={vehicle}
+          onChange={setVehicle}
+        />
+      ) : null}
+
       <div className="mt-6 grid gap-2 sm:grid-cols-2">
         <button
           type="button"
-          disabled={isSaving}
+          disabled={!isReady || isSaving}
           onClick={handleConfirm}
           className="min-h-12 rounded-2xl bg-sky-700 px-4 text-sm font-medium text-white transition hover:bg-sky-800 disabled:opacity-60"
         >
@@ -83,8 +136,9 @@ export function VisitCompareDialog({
         </button>
       </div>
       <p className="mt-4 text-sm leading-6 text-[#666670]">
-        Si algo no coincide, no ingresa. Cargá un ingreso nuevo con los datos
-        reales y la residencia decide.
+        {isReady
+          ? "Si algo no coincide, no ingresa. Cargá un ingreso nuevo con los datos reales y la residencia decide."
+          : "Para entrar con vehículo hacen falta la patente y la foto del carnet."}
       </p>
     </dialog>
   );

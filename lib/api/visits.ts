@@ -17,6 +17,13 @@ export type BackendVisit = {
   exitBy: { fullName: string; role: string } | null;
   decidedByMember: { fullName: string; relationship: string | null } | null;
   expiresAt: string | null;
+  licensePhoto: { createdAt: string } | null;
+};
+
+export type VehicleEntry = {
+  plate: string;
+  /** Foto del carnet, como data URL. */
+  licensePhoto: string;
 };
 
 export type ResidentOption = {
@@ -38,8 +45,7 @@ export type ManualVisitInput = {
   visitorName: string;
   visitorDocument: string;
   residentId: number;
-  vehiclePlate?: string;
-  driverLicense?: string;
+  vehicle: VehicleEntry | null;
   companions: { name: string; document: string }[];
 };
 
@@ -94,6 +100,7 @@ export function mapBackendVisit(raw: BackendVisit): VisitItem {
         : raw.registeredBy.fullName,
     decidedBy: formatDecidedBy(raw),
     expiresAt: raw.expiresAt ?? undefined,
+    hasLicensePhoto: raw.licensePhoto !== null,
     companions: raw.companions.map(({ name, document }) => ({
       name,
       document,
@@ -120,8 +127,17 @@ export const fetchOwnVisits = () => fetchList("/api/visits/mis-visitas");
 export const fetchResidents = () =>
   apiFetch<ResidentOption[]>("/api/residents");
 
+const JPEG_PREFIX = "data:image/jpeg;base64,";
+const toPayload = ({ plate, licensePhoto }: VehicleEntry) => ({
+  plate,
+  licensePhoto: licensePhoto.replace(JPEG_PREFIX, ""),
+});
+
 export const registerManualVisit = (input: ManualVisitInput) =>
-  postVisit("/api/visits/manual", input);
+  postVisit("/api/visits/manual", {
+    ...input,
+    vehicle: input.vehicle && toPayload(input.vehicle),
+  });
 export const announceVisit = (input: AnnouncedVisitInput) =>
   postVisit("/api/visits", input);
 export const cancelVisit = (id: string) =>
@@ -130,6 +146,15 @@ export const approveVisit = (id: string) =>
   postVisit(`/api/visits/${id}/approve`);
 export const rejectVisit = (id: string) =>
   postVisit(`/api/visits/${id}/reject`);
-export const registerEntry = (id: string) =>
-  postVisit(`/api/visits/${id}/entry`);
+/** null es a pie; si no se indica, entra con lo que se registró al pedir la autorización. */
+export const registerEntry = (id: string, vehicle?: VehicleEntry | null) =>
+  postVisit(`/api/visits/${id}/entry`, {
+    vehicle: vehicle && toPayload(vehicle),
+  });
+export async function fetchLicensePhoto(id: string) {
+  const { image } = await apiFetch<{ image: string }>(
+    `/api/visits/${id}/license-photo`,
+  );
+  return JPEG_PREFIX + image;
+}
 export const registerExit = (id: string) => postVisit(`/api/visits/${id}/exit`);
