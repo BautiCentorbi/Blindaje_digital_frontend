@@ -13,8 +13,8 @@ export function LoginScreen() {
   const { login } = useAuth();
 
   const [showPassword, setShowPassword] = useState(false);
-  const [username, setUsername] = useState("guardia");
-  const [password, setPassword] = useState("guardia123");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -147,6 +147,9 @@ export function LoginScreen() {
                   <input
                     id="username"
                     type="text"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    autoComplete="username"
                     placeholder="nombre de usuario"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
@@ -166,6 +169,7 @@ export function LoginScreen() {
                     <input
                       id="password"
                       type={showPassword ? "text" : "password"}
+                      autoComplete="current-password"
                       placeholder="••••••••"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
@@ -208,18 +212,6 @@ export function LoginScreen() {
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                 </motion.button>
               </form>
-
-              <div className="mt-6 rounded-2xl border border-violet-100 bg-violet-50/80 p-4">
-                <p className="text-xs font-medium uppercase tracking-[0.18em] text-violet-700">
-                  Usuarios de prueba
-                </p>
-                <div className="mt-2 space-y-1 text-sm text-[#5d5d68]">
-                  <p>Guardia: guardia / guardia123</p>
-                  <p>Residente: residente / residente123</p>
-                  <p>Supervisor: supervisor / super123</p>
-                  <p>Admin: admin / admin123</p>
-                </div>
-              </div>
             </div>
           </motion.div>
         </section>
