@@ -1,61 +1,19 @@
-export type GuardLogFilter =
-  | "all"
-  | "operations"
-  | "visits"
-  | "rounds"
-  | "tasks"
-  | "detections";
+﻿import type { GuardEvent } from "@/entities/guard-event/types";
 
-export type GuardLogSourceType =
-  | "task"
-  | "round"
-  | "checkpoint"
-  | "visit"
-  | "detection"
-  | "manual_entry";
-
-export type GuardLogPriority = "low" | "medium" | "high";
-export type GuardLogCategory = Exclude<GuardLogFilter, "all">;
-
-export type GuardLogDetail = {
-  label: string;
-  value: string;
-};
-
-export type GuardLogItem = {
-  id: string;
-  category: GuardLogCategory;
-  sourceType: GuardLogSourceType;
-  sourceLabel: string;
-  title: string;
-  summary: string;
-  statusLabel: string;
-  priority: GuardLogPriority;
-  location: string;
-  actor: string;
-  reference: string;
-  dateKey: string;
-  timeLabel: string;
-  note?: string;
-  details: GuardLogDetail[];
-};
-
-export const guardLogMock: GuardLogItem[] = [
+export const guardEventsMock: GuardEvent[] = [
   {
     id: "log-018",
-    category: "operations",
     sourceType: "manual_entry",
-    sourceLabel: "Registro manual",
+    category: "operations",
+    priority: "medium",
     title: "Se asentó novedad por portón lateral",
     summary:
       "El guardia registró una observación manual luego de una apertura excepcional para mantenimiento.",
-    statusLabel: "Asentado en turno",
-    priority: "medium",
-    location: "Portón lateral",
+    timestamp: "2026-03-18T09:42:00",
     actor: "Guardia Martín Ríos",
+    location: "Portón lateral",
+    statusLabel: "Asentado en turno",
     reference: "BIT-204",
-    dateKey: "2026-03-18",
-    timeLabel: "09:42",
     note:
       "Se autorizó el acceso técnico por 15 minutos y se dejó registro para el relevo.",
     details: [
@@ -67,19 +25,17 @@ export const guardLogMock: GuardLogItem[] = [
   },
   {
     id: "log-017",
-    category: "detections",
     sourceType: "detection",
-    sourceLabel: "Detección",
+    category: "detections",
+    priority: "high",
     title: "Lectura LPR pendiente de validación",
     summary:
       "La cámara del acceso vehicular detectó una patente no asociada a una visita activa.",
-    statusLabel: "Pendiente de revisión",
-    priority: "high",
-    location: "Acceso vehicular norte",
+    timestamp: "2026-03-18T09:28:00",
     actor: "Cámara LPR 02",
+    location: "Acceso vehicular norte",
+    statusLabel: "Pendiente de revisión",
     reference: "DET-782",
-    dateKey: "2026-03-18",
-    timeLabel: "09:28",
     note: "Se recomienda confirmar destino antes de habilitar ingreso.",
     details: [
       { label: "Patente", value: "AE 548 QL" },
@@ -90,19 +46,17 @@ export const guardLogMock: GuardLogItem[] = [
   },
   {
     id: "log-016",
-    category: "visits",
     sourceType: "visit",
-    sourceLabel: "Visita",
+    category: "visits",
+    priority: "medium",
     title: "Ingreso aprobado para proveedor de ascensores",
     summary:
       "Se autorizó el acceso del técnico programado y quedó vinculado al residente responsable.",
-    statusLabel: "Ingreso habilitado",
-    priority: "medium",
-    location: "Recepción principal",
+    timestamp: "2026-03-18T09:11:00",
     actor: "Guardia Paula Sosa",
+    location: "Recepción principal",
+    statusLabel: "Ingreso habilitado",
     reference: "VIS-138",
-    dateKey: "2026-03-18",
-    timeLabel: "09:11",
     details: [
       { label: "Visitante", value: "Fernando Leiva" },
       { label: "Documento", value: "DNI 28.441.552" },
@@ -112,19 +66,17 @@ export const guardLogMock: GuardLogItem[] = [
   },
   {
     id: "log-015",
-    category: "rounds",
     sourceType: "checkpoint",
-    sourceLabel: "Checkpoint",
+    category: "rounds",
+    priority: "low",
     title: "Checkpoint completado en perímetro sur",
     summary:
       "La ronda activa registró control correcto del perímetro y cierre sin incidentes.",
-    statusLabel: "Control completado",
-    priority: "low",
-    location: "Perímetro sur",
+    timestamp: "2026-03-18T08:56:00",
     actor: "Ronda 03",
+    location: "Perímetro sur",
+    statusLabel: "Control completado",
     reference: "CHK-312",
-    dateKey: "2026-03-18",
-    timeLabel: "08:56",
     details: [
       { label: "Ronda asociada", value: "Ronda perimetral mañana" },
       { label: "Método", value: "QR + geolocalización" },
@@ -134,19 +86,17 @@ export const guardLogMock: GuardLogItem[] = [
   },
   {
     id: "log-014",
-    category: "tasks",
     sourceType: "task",
-    sourceLabel: "Tarea",
+    category: "tasks",
+    priority: "medium",
     title: "Tarea iniciada: control de matafuegos",
     summary:
       "Se comenzó la verificación programada de matafuegos en el bloque administrativo.",
-    statusLabel: "En progreso",
-    priority: "medium",
-    location: "Bloque administrativo",
+    timestamp: "2026-03-18T08:37:00",
     actor: "Guardia Martín Ríos",
+    location: "Bloque administrativo",
+    statusLabel: "En progreso",
     reference: "TAR-071",
-    dateKey: "2026-03-18",
-    timeLabel: "08:37",
     details: [
       { label: "Prioridad operativa", value: "Media" },
       { label: "Ventana", value: "08:30 - 09:15" },
@@ -156,19 +106,17 @@ export const guardLogMock: GuardLogItem[] = [
   },
   {
     id: "log-013",
-    category: "rounds",
     sourceType: "round",
-    sourceLabel: "Ronda",
+    category: "rounds",
+    priority: "high",
     title: "Ronda perimetral iniciada",
     summary:
       "Se activó el recorrido de apertura con checkpoints sobre perímetro, acceso vehicular y sala de bombas.",
-    statusLabel: "Ronda activa",
-    priority: "high",
-    location: "Circuito perimetral",
+    timestamp: "2026-03-18T08:15:00",
     actor: "Guardia Paula Sosa",
+    location: "Circuito perimetral",
+    statusLabel: "Ronda activa",
     reference: "RON-203",
-    dateKey: "2026-03-18",
-    timeLabel: "08:15",
     details: [
       { label: "Duración estimada", value: "25 min" },
       { label: "Checkpoints", value: "5 estaciones" },
@@ -178,19 +126,17 @@ export const guardLogMock: GuardLogItem[] = [
   },
   {
     id: "log-012",
-    category: "operations",
     sourceType: "manual_entry",
-    sourceLabel: "Registro manual",
+    category: "operations",
+    priority: "medium",
     title: "Se dejó constancia por barrera con demora",
     summary:
       "El equipo reportó una demora breve en la barrera de salida y registró seguimiento preventivo.",
-    statusLabel: "Seguimiento preventivo",
-    priority: "medium",
-    location: "Salida vehicular",
+    timestamp: "2026-03-18T07:58:00",
     actor: "Guardia Paula Sosa",
+    location: "Salida vehicular",
+    statusLabel: "Seguimiento preventivo",
     reference: "BIT-203",
-    dateKey: "2026-03-18",
-    timeLabel: "07:58",
     note: "Mantenimiento avisado. No afectó circulación interna.",
     details: [
       { label: "Tiempo de demora", value: "3 minutos" },
@@ -201,19 +147,17 @@ export const guardLogMock: GuardLogItem[] = [
   },
   {
     id: "log-011",
-    category: "visits",
     sourceType: "visit",
-    sourceLabel: "Visita",
+    category: "visits",
+    priority: "low",
     title: "Egreso confirmado de visita familiar",
     summary:
       "Se registró la salida del visitante sin observaciones y con horario dentro de la franja prevista.",
-    statusLabel: "Finalizada",
-    priority: "low",
-    location: "Recepción principal",
+    timestamp: "2026-03-18T07:41:00",
     actor: "Guardia Martín Ríos",
+    location: "Recepción principal",
+    statusLabel: "Finalizada",
     reference: "VIS-137",
-    dateKey: "2026-03-18",
-    timeLabel: "07:41",
     details: [
       { label: "Visitante", value: "Andrea Molina" },
       { label: "Destino", value: "Casa 22" },
@@ -223,19 +167,17 @@ export const guardLogMock: GuardLogItem[] = [
   },
   {
     id: "log-010",
-    category: "tasks",
     sourceType: "task",
-    sourceLabel: "Tarea",
+    category: "tasks",
+    priority: "low",
     title: "Tarea completada: apertura de amenities",
     summary:
       "Quedó finalizada la rutina de apertura y control visual en gimnasio y SUM.",
-    statusLabel: "Completada",
-    priority: "low",
-    location: "Amenities",
+    timestamp: "2026-03-18T07:18:00",
     actor: "Guardia Paula Sosa",
+    location: "Amenities",
+    statusLabel: "Completada",
     reference: "TAR-069",
-    dateKey: "2026-03-18",
-    timeLabel: "07:18",
     details: [
       { label: "Prioridad operativa", value: "Alta" },
       { label: "Checklist", value: "Apertura validada" },
@@ -245,19 +187,17 @@ export const guardLogMock: GuardLogItem[] = [
   },
   {
     id: "log-009",
-    category: "operations",
     sourceType: "manual_entry",
-    sourceLabel: "Registro manual",
+    category: "operations",
+    priority: "medium",
     title: "Cambio de guardia asentado",
     summary:
       "Se registró el traspaso de novedades entre turnos con observaciones operativas del acceso norte.",
-    statusLabel: "Relevo confirmado",
-    priority: "medium",
-    location: "Puesto central",
+    timestamp: "2026-03-17T22:04:00",
     actor: "Supervisor de turno",
+    location: "Puesto central",
+    statusLabel: "Relevo confirmado",
     reference: "BIT-202",
-    dateKey: "2026-03-17",
-    timeLabel: "22:04",
     details: [
       { label: "Turno saliente", value: "Tarde" },
       { label: "Turno entrante", value: "Noche" },
@@ -267,19 +207,17 @@ export const guardLogMock: GuardLogItem[] = [
   },
   {
     id: "log-008",
-    category: "detections",
     sourceType: "detection",
-    sourceLabel: "Detección",
+    category: "detections",
+    priority: "low",
     title: "Reconocimiento facial validado para residente",
     summary:
       "El acceso peatonal registró coincidencia positiva y apertura automática dentro de umbrales permitidos.",
-    statusLabel: "Aprobada",
-    priority: "low",
-    location: "Acceso peatonal oeste",
+    timestamp: "2026-03-17T21:26:00",
     actor: "Sensor FAC 01",
+    location: "Acceso peatonal oeste",
+    statusLabel: "Aprobada",
     reference: "DET-781",
-    dateKey: "2026-03-17",
-    timeLabel: "21:26",
     details: [
       { label: "Coincidencia", value: "98%" },
       { label: "Perfil", value: "Residente autorizado" },
@@ -289,19 +227,17 @@ export const guardLogMock: GuardLogItem[] = [
   },
   {
     id: "log-007",
-    category: "rounds",
     sourceType: "checkpoint",
-    sourceLabel: "Checkpoint",
+    category: "rounds",
+    priority: "high",
     title: "Checkpoint con observación en sala de bombas",
     summary:
       "Se dejó constancia por vibración atípica durante el paso de la ronda nocturna.",
-    statusLabel: "Con novedad",
-    priority: "high",
-    location: "Sala de bombas",
+    timestamp: "2026-03-17T20:54:00",
     actor: "Ronda nocturna",
+    location: "Sala de bombas",
+    statusLabel: "Con novedad",
     reference: "CHK-309",
-    dateKey: "2026-03-17",
-    timeLabel: "20:54",
     note: "Se sugirió revisión técnica al inicio del siguiente turno.",
     details: [
       { label: "Ronda asociada", value: "Nocturna interior" },
@@ -312,19 +248,17 @@ export const guardLogMock: GuardLogItem[] = [
   },
   {
     id: "log-006",
-    category: "visits",
     sourceType: "visit",
-    sourceLabel: "Visita",
+    category: "visits",
+    priority: "high",
     title: "Ingreso rechazado por documentación incompleta",
     summary:
       "No se habilitó el acceso por falta de coincidencia entre documento presentado y visita anunciada.",
-    statusLabel: "Rechazada",
-    priority: "high",
-    location: "Recepción principal",
+    timestamp: "2026-03-17T20:17:00",
     actor: "Guardia Martín Ríos",
+    location: "Recepción principal",
+    statusLabel: "Rechazada",
     reference: "VIS-136",
-    dateKey: "2026-03-17",
-    timeLabel: "20:17",
     details: [
       { label: "Visitante", value: "Matías Ferreyra" },
       { label: "Documento", value: "DNI no coincidente" },

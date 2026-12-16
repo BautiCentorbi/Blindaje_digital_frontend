@@ -56,7 +56,24 @@ export function VisitDetailModal({
             value={visit.horaSalida ?? "Sin registro"}
           />
           <DetailRow label="Patente" value={visit.vehiclePlate ?? "Sin registro"} />
-          <DetailRow label="Notas" value={visit.notes ?? "Sin notas"} />
+          <DetailRow
+            label="Registrada por"
+            value={visit.registeredByGuard ?? "El residente"}
+          />
+          <DetailRow
+            label={visit.status === "rejected" ? "Rechazada por" : "Autorizada por"}
+            value={visit.decidedBy ?? "Nadie"}
+          />
+          <DetailRow
+            label="Acompañantes"
+            value={
+              visit.companions?.length
+                ? visit.companions
+                    .map(({ name, document }) => `${name} (DNI ${document})`)
+                    .join(", ")
+                : "Sin acompañantes"
+            }
+          />
         </div>
       </div>
     </div>

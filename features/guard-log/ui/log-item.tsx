@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import {
   AlertTriangle,
@@ -10,52 +10,59 @@ import {
   UserRound,
 } from "lucide-react";
 import type {
-  GuardLogItem,
-  GuardLogPriority,
-  GuardLogSourceType,
-} from "@/lib/mocks/log.mock";
+  GuardEvent,
+  GuardEventPriority,
+  GuardEventSourceType,
+} from "@/entities/guard-event/types";
 
 type LogItemProps = {
-  item: GuardLogItem;
+  item: GuardEvent;
   isLast: boolean;
   onOpenDetail: (itemId: string) => void;
 };
 
 const sourceConfig: Record<
-  GuardLogSourceType,
+  GuardEventSourceType,
   {
     icon: typeof ClipboardList;
     badgeClassName: string;
+    label: string;
   }
 > = {
   task: {
     icon: ClipboardList,
     badgeClassName: "border-sky-200 bg-sky-50 text-sky-700",
+    label: "Tarea",
   },
   round: {
     icon: ShieldCheck,
     badgeClassName: "border-violet-200 bg-violet-50 text-violet-700",
+    label: "Ronda",
   },
   checkpoint: {
     icon: MapPinned,
     badgeClassName: "border-amber-200 bg-amber-50 text-amber-700",
+    label: "Checkpoint",
   },
   visit: {
     icon: UserRound,
     badgeClassName: "border-emerald-200 bg-emerald-50 text-emerald-700",
+    label: "Visita",
   },
   detection: {
     icon: Radar,
     badgeClassName: "border-rose-200 bg-rose-50 text-rose-700",
+    label: "Detección",
   },
   manual_entry: {
     icon: BookText,
     badgeClassName: "border-slate-200 bg-slate-50 text-slate-700",
+    label: "Registro manual",
   },
 };
 
 const priorityConfig: Record<
-  GuardLogPriority,
+  GuardEventPriority,
   {
     containerClassName: string;
     accentClassName: string;
@@ -82,6 +89,14 @@ const priorityConfig: Record<
     label: "Prioridad alta",
   },
 };
+
+function getTimeLabel(timestamp: string) {
+  return new Intl.DateTimeFormat("es-AR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(new Date(timestamp));
+}
 
 export function LogItem({ item, isLast, onOpenDetail }: LogItemProps) {
   const config = sourceConfig[item.sourceType];
@@ -113,7 +128,7 @@ export function LogItem({ item, isLast, onOpenDetail }: LogItemProps) {
                   config.badgeClassName,
                 ].join(" ")}
               >
-                {item.sourceLabel}
+                {config.label}
               </span>
               <span
                 className={[
@@ -125,7 +140,7 @@ export function LogItem({ item, isLast, onOpenDetail }: LogItemProps) {
                 {priority.label}
               </span>
               <span className="text-xs font-medium uppercase tracking-[0.14em] text-[#8b8b97]">
-                {item.timeLabel}
+                {getTimeLabel(item.timestamp)}
               </span>
               <span className="text-xs text-[#8b8b97]">{item.reference}</span>
             </div>

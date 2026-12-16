@@ -3,7 +3,8 @@
   | "approved"
   | "checked_in"
   | "checked_out"
-  | "rejected";
+  | "rejected"
+  | "expired";
 
 export type VisitItem = {
   id: string;
@@ -16,6 +17,15 @@ export type VisitItem = {
   horaSalida?: string;
   vehiclePlate?: string;
   notes?: string;
+  /** Fecha y hora previstas, en ISO 8601. */
+  scheduledAt?: string;
+  /** Guardia que la cargó; vacío si la cargó el propio residente. */
+  registeredByGuard?: string;
+  /** Persona que respondió, o la guardia si fue ella quien rechazó. */
+  decidedBy?: string;
+  /** Hasta cuándo puede responder la residencia, en ISO 8601. */
+  expiresAt?: string;
+  companions?: { name: string; document: string }[];
   status: VisitStatus;
 };
 

@@ -1,14 +1,14 @@
-"use client";
+﻿"use client";
 
-import type { GuardLogFilter } from "@/lib/mocks/log.mock";
+import type { GuardEventFilter } from "@/entities/guard-event/types";
 
 type LogToolbarProps = {
-  activeFilter: GuardLogFilter;
-  counts: Record<GuardLogFilter, number>;
-  onChangeFilter: (filter: GuardLogFilter) => void;
+  activeFilter: GuardEventFilter;
+  counts: Record<GuardEventFilter, number>;
+  onChangeFilter: (filter: GuardEventFilter) => void;
 };
 
-const filters: { value: GuardLogFilter; label: string }[] = [
+const filters: { value: GuardEventFilter; label: string }[] = [
   { value: "all", label: "Todas" },
   { value: "operations", label: "Operaciones" },
   { value: "visits", label: "Visitas" },

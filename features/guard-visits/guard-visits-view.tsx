@@ -1,11 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { type VisitItem, type VisitStatus } from "@/lib/mocks/visits.mock";
-import {
-  ManualEntryModal,
-  type ManualEntryPayload,
-} from "./manual-entry-modal";
+import type { VisitStatus } from "@/lib/mocks/visits.mock";
+import { ManualEntryModal } from "./manual-entry-modal";
 import { VisitsToolbar } from "./visits-toolbar";
 import { VisitsList } from "./visits-list";
 import { VisitDetailModal } from "./visit-detail-modal";
@@ -13,16 +10,12 @@ import { useGuardVisits } from "./guard-visits-provider";
 
 type VisitFilter = "all" | "pending" | "active" | "checked_out" | "rejected";
 
-function isActiveVisit(status: VisitStatus) {
-  return status === "approved" || status === "checked_in";
+function isNotGranted(status: VisitStatus) {
+  return status === "rejected" || status === "expired";
 }
 
-function getCurrentHourMinute() {
-  return new Date().toLocaleTimeString("es-AR", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
+function isActiveVisit(status: VisitStatus) {
+  return status === "approved" || status === "checked_in";
 }
 
 export function GuardVisitsView() {
@@ -33,9 +26,9 @@ export function GuardVisitsView() {
   const [isVisitModalOpen, setIsVisitModalOpen] = useState(false);
   const {
     visits,
+    isLive,
     pendingDetectionsCount,
     openDetectionsModal,
-    approveVisit,
     rejectVisit,
     checkInVisit,
     checkOutVisit,
@@ -62,17 +55,13 @@ export function GuardVisitsView() {
     });
   }, [visits, searchTerm]);
 
-  const residentOptions = [
-    { id: "resident-001", label: "María López · Casa 14" },
-    { id: "resident-002", label: "Familia Torres · Casa 22" },
-    { id: "resident-003", label: "Laura Díaz · Casa 7" },
-    { id: "resident-004", label: "Casa 18 · Unidad principal" },
-  ];
-
   const filteredVisits = useMemo(() => {
     if (activeFilter === "all") return searchedVisits;
     if (activeFilter === "active") {
       return searchedVisits.filter((visit) => isActiveVisit(visit.status));
+    }
+    if (activeFilter === "rejected") {
+      return searchedVisits.filter((visit) => isNotGranted(visit.status));
     }
     return searchedVisits.filter((visit) => visit.status === activeFilter);
   }, [searchedVisits, activeFilter]);
@@ -84,30 +73,10 @@ export function GuardVisitsView() {
       active: visits.filter((visit) => isActiveVisit(visit.status)).length,
       checked_out: visits.filter((visit) => visit.status === "checked_out")
         .length,
-      rejected: visits.filter((visit) => visit.status === "rejected").length,
+      rejected: visits.filter((visit) => isNotGranted(visit.status)).length,
     }),
     [visits],
   );
-
-  function handleManualEntrySubmit(payload: ManualEntryPayload) {
-    const newVisit: VisitItem = {
-      id: `visit-${crypto.randomUUID()}`,
-      visitorName: `${payload.firstName} ${payload.lastName}`.trim(),
-      documentId: payload.documentId,
-      residentName: payload.residentLabel,
-      destination: payload.residentLabel.split("·")[1]?.trim() ?? "Sin destino",
-      expectedTime: getCurrentHourMinute(),
-      vehiclePlate: payload.vehiclePlate,
-      notes:
-        payload.companions.length > 0
-          ? `${payload.companions.length} acompañante(s)`
-          : "Ingreso manual",
-      status: "pending",
-    };
-
-    addManualVisit(newVisit);
-    setIsManualEntryOpen(false);
-  }
 
   function handleView(visitId: string) {
     setSelectedVisitId(visitId);
@@ -156,6 +125,16 @@ export function GuardVisitsView() {
           </div>
         </div>
 
+        {!isLive ? (
+          <p
+            role="status"
+            className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900"
+          >
+            Sin conexión en vivo. Reintentando: los datos pueden estar
+            desactualizados.
+          </p>
+        ) : null}
+
         <div className="grid gap-6 xl:grid-cols-[1fr_300px]">
           <div className="space-y-4">
             <VisitsToolbar
@@ -169,7 +148,6 @@ export function GuardVisitsView() {
             <VisitsList
               visits={filteredVisits}
               activeFilter={activeFilter}
-              onApprove={approveVisit}
               onReject={rejectVisit}
               onCheckIn={checkInVisit}
               onCheckOut={checkOutVisit}
@@ -196,8 +174,8 @@ export function GuardVisitsView() {
               <p className="text-sm font-medium text-[#6D28D9]">Criterio UI</p>
               <p className="mt-3 text-sm leading-6 text-[#666670]">
                 Las detecciones automáticas siguen activas en toda la app. El
-                guardia puede revisar, aprobar o rechazar ingresos desde
-                cualquier módulo del turno.
+                guardia registra las visitas, pero nadie ingresa hasta que el
+                residente lo autoriza.
               </p>
             </div>
           </div>
@@ -210,12 +188,12 @@ export function GuardVisitsView() {
         onClose={() => setIsVisitModalOpen(false)}
       />
 
-      <ManualEntryModal
-        open={isManualEntryOpen}
-        residents={residentOptions}
-        onClose={() => setIsManualEntryOpen(false)}
-        onSubmit={handleManualEntrySubmit}
-      />
+      {isManualEntryOpen ? (
+        <ManualEntryModal
+          onClose={() => setIsManualEntryOpen(false)}
+          onSubmit={addManualVisit}
+        />
+      ) : null}
     </>
   );
 }

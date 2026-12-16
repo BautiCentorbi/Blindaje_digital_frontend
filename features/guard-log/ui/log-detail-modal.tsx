@@ -1,15 +1,32 @@
-"use client";
+﻿"use client";
 
 import { ArrowRight, X } from "lucide-react";
-import type { GuardLogItem } from "@/lib/mocks/log.mock";
+import type { GuardEvent } from "@/entities/guard-event/types";
 
 type LogDetailModalProps = {
   open: boolean;
-  item: GuardLogItem | null;
+  item: GuardEvent | null;
   onClose: () => void;
 };
 
-function getContextAction(item: GuardLogItem) {
+function getTimeLabel(timestamp: string) {
+  return new Intl.DateTimeFormat("es-AR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(new Date(timestamp));
+}
+
+function getSourceLabel(sourceType: GuardEvent["sourceType"]) {
+  if (sourceType === "task") return "Tarea";
+  if (sourceType === "round") return "Ronda";
+  if (sourceType === "checkpoint") return "Checkpoint";
+  if (sourceType === "visit") return "Visita";
+  if (sourceType === "detection") return "Detección";
+  return "Registro manual";
+}
+
+function getContextAction(item: GuardEvent) {
   if (item.sourceType === "visit") {
     return {
       label: "Ver visita",
@@ -70,8 +87,8 @@ export function LogDetailModal({
         </div>
 
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <DetailRow label="Origen" value={item.sourceLabel} />
-          <DetailRow label="Hora" value={item.timeLabel} />
+          <DetailRow label="Origen" value={getSourceLabel(item.sourceType)} />
+          <DetailRow label="Hora" value={getTimeLabel(item.timestamp)} />
           <DetailRow label="Ubicación" value={item.location} />
           <DetailRow label="Responsable" value={item.actor} />
         </div>

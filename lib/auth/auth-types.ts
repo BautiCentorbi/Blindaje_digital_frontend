@@ -11,7 +11,15 @@ export interface AuthUser {
   status?: "active" | "inactive";
 }
 
+/** Persona de la residencia que se identificó con su PIN. */
+export interface SessionMember {
+  id: number;
+  fullName: string;
+  isOwner: boolean;
+}
+
 export interface SessionUser {
+  member?: SessionMember;
   id: string;
   name: string;
   email: string;

@@ -11,6 +11,7 @@ const outfit = Outfit({
 export const metadata: Metadata = {
   title: "Blindaje Digital",
   description: "Plataforma de gestión operativa",
+  icons: { apple: "/icons/apple-touch-icon.png" },
 };
 
 export default function RootLayout({

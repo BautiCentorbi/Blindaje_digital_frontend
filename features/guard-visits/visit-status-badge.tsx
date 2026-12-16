@@ -10,6 +10,8 @@ export function VisitStatusBadge({ status }: { status: VisitStatus }) {
       ? "border-sky-200 bg-sky-50 text-sky-700"
       : status === "checked_out"
       ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+      : status === "expired"
+      ? "border-slate-200 bg-slate-100 text-slate-700"
       : "border-red-200 bg-red-50 text-red-700";
 
   const label =
@@ -21,6 +23,8 @@ export function VisitStatusBadge({ status }: { status: VisitStatus }) {
       ? "En sitio"
       : status === "checked_out"
       ? "Finalizada"
+      : status === "expired"
+      ? "Vencida"
       : "Rechazada";
 
   return (
