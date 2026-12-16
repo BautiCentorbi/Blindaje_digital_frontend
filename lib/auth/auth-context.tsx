@@ -7,6 +7,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { SessionMember, SessionUser } from "./auth-types";
+import { disablePush } from "@/lib/push";
 import { mapBackendRole } from "./auth-utils";
 import {
   ACCOUNT_TOKEN_KEY,
@@ -81,6 +82,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   function logout() {
+    // Quien cierra sesión no espera seguir viendo avisos de la casa.
+    disablePush().catch(console.error);
     clearSession();
   }
 

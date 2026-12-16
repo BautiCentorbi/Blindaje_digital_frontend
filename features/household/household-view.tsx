@@ -10,6 +10,7 @@ import {
 } from "@/lib/api/household";
 import { useAuth } from "@/lib/auth/auth-context";
 import { MemberForm } from "./member-form";
+import { NotificationsCard } from "./notifications-card";
 import { isValidPin, PinInput } from "./pin-input";
 
 export function HouseholdView() {
@@ -80,6 +81,8 @@ export function HouseholdView() {
           ))}
         </ul>
       </div>
+
+      <NotificationsCard />
 
       {current?.isOwner ? (
         <div className="rounded-[24px] border border-[#e7e7ee] bg-white p-5">

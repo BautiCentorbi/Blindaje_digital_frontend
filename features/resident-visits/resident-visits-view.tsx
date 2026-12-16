@@ -4,6 +4,8 @@ import { approveVisit, fetchOwnVisits, rejectVisit } from "@/lib/api/visits";
 import { VisitStatusBadge } from "@/features/guard-visits/visit-status-badge";
 import type { VisitItem } from "@/lib/mocks/visits.mock";
 import { useLiveVisits } from "@/shared/hooks/use-live-visits";
+import { NotificationsCard } from "@/features/household/notifications-card";
+import { dismissVisitNotification } from "@/lib/push";
 import { VisitRequestCard } from "./visit-request-card";
 
 export function ResidentVisitsView() {
@@ -12,6 +14,12 @@ export function ResidentVisitsView() {
 
   const requests = visits.filter((visit) => visit.status === "pending");
   const others = visits.filter((visit) => visit.status !== "pending");
+
+  async function answer(id: string, action: typeof approveVisit) {
+    const done = await runAction(() => action(id));
+    if (done) dismissVisitNotification(id).catch(console.error);
+    return done;
+  }
 
   return (
     <section className="mx-auto max-w-3xl space-y-8">
@@ -37,6 +45,8 @@ export function ResidentVisitsView() {
         </div>
       ) : null}
 
+      <NotificationsCard hideWhenOn />
+
       <div aria-live="polite">
         <h2 className="text-2xl font-semibold tracking-[-0.03em] text-[#18181b]">
           Esperan tu respuesta
@@ -51,8 +61,8 @@ export function ResidentVisitsView() {
             <VisitRequestCard
               key={visit.id}
               visit={visit}
-              onApprove={() => runAction(() => approveVisit(visit.id))}
-              onReject={() => runAction(() => rejectVisit(visit.id))}
+              onApprove={() => answer(visit.id, approveVisit)}
+              onReject={() => answer(visit.id, rejectVisit)}
             />
           ))}
 
