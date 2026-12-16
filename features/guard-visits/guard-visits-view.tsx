@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { VisitItem, VisitStatus } from "@/lib/mocks/visits.mock";
+import { AUTOMATIC_DETECTIONS } from "@/lib/features";
 import { ManualEntryModal } from "./manual-entry-modal";
 import { bySchedule, isAnnounced } from "@/lib/visits";
 import { VisitsToolbar, type VisitFilter } from "./visits-toolbar";
@@ -104,8 +105,8 @@ export function GuardVisitsView() {
               Visitas y accesos
             </h2>
             <p className="max-w-3xl text-sm leading-6 text-[#666670]">
-              Bandeja operativa de ingresos con revisión manual y soporte futuro
-              para OCR, LPR y validación facial asistida.
+              Registrá quién llega, pedí la autorización de la casa y anotá la
+              entrada y la salida.
             </p>
           </div>
 
@@ -118,6 +119,7 @@ export function GuardVisitsView() {
               Nuevo ingreso
             </button>
 
+            {AUTOMATIC_DETECTIONS ? (
             <button
               type="button"
               onClick={openDetectionsModal}
@@ -128,6 +130,7 @@ export function GuardVisitsView() {
                 {pendingDetectionsCount}
               </span>
             </button>
+            ) : null}
           </div>
         </div>
 
@@ -178,7 +181,7 @@ export function GuardVisitsView() {
             </div>
 
             <div className="rounded-[28px] border border-[#e7e7ee] bg-white p-5 shadow-[0_18px_50px_-30px_rgba(0,0,0,0.18)]">
-              <p className="text-sm font-medium text-[#6D28D9]">Criterio UI</p>
+              <p className="text-sm font-medium text-[#6D28D9]">Cómo se ingresa</p>
               <p className="mt-3 text-sm leading-6 text-[#666670]">
                 Las visitas anunciadas ya tienen la autorización de la casa:
                 compará los datos y registrá el ingreso. A las demás las tiene

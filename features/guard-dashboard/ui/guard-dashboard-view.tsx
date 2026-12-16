@@ -1,7 +1,7 @@
 ﻿import { currentShiftMock } from "@/lib/mocks/shift.mock";
 import { tasksMock } from "@/lib/mocks/tasks.mock";
 import { roundsMock } from "@/lib/mocks/rounds.mock";
-import { visitsMock } from "@/lib/mocks/visits.mock";
+import { AUTOMATIC_DETECTIONS } from "@/lib/features";
 import { guardEventsMock } from "@/lib/mocks/guard-events.mock";
 import { ShiftSummaryCard } from "./shift-summary-card";
 import { TasksPreviewCard } from "./tasks-preview-card";
@@ -10,7 +10,9 @@ import { VisitsPreviewCard } from "./visits-preview-card";
 import { RecentActivityCard } from "./recent-activity-card";
 
 export function GuardDashboardView() {
-  const recentEvents = guardEventsMock.slice(0, 4);
+  const recentEvents = guardEventsMock
+    .filter((item) => AUTOMATIC_DETECTIONS || item.category !== "detections")
+    .slice(0, 4);
 
   return (
     <section className="space-y-6">
@@ -33,7 +35,7 @@ export function GuardDashboardView() {
       <div className="grid gap-6 xl:grid-cols-3">
         <TasksPreviewCard tasks={tasksMock} />
         <RoundsPreviewCard rounds={roundsMock} />
-        <VisitsPreviewCard visits={visitsMock} />
+        <VisitsPreviewCard />
       </div>
     </section>
   );

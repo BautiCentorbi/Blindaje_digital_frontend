@@ -4,6 +4,7 @@ import { Bell, Search, ChevronDown } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import { MobileNavigation } from "./mobile-navigation";
+import { AUTOMATIC_DETECTIONS } from "@/lib/features";
 import { useAuth } from "@/lib/auth/auth-context";
 import type { UserRole } from "@/lib/auth/auth-types";
 import { useGuardVisits } from "@/features/guard-visits/guard-visits-provider";
@@ -87,7 +88,7 @@ export function Topbar() {
             />
           </div>
 
-          {user?.role === "guard" ? (
+          {AUTOMATIC_DETECTIONS && user?.role === "guard" ? (
           <button
             type="button"
             onClick={openDetectionsModal}

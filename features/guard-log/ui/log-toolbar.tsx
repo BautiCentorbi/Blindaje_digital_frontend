@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { AUTOMATIC_DETECTIONS } from "@/lib/features";
 import type { GuardEventFilter } from "@/entities/guard-event/types";
 
 type LogToolbarProps = {
@@ -14,7 +15,9 @@ const filters: { value: GuardEventFilter; label: string }[] = [
   { value: "visits", label: "Visitas" },
   { value: "rounds", label: "Rondas" },
   { value: "tasks", label: "Tareas" },
-  { value: "detections", label: "Detecciones" },
+  ...(AUTOMATIC_DETECTIONS
+    ? [{ value: "detections" as const, label: "Detecciones" }]
+    : []),
 ];
 
 export function LogToolbar({

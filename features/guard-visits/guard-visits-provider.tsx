@@ -20,6 +20,7 @@ import {
   rejectVisit,
   type ManualVisitInput,
 } from "@/lib/api/visits";
+import { AUTOMATIC_DETECTIONS } from "@/lib/features";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useLiveVisits } from "@/shared/hooks/use-live-visits";
 import { DetectionReviewModal } from "./detection-review-modal";
@@ -42,12 +43,14 @@ const GuardVisitsContext = createContext<GuardVisitsContextValue | undefined>(
 
 export function GuardVisitsProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  const isStaff = user?.role === "guard" || user?.role === "admin_global";
+  const isStaff = user !== null && user.role !== "resident";
   const { visits, isLive, error, clearError, runAction } = useLiveVisits(
     fetchVisits,
     isStaff,
   );
-  const [detections, setDetections] = useState<DetectionItem[]>(detectionsMock);
+  const [detections, setDetections] = useState<DetectionItem[]>(
+    AUTOMATIC_DETECTIONS ? detectionsMock : [],
+  );
   const [isDetectionsModalOpen, setIsDetectionsModalOpen] = useState(false);
   const [selectedDetectionId, setSelectedDetectionId] = useState<string | null>(
     null,

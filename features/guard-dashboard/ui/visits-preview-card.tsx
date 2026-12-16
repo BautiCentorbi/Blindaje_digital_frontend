@@ -1,14 +1,27 @@
-import Link from "next/link";
-import type { VisitItem } from "@/lib/mocks/visits.mock";
+"use client";
 
-export function VisitsPreviewCard({ visits }: { visits: VisitItem[] }) {
+import Link from "next/link";
+import { useGuardVisits } from "@/features/guard-visits/guard-visits-provider";
+import type { VisitItem } from "@/lib/mocks/visits.mock";
+import { formatSchedule } from "@/lib/visits";
+
+const MAX_VISITS = 4;
+
+export function VisitsPreviewCard() {
+  const { visits: allVisits } = useGuardVisits();
+  const visits = allVisits
+    .filter(({ status }) =>
+      ["pending", "approved", "checked_in"].includes(status),
+    )
+    .slice(0, MAX_VISITS);
+
   return (
     <article className="rounded-[28px] border border-[#e7e7ee] bg-white p-6 shadow-[0_18px_50px_-30px_rgba(0,0,0,0.18)]">
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="text-sm font-medium text-[#6D28D9]">Visitas</p>
           <h3 className="mt-2 text-xl font-semibold tracking-[-0.03em] text-[#18181b]">
-            Ingresos del día
+            En curso y por llegar
           </h3>
         </div>
 
@@ -32,7 +45,7 @@ export function VisitsPreviewCard({ visits }: { visits: VisitItem[] }) {
                   {visit.visitorName}
                 </p>
                 <p className="mt-1 text-sm text-[#666670]">
-                  Autoriza: {visit.residentName}
+                  {visit.residentName}, {visit.destination}
                 </p>
               </div>
 
@@ -42,10 +55,13 @@ export function VisitsPreviewCard({ visits }: { visits: VisitItem[] }) {
             </div>
 
             <div className="mt-3 text-xs text-[#7b7b86]">
-              Horario estimado: {visit.expectedTime}
+              Fecha: {formatSchedule(visit)}
             </div>
           </div>
         ))}
+        {visits.length === 0 ? (
+          <p className="text-sm text-[#666670]">No hay visitas abiertas.</p>
+        ) : null}
       </div>
     </article>
   );

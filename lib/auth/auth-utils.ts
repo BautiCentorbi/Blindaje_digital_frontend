@@ -17,7 +17,7 @@ export function getDefaultRouteByRole(role: UserRole): string {
     case "resident":
       return "/residentes";
     case "admin_local":
-      return "/guardia";
+      return "/guardia/visitas";
     case "admin_global":
       return "/usuarios";
     default:

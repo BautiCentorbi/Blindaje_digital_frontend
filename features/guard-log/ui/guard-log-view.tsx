@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { GuardEvent, GuardEventFilter } from "@/entities/guard-event/types";
+import { AUTOMATIC_DETECTIONS } from "@/lib/features";
 import { guardEventsMock } from "@/lib/mocks/guard-events.mock";
 import { LogDetailModal } from "./log-detail-modal";
 import { LogTimeline } from "./log-timeline";
@@ -40,7 +41,11 @@ function getDateKey(timestamp: string) {
 }
 
 export function GuardLogView() {
-  const [items] = useState<GuardEvent[]>(guardEventsMock);
+  const [items] = useState<GuardEvent[]>(() =>
+    guardEventsMock.filter(
+      (item) => AUTOMATIC_DETECTIONS || item.category !== "detections",
+    ),
+  );
   const [activeFilter, setActiveFilter] = useState<GuardEventFilter>("all");
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
 
@@ -107,8 +112,7 @@ export function GuardLogView() {
           </h2>
           <p className="max-w-3xl text-sm leading-6 text-[#666670]">
             Línea de tiempo compacta con los últimos movimientos del turno:
-            tareas, rondas, checkpoints, visitas, detecciones y registros
-            manuales.
+            tareas, rondas, checkpoints, visitas y registros manuales.
           </p>
         </div>
 
