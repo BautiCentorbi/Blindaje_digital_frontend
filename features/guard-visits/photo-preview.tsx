@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { X } from "lucide-react";
 import { rotatePhoto } from "@/lib/documents/read";
 
 /** Miniatura que se abre en pantalla completa, para mirar el documento de cerca. */
@@ -75,7 +76,15 @@ function PhotoViewer({
       }}
       className="m-0 h-dvh max-h-none w-screen max-w-none bg-[#101012] text-white transition duration-300 ease-out starting:opacity-0 motion-reduce:transition-none"
     >
-      <div className="flex h-full flex-col">
+      <div className="relative flex h-full flex-col">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Cerrar"
+          className="absolute right-3 top-3 z-10 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-black/70 text-white transition hover:bg-black"
+        >
+          <X className="h-6 w-6" />
+        </button>
         <div
           ref={frameRef}
           className="min-h-0 flex-1 overflow-auto overscroll-contain"
@@ -93,7 +102,7 @@ function PhotoViewer({
             ].join(" ")}
           />
         </div>
-        <div className="grid grid-cols-3 gap-2 p-3">
+        <div className="grid grid-cols-2 gap-2 p-3">
           <ViewerButton onClick={() => setIsZoomed((zoomed) => !zoomed)}>
             {isZoomed ? "Alejar" : "Acercar"}
           </ViewerButton>
@@ -102,7 +111,6 @@ function PhotoViewer({
           >
             Girar
           </ViewerButton>
-          <ViewerButton onClick={onClose}>Cerrar</ViewerButton>
         </div>
       </div>
     </dialog>

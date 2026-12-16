@@ -16,6 +16,7 @@ import {
   formatMoment,
   isTooEarly,
 } from "@/lib/visits";
+import { CloseButton } from "@/shared/ui/close-button";
 import { DocumentScanner } from "./document-scanner";
 import { useGuardVisits } from "./guard-visits-provider";
 import { ManualEntryModal } from "./manual-entry-modal";
@@ -31,6 +32,7 @@ type Step =
   | { type: "inside"; visit: VisitItem; document: ScannedDocument }
   | { type: "authorized"; visit: VisitItem; document: ScannedDocument }
   | { type: "waiting"; visit: VisitItem }
+  | { type: "rejected"; detail: string }
   | { type: "new"; document: ScannedDocument };
 
 type AccessFlowProps = {
@@ -43,7 +45,7 @@ const secondaryButton =
 
 /** Con el DNI en la mano: decide si es un residente, una visita ya autorizada o alguien nuevo. */
 export function AccessFlow({ onResidentEntered, onClose }: AccessFlowProps) {
-  const { visits, checkInVisit, checkOutVisit, addManualVisit } =
+  const { visits, rejectVisit, checkInVisit, checkOutVisit, addManualVisit } =
     useGuardVisits();
   const [step, setStep] = useState<Step>({ type: "scan" });
 
@@ -97,6 +99,13 @@ export function AccessFlow({ onResidentEntered, onClose }: AccessFlowProps) {
           residents={step.residents}
           documentId={step.document.documentId}
           onEntered={onResidentEntered}
+          onReject={() =>
+            setStep({
+              type: "rejected",
+              detail:
+                "No entra como residente y no se registró ningún ingreso.",
+            })
+          }
           onClose={onClose}
         />
       );
@@ -140,6 +149,14 @@ export function AccessFlow({ onResidentEntered, onClose }: AccessFlowProps) {
           visit={step.visit}
           scanned={step.document}
           onConfirm={(vehicle) => checkInVisit(step.visit.id, vehicle)}
+          onReject={async () => {
+            // Si falló, el motivo aparece arriba en la pantalla.
+            if (!(await rejectVisit(step.visit.id))) return onClose();
+            setStep({
+              type: "rejected",
+              detail: `${step.visit.visitorName} no puede entrar a ${step.visit.destination}. Le avisamos a la casa.`,
+            });
+          }}
           onClose={onClose}
         />
       );
@@ -151,6 +168,20 @@ export function AccessFlow({ onResidentEntered, onClose }: AccessFlowProps) {
             El ingreso de {step.visit.visitorName} a {step.visit.destination} ya
             está pedido. Todavía no puede entrar.
           </p>
+          <button
+            type="button"
+            onClick={onClose}
+            className={`${secondaryButton} mt-5`}
+          >
+            Entendido
+          </button>
+        </StepDialog>
+      );
+
+    case "rejected":
+      return (
+        <StepDialog title="Ingreso rechazado" onClose={onClose}>
+          <p className="mt-2 text-sm leading-6 text-[#666670]">{step.detail}</p>
           <button
             type="button"
             onClick={onClose}
@@ -177,11 +208,13 @@ function ResidentDialog({
   residents,
   documentId,
   onEntered,
+  onReject,
   onClose,
 }: {
   residents: IdentifiedResident[];
   documentId: string;
   onEntered: () => void;
+  onReject: () => void;
   onClose: () => void;
 }) {
   const [error, setError] = useState<string | null>(null);
@@ -214,7 +247,7 @@ function ResidentDialog({
             Registrar ingreso a {unit ?? residence}
           </ActionButton>
         ))}
-        <button type="button" onClick={onClose} className={secondaryButton}>
+        <button type="button" onClick={onReject} className={secondaryButton}>
           No es la persona
         </button>
       </div>
@@ -269,12 +302,15 @@ function StepDialog({
       onClose={onClose}
       className="m-auto w-[min(460px,calc(100vw-2rem))] rounded-[28px] bg-white p-6 text-[#1f1f24] backdrop:bg-[#18181b]/40"
     >
-      <h3
-        id="access-title"
-        className="text-2xl font-semibold tracking-[-0.03em] text-[#18181b]"
-      >
-        {title}
-      </h3>
+      <div className="flex items-start justify-between gap-4">
+        <h3
+          id="access-title"
+          className="text-2xl font-semibold tracking-[-0.03em] text-[#18181b]"
+        >
+          {title}
+        </h3>
+        <CloseButton onClick={onClose} />
+      </div>
       {children}
     </dialog>
   );

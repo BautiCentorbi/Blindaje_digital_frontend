@@ -5,6 +5,7 @@ import { fetchLicensePhoto, type VehicleEntry } from "@/lib/api/visits";
 import type { ScannedDocument } from "@/lib/documents/parse";
 import type { VisitItem } from "@/lib/mocks/visits.mock";
 import { describeHistory, formatSchedule } from "@/lib/visits";
+import { CloseButton } from "@/shared/ui/close-button";
 import { useGuardVisits } from "./guard-visits-provider";
 import { isValidPlate, VehicleFields, type VehicleDraft } from "./vehicle-fields";
 
@@ -13,6 +14,8 @@ type VisitCompareDialogProps = {
   /** Lo leído del DNI, si se escaneó. */
   scanned?: ScannedDocument;
   onConfirm: (vehicle: VehicleEntry | null) => Promise<boolean>;
+  /** Si algo no coincide, la visita queda rechazada aunque la casa la haya autorizado. */
+  onReject: () => Promise<void>;
   onClose: () => void;
 };
 
@@ -25,6 +28,7 @@ export function VisitCompareDialog({
   visit,
   scanned,
   onConfirm,
+  onReject,
   onClose,
 }: VisitCompareDialogProps) {
   const { visits } = useGuardVisits();
@@ -65,6 +69,11 @@ export function VisitCompareDialog({
     onClose();
   }
 
+  async function handleReject() {
+    setIsSaving(true);
+    await onReject();
+  }
+
   return (
     <dialog
       ref={dialogRef}
@@ -72,12 +81,15 @@ export function VisitCompareDialog({
       onClose={onClose}
       className="m-auto max-h-[92dvh] w-[min(560px,calc(100vw-2rem))] overflow-y-auto rounded-[28px] bg-white p-6 text-[#1f1f24] backdrop:bg-[#18181b]/40"
     >
-      <h3
-        id="compare-title"
-        className="text-2xl font-semibold tracking-[-0.03em] text-[#18181b]"
-      >
-        Compará con el documento
-      </h3>
+      <div className="sticky -top-6 z-10 flex items-start justify-between gap-4 bg-white -mx-6 -mt-6 px-6 pb-2 pt-6">
+        <h3
+          id="compare-title"
+          className="text-2xl font-semibold tracking-[-0.03em] text-[#18181b]"
+        >
+          Compará con el documento
+        </h3>
+        <CloseButton onClick={onClose} />
+      </div>
       <p className="mt-1 text-sm leading-6 text-[#666670]">
         Va a {visit.destination}, {visit.residentName}. Autorizada por{" "}
         {visit.decidedBy ?? "la residencia"} para {formatSchedule(visit)}.{" "}
@@ -129,15 +141,16 @@ export function VisitCompareDialog({
         </button>
         <button
           type="button"
-          onClick={onClose}
-          className="min-h-12 rounded-2xl border border-[#e4e4ea] bg-white px-4 text-sm font-medium text-[#4f4f59]"
+          disabled={isSaving}
+          onClick={handleReject}
+          className="min-h-12 rounded-2xl border border-red-200 bg-red-50 px-4 text-sm font-medium text-red-700 transition hover:bg-red-100 disabled:opacity-60"
         >
-          No coincide
+          No coincide, rechazar
         </button>
       </div>
       <p className="mt-4 text-sm leading-6 text-[#666670]">
         {isReady
-          ? "Si algo no coincide, no ingresa. Cargá un ingreso nuevo con los datos reales y la residencia decide."
+          ? "Si rechazás, no puede entrar y le avisamos a la casa. Para salir sin decidir, usá la cruz."
           : "Para entrar con vehículo hacen falta la patente y la foto del carnet."}
       </p>
     </dialog>

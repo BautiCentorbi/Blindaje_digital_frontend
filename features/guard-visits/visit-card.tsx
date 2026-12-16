@@ -142,24 +142,12 @@ export function VisitCard({
         </button>
 
         {visit.status === "pending" ? (
-          <>
-            <span className="inline-flex items-center rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800">
-              Esperando a la residencia.&nbsp;
-              {visit.expiresAt ? (
-                <ExpiryCountdown expiresAt={visit.expiresAt} />
-              ) : null}
-            </span>
-
-            <button
-              type="button"
-              disabled={isBusy}
-              onClick={() => run(onReject)}
-              className="inline-flex disabled:opacity-60 items-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 transition hover:bg-red-100"
-            >
-              <XCircle className="h-4 w-4" />
-              Rechazar
-            </button>
-          </>
+          <span className="inline-flex items-center rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800">
+            Esperando a la residencia.&nbsp;
+            {visit.expiresAt ? (
+              <ExpiryCountdown expiresAt={visit.expiresAt} />
+            ) : null}
+          </span>
         ) : null}
 
         {announced ? (
@@ -196,6 +184,19 @@ export function VisitCard({
           </button>
         ) : null}
 
+        {visit.status === "pending" ||
+        (visit.status === "approved" && !announced) ? (
+          <button
+            type="button"
+            disabled={isBusy}
+            onClick={() => run(onReject)}
+            className="inline-flex disabled:opacity-60 items-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 transition hover:bg-red-100"
+          >
+            <XCircle className="h-4 w-4" />
+            Rechazar
+          </button>
+        ) : null}
+
         {visit.status === "checked_in" ? (
           <button
             type="button"
@@ -213,6 +214,10 @@ export function VisitCard({
         <VisitCompareDialog
           visit={visit}
           onConfirm={(vehicle) => onCheckIn(visit.id, vehicle)}
+          onReject={async () => {
+            await onReject(visit.id);
+            setIsComparing(false);
+          }}
           onClose={() => setIsComparing(false)}
         />
       ) : null}

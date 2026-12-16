@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { CloseButton } from "@/shared/ui/close-button";
 
 export type Secret = {
   title: string;
@@ -41,12 +42,15 @@ export function SecretDialog({ secret, onClose }: SecretDialogProps) {
       onClose={onClose}
       className="m-auto w-[min(460px,calc(100vw-2rem))] rounded-[28px] bg-white p-6 text-[#1f1f24] backdrop:bg-[#18181b]/40"
     >
-      <h3
-        id="secret-title"
-        className="text-xl font-semibold tracking-[-0.02em] text-[#18181b]"
-      >
-        {secret.title}
-      </h3>
+      <div className="flex items-start justify-between gap-4">
+        <h3
+          id="secret-title"
+          className="text-xl font-semibold tracking-[-0.02em] text-[#18181b]"
+        >
+          {secret.title}
+        </h3>
+        <CloseButton onClick={() => dialogRef.current?.close()} />
+      </div>
       <p className="mt-2 text-sm leading-6 text-[#666670]">
         Entregásela solo a esa persona. Cuando cierres no se puede volver a ver;
         si se pierde, se genera otra.

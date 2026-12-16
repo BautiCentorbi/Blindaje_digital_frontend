@@ -18,6 +18,7 @@ import {
   toPhoto,
 } from "@/lib/documents/read";
 import { isValidDocument, onlyDigits } from "@/lib/visits";
+import { CloseButton } from "@/shared/ui/close-button";
 
 const SCAN_INTERVAL_MS = 250;
 const MAX_ZOOM = 5;
@@ -185,20 +186,14 @@ export function DocumentScanner({ onRead, onClose }: DocumentScannerProps) {
       onClose={onClose}
       className="m-auto max-h-[94dvh] w-[min(560px,calc(100vw-1.5rem))] overflow-y-auto rounded-[28px] bg-white p-5 text-[#1f1f24] backdrop:bg-[#18181b]/50 sm:p-6"
     >
-      <div className="flex items-start justify-between gap-4">
+      <div className="sticky -top-5 z-10 flex items-start justify-between gap-4 bg-white -mx-5 -mt-5 px-5 pb-2 pt-5 sm:-mx-6 sm:-top-6 sm:-mt-6 sm:px-6 sm:pt-6">
         <h3
           id="scanner-title"
           className="text-2xl font-semibold tracking-[-0.03em] text-[#18181b]"
         >
           Leer DNI
         </h3>
-        <button
-          type="button"
-          onClick={onClose}
-          className="min-h-11 text-sm font-medium text-[#4f4f59] underline"
-        >
-          Cerrar
-        </button>
+        <CloseButton onClick={onClose} />
       </div>
 
       {error ? (
