@@ -2,12 +2,15 @@ import type { VisitItem } from "@/lib/mocks/visits.mock";
 import { getToken } from "@/lib/auth/auth-storage";
 import type { LogEntry } from "./log";
 import { API_BASE, renewSession } from "./client";
+import type { StationReading } from "./station";
 import { mapBackendVisit, type BackendVisit } from "./visits";
 
 type Handlers = {
   onVisit?: (visit: VisitItem) => void;
   /** Registro nuevo de la bitácora; solo lo recibe el personal. */
   onLog?: (entry: LogEntry) => void;
+  /** DNI leído en el puesto de la entrada; solo lo reciben los guardias. */
+  onReading?: (reading: StationReading) => void;
   /** Se llama en cada conexión: es el momento de recuperar lo que se perdió. */
   onReady: () => void;
   onDisconnect: () => void;
@@ -20,6 +23,7 @@ const MAX_RETRY_MS = 15_000;
 export function connectRealtime({
   onVisit,
   onLog,
+  onReading,
   onReady,
   onDisconnect,
 }: Handlers) {
@@ -45,6 +49,7 @@ export function connectRealtime({
         type: string;
         visit?: BackendVisit;
         entry?: LogEntry;
+        reading?: StationReading;
       };
       if (message.type === "ready") {
         attempts = 0;
@@ -53,6 +58,8 @@ export function connectRealtime({
         onVisit?.(mapBackendVisit(message.visit));
       } else if (message.entry) {
         onLog?.(message.entry);
+      } else if (message.reading) {
+        onReading?.(message.reading);
       }
     };
 

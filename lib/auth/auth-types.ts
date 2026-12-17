@@ -1,4 +1,10 @@
-export type UserRole = "guard" | "resident" | "admin_local" | "admin_global";
+export type UserRole =
+  | "guard"
+  | "resident"
+  | "admin_local"
+  | "admin_global"
+  /** Dispositivo fijo en la entrada: solo lee DNI. */
+  | "station";
 
 export interface AuthUser {
   id: string;

@@ -6,6 +6,7 @@ export const roleLabels: Record<UserRole, string> = {
   resident: "Residente",
   admin_local: "Supervisor",
   admin_global: "Administrador",
+  station: "Puesto de lectura",
 };
 
 export function mapBackendRole(backendRole: string): UserRole {
@@ -14,6 +15,7 @@ export function mapBackendRole(backendRole: string): UserRole {
     case "RESIDENT":   return "resident";
     case "SUPERVISOR": return "admin_local";
     case "ADMIN":      return "admin_global";
+    case "STATION":    return "station";
     default:           return "guard";
   }
 }
@@ -28,6 +30,8 @@ export function getDefaultRouteByRole(role: UserRole): string {
       return "/guardia/visitas";
     case "admin_global":
       return "/administracion";
+    case "station":
+      return "/puesto";
     default:
       return "/login";
   }
@@ -41,6 +45,7 @@ const SECTION_ROLES: Record<string, UserRole[]> = {
   "/ajustes": GATE_STAFF,
   "/administracion": ["admin_global"],
   "/residentes": ["resident"],
+  "/puesto": ["station"],
 };
 
 /** Evita pantallas ajenas; los datos los protege la API, que controla el rol en cada pedido. */

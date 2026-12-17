@@ -9,10 +9,6 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import {
-  detectionsMock,
-  type DetectionItem,
-} from "@/lib/mocks/detections.mock";
 import type { VisitItem } from "@/lib/mocks/visits.mock";
 import {
   fetchVisits,
@@ -24,11 +20,8 @@ import {
   type VehicleEntry,
 } from "@/lib/api/visits";
 import { playChime } from "@/lib/chime";
-import { AUTOMATIC_DETECTIONS } from "@/lib/features";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useLiveVisits } from "@/shared/hooks/use-live-visits";
-import { DetectionReviewModal } from "./detection-review-modal";
-import { DetectionsModal } from "./detections-modal";
 
 /** Al volver de una desconexión larga no se avisa lo que ya es viejo. */
 const RECENT_MS = 60 * 60_000;
@@ -43,8 +36,6 @@ type GuardVisitsContextValue = {
   /** Pedidos que la casa respondió, o que vencieron, y la guardia todavía no vio. */
   answeredIds: string[];
   dismissAnswer: (visitId: string) => void;
-  pendingDetectionsCount: number;
-  openDetectionsModal: () => void;
   rejectVisit: (visitId: string, note: string) => Promise<boolean>;
   checkInVisit: (
     visitId: string,
@@ -62,7 +53,7 @@ const GuardVisitsContext = createContext<GuardVisitsContextValue | undefined>(
 
 export function GuardVisitsProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  const isStaff = user !== null && user.role !== "resident";
+  const isStaff = user !== null && user.role !== "resident" && user.role !== "station";
   const isGuard = user?.role === "guard";
   const [answeredIds, setAnsweredIds] = useState<string[]>([]);
   const rejectedHere = useRef(new Set<string>());
@@ -96,80 +87,6 @@ export function GuardVisitsProvider({ children }: { children: ReactNode }) {
     isLoadingMore,
     loadMore,
   } = useLiveVisits(fetchVisits, isStaff, handleAnswered);
-  const [detections, setDetections] = useState<DetectionItem[]>(
-    AUTOMATIC_DETECTIONS ? detectionsMock : [],
-  );
-  const [isDetectionsModalOpen, setIsDetectionsModalOpen] = useState(false);
-  const [selectedDetectionId, setSelectedDetectionId] = useState<string | null>(
-    null,
-  );
-
-  const pendingDetections = useMemo(
-    () => detections.filter((detection) => detection.status === "pending_review"),
-    [detections],
-  );
-
-  const orderedDetections = useMemo(
-    () =>
-      [...detections].sort((left, right) => {
-        if (left.status === right.status) {
-          return right.detectedAt.localeCompare(left.detectedAt);
-        }
-
-        if (left.status === "pending_review") return -1;
-        if (right.status === "pending_review") return 1;
-        if (left.status === "approved") return -1;
-        if (right.status === "approved") return 1;
-        return 0;
-      }),
-    [detections],
-  );
-
-  function handleReviewDetection(detectionId: string) {
-    setIsDetectionsModalOpen(false);
-    setSelectedDetectionId(detectionId);
-  }
-
-  async function handleApproveDetection(
-    detectionId: string,
-    visitId?: string,
-  ) {
-    if (visitId && !(await runAction(() => registerEntry(visitId, null)))) return;
-
-    setDetections((current) =>
-      current.map((detection) =>
-        detection.id === detectionId
-          ? { ...detection, status: "approved" }
-          : detection,
-      ),
-    );
-
-    setSelectedDetectionId(null);
-  }
-
-  function handleRejectDetection(detectionId: string) {
-    setDetections((current) =>
-      current.map((detection) =>
-        detection.id === detectionId
-          ? { ...detection, status: "rejected" }
-          : detection,
-      ),
-    );
-
-    setSelectedDetectionId(null);
-  }
-
-  const selectedDetection =
-    detections.find((detection) => detection.id === selectedDetectionId) ??
-    null;
-  const detectionInReview = selectedDetection ?? pendingDetections[0] ?? null;
-  const suggestedVisit = detectionInReview?.suggestedVisitId
-    ? (visits.find((visit) => visit.id === detectionInReview.suggestedVisitId) ??
-      null)
-    : null;
-  const requiresDetectionDecision =
-    detectionInReview?.status === "pending_review" && !selectedDetectionId;
-
   const value = useMemo(
     () => ({
       visits,
@@ -179,8 +96,6 @@ export function GuardVisitsProvider({ children }: { children: ReactNode }) {
       isLive,
       answeredIds,
       dismissAnswer,
-      pendingDetectionsCount: pendingDetections.length,
-      openDetectionsModal: () => setIsDetectionsModalOpen(true),
       rejectVisit: (visitId: string, note: string) => {
         rejectedHere.current.add(visitId);
         return runAction(() => rejectVisit(visitId, note));
@@ -202,7 +117,6 @@ export function GuardVisitsProvider({ children }: { children: ReactNode }) {
       isLive,
       answeredIds,
       dismissAnswer,
-      pendingDetections.length,
       runAction,
     ],
   );
@@ -223,22 +137,6 @@ export function GuardVisitsProvider({ children }: { children: ReactNode }) {
         </div>
       ) : null}
 
-      <DetectionReviewModal
-        open={user?.role === "guard" && Boolean(detectionInReview)}
-        detection={detectionInReview}
-        suggestedVisit={suggestedVisit}
-        onClose={() => setSelectedDetectionId(null)}
-        onApprove={handleApproveDetection}
-        onReject={handleRejectDetection}
-        requireDecision={requiresDetectionDecision}
-      />
-
-      <DetectionsModal
-        open={isDetectionsModalOpen}
-        detections={orderedDetections}
-        onClose={() => setIsDetectionsModalOpen(false)}
-        onReview={handleReviewDetection}
-      />
     </GuardVisitsContext.Provider>
   );
 }

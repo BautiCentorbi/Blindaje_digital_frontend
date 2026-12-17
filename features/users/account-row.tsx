@@ -5,7 +5,11 @@ import type { HouseholdMember } from "@/lib/api/household";
 import type { Account } from "@/lib/api/users";
 import { formatUnit } from "@/lib/units";
 
-const staffNames = { GUARD: "Guardia", SUPERVISOR: "Supervisor" };
+const staffNames = {
+  GUARD: "Guardia",
+  SUPERVISOR: "Supervisor",
+  STATION: "Puesto de lectura",
+};
 
 function getType({ role, unit }: Account) {
   if (role !== "RESIDENT") return staffNames[role];

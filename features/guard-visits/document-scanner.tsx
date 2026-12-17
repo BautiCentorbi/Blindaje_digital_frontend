@@ -2,13 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { getErrorMessage } from "@/lib/api/client";
-import {
-  openCamera,
-  rememberCamera,
-  setZoom,
-  stopCamera,
-  type OpenCamera,
-} from "@/lib/documents/camera";
+import { rememberCamera } from "@/lib/documents/camera";
 import type { ScannedDocument } from "@/lib/documents/parse";
 import {
   fileToCanvas,
@@ -18,10 +12,9 @@ import {
   toPhoto,
 } from "@/lib/documents/read";
 import { isValidDocument, onlyDigits } from "@/lib/visits";
+import { useBarcodeCamera } from "@/shared/hooks/use-barcode-camera";
 import { CloseButton } from "@/shared/ui/close-button";
-
-const SCAN_INTERVAL_MS = 250;
-const MAX_ZOOM = 5;
+import { ZoomSlider } from "@/shared/ui/zoom-slider";
 
 type DocumentScannerProps = {
   /** Si falla, el motivo se muestra acá y se puede reintentar. */
@@ -43,11 +36,7 @@ const secondaryButton =
 /** Lee un DNI con la cámara, desde una foto o escribiendo el número. */
 export function DocumentScanner({ onRead, onClose }: DocumentScannerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
   const [phase, setPhase] = useState<Phase>("camera");
-  const [hasCamera, setHasCamera] = useState(true);
-  const [camera, setCamera] = useState<OpenCamera | null>(null);
-  const [requestedCameraId, setRequestedCameraId] = useState<string>();
   const [draft, setDraft] = useState(emptyDocument);
   const [isFromText, setIsFromText] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,67 +59,21 @@ export function DocumentScanner({ onRead, onClose }: DocumentScannerProps) {
     }
   }
 
-  const sendRef = useRef(send);
-  useEffect(() => {
-    sendRef.current = send;
-  });
-
   // Mientras la cámara está abierta busca el código de barras, sin tocar nada.
-  useEffect(() => {
-    if (phase !== "camera") return;
-    let stopped = false;
-    let stream: MediaStream | undefined;
-
-    async function scan() {
-      const opened = await openCamera(requestedCameraId);
-      stream = opened.stream;
-      const video = videoRef.current;
-      // Se cerró mientras el navegador pedía permiso.
-      if (stopped || !video) return stopCamera(stream);
-      video.srcObject = stream;
-      setCamera(opened);
-
-      while (!stopped) {
-        await new Promise((resolve) => setTimeout(resolve, SCAN_INTERVAL_MS));
-        if (stopped || video.videoWidth === 0) continue;
-        const canvas = toCanvas(video, video.videoWidth, video.videoHeight);
-        const found = await readBarcode(canvas);
-        if (stopped || !found) continue;
-        navigator.vibrate?.(80);
-        rememberCamera(opened.cameraId);
-        setPhase("reading");
-        await sendRef.current({ ...found, image: toPhoto(canvas) });
-        return;
-      }
-    }
-
-    scan().catch((cause) => {
-      console.error(cause);
-      if (!stopped) setHasCamera(false);
-    });
-
-    return () => {
-      stopped = true;
-      stopCamera(stream);
-      setCamera(null);
-    };
-  }, [phase, requestedCameraId]);
-
-  const cameraPosition = camera
-    ? camera.cameraIds.indexOf(camera.cameraId)
-    : -1;
-
-  function handleNextCamera() {
-    if (!camera) return;
-    const next = (cameraPosition + 1) % camera.cameraIds.length;
-    setRequestedCameraId(camera.cameraIds[next]);
-  }
-
-  function handleZoom(value: number) {
-    if (!camera?.zoom) return;
-    setZoom(camera.stream, value);
-    setCamera({ ...camera, zoom: { ...camera.zoom, value } });
-  }
+  const {
+    videoRef,
+    camera,
+    cameraPosition,
+    hasCamera,
+    showNextCamera,
+    changeZoom,
+  } = useBarcodeCamera({
+    isActive: phase === "camera",
+    onRead: (found, canvas) => {
+      setPhase("reading");
+      return send({ ...found, image: toPhoto(canvas) });
+    },
+  });
 
   async function read(canvas: HTMLCanvasElement) {
     setError(null);
@@ -217,23 +160,12 @@ export function DocumentScanner({ onRead, onClose }: DocumentScannerProps) {
                 className="aspect-[4/3] w-full rounded-2xl bg-black object-contain"
               />
               {camera?.zoom ? (
-                <label className="flex min-h-11 items-center gap-3 text-sm font-medium text-[#2f2f37]">
-                  Zoom
-                  <input
-                    type="range"
-                    min={camera.zoom.min}
-                    max={Math.min(camera.zoom.max, MAX_ZOOM)}
-                    step={camera.zoom.step || 0.1}
-                    value={camera.zoom.value}
-                    onChange={(event) => handleZoom(Number(event.target.value))}
-                    className="h-11 w-full accent-[#6D28D9]"
-                  />
-                </label>
+                <ZoomSlider zoom={camera.zoom} onChange={changeZoom} />
               ) : null}
               {camera && camera.cameraIds.length > 1 ? (
                 <button
                   type="button"
-                  onClick={handleNextCamera}
+                  onClick={showNextCamera}
                   className={secondaryButton}
                 >
                   No enfoca: probar otra cámara ({cameraPosition + 1} de{" "}

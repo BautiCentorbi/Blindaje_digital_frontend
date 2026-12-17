@@ -70,9 +70,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
 
     const { token, refreshToken } = tokens;
-    saveTokens(
-      sessionUser.role === "resident" ? { token, refreshToken } : { token },
-    );
+    // El puesto queda fijo en la entrada: tampoco vuelve a ingresar cada día.
+    const isLasting = ["resident", "station"].includes(sessionUser.role);
+    saveTokens(isLasting ? { token, refreshToken } : { token });
     saveSession(sessionUser);
     return sessionUser;
   }

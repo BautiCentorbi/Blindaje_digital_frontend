@@ -13,7 +13,7 @@ type CameraSettings = { focusMode?: string; zoom?: number };
 
 export type OpenCamera = {
   stream: MediaStream;
-  /** Cámaras traseras del teléfono, para poder cambiar. */
+  /** Para poder cambiar: las traseras del teléfono, o todas si se pidió. */
   cameraIds: string[];
   cameraId: string;
   /** Vacío si la cámara no permite zoom. */
@@ -40,10 +40,10 @@ const requestById = (id: string) => requestStream({ deviceId: { exact: id } });
 const requestDefault = () => requestStream({ facingMode: "environment" });
 
 /** Los nombres de las cámaras recién se ven después de dar permiso. */
-async function listBackCameras() {
+async function listCameras(includeFront = false) {
   const devices = await navigator.mediaDevices.enumerateDevices();
   const cameras = devices.filter(({ kind }) => kind === "videoinput");
-  const back = cameras.filter(({ label }) =>
+  const back = includeFront ? [] : cameras.filter(({ label }) =>
     /back|rear|trasera|posterior/i.test(label),
   );
   return (back.length > 0 ? back : cameras).map(({ deviceId }) => deviceId);
@@ -73,7 +73,7 @@ async function findFocusingCamera() {
   if (canFocus(first)) return first;
 
   const current = getTrack(first).getSettings().deviceId;
-  const others = (await listBackCameras()).filter((id) => id !== current);
+  const others = (await listCameras()).filter((id) => id !== current);
   if (others.length === 0) return first;
 
   // Muchos teléfonos no permiten tener dos cámaras abiertas a la vez.
@@ -86,7 +86,10 @@ async function findFocusingCamera() {
   return requestDefault();
 }
 
-export async function openCamera(requestedId?: string): Promise<OpenCamera> {
+export async function openCamera(
+  requestedId?: string,
+  includeFront = false,
+): Promise<OpenCamera> {
   const id = requestedId ?? localStorage.getItem(STORAGE_KEY);
   const stream = id
     ? await requestById(id).catch(findFocusingCamera)
@@ -102,7 +105,7 @@ export async function openCamera(requestedId?: string): Promise<OpenCamera> {
 
   return {
     stream,
-    cameraIds: await listBackCameras(),
+    cameraIds: await listCameras(includeFront),
     cameraId: getTrack(stream).getSettings().deviceId ?? "",
     zoom: range && range.max > range.min ? { ...range, value } : null,
   };

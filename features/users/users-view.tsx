@@ -106,7 +106,13 @@ function UsersManager() {
     },
     {
       title: "Personal",
-      accounts: visible.filter(({ role }) => role !== "RESIDENT"),
+      accounts: visible.filter(({ role }) =>
+        ["GUARD", "SUPERVISOR"].includes(role),
+      ),
+    },
+    {
+      title: "Puestos de lectura",
+      accounts: visible.filter(({ role }) => role === "STATION"),
     },
   ].filter((group) => group.accounts.length > 0);
 

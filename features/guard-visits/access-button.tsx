@@ -5,13 +5,11 @@ import { ScanLine } from "lucide-react";
 import { AccessFlow } from "./access-flow";
 
 type AccessButtonProps = {
-  onResidentMoved?: () => void;
   className?: string;
 };
 
 /** Empieza un ingreso o una salida leyendo el DNI. */
 export function AccessButton({
-  onResidentMoved,
   className = "",
 }: AccessButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -27,10 +25,7 @@ export function AccessButton({
         Leer DNI
       </button>
       {isOpen ? (
-        <AccessFlow
-          onResidentMoved={onResidentMoved}
-          onClose={() => setIsOpen(false)}
-        />
+        <AccessFlow onClose={() => setIsOpen(false)} />
       ) : null}
     </>
   );

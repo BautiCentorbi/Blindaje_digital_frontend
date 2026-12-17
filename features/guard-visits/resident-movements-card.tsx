@@ -3,18 +3,33 @@
 import { useEffect, useState } from "react";
 import { fetchResidentMovements, type ResidentMovement } from "@/lib/api/access";
 import { getErrorMessage } from "@/lib/api/client";
+import { connectRealtime } from "@/lib/api/realtime";
 import { formatUnit } from "@/lib/units";
 import { formatMoment } from "@/lib/visits";
 
-/** Últimos ingresos y egresos de quienes viven en el barrio. Para recargar, cambiarle la key. */
+/** Últimos ingresos y egresos de quienes viven en el barrio, al día con los avisos en vivo. */
 export function ResidentMovementsCard() {
   const [movements, setMovements] = useState<ResidentMovement[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetchResidentMovements()
-      .then(setMovements)
-      .catch((cause) => setError(getErrorMessage(cause)));
+    function reload() {
+      fetchResidentMovements()
+        .then((next) => {
+          setMovements(next);
+          setError(null);
+        })
+        .catch((cause) => setError(getErrorMessage(cause)));
+    }
+
+    reload();
+    return connectRealtime({
+      onLog: ({ type }) => {
+        if (type === "RESIDENT_ENTERED" || type === "RESIDENT_EXITED") reload();
+      },
+      onReady: reload,
+      onDisconnect: () => {},
+    });
   }, []);
 
   return (

@@ -8,7 +8,15 @@ const roles: { value: AccountRole; label: string }[] = [
   { value: "RESIDENT", label: "Residencia" },
   { value: "GUARD", label: "Guardia" },
   { value: "SUPERVISOR", label: "Supervisor" },
+  { value: "STATION", label: "Puesto de lectura" },
 ];
+
+const nameLabels: Record<AccountRole, string> = {
+  RESIDENT: "Nombre y apellido del propietario",
+  GUARD: "Nombre y apellido",
+  SUPERVISOR: "Nombre y apellido",
+  STATION: "Nombre del puesto",
+};
 
 const labelClass = "block text-sm font-medium text-[#2f2f37]";
 const fieldClass =
@@ -78,6 +86,14 @@ export function AccountForm({ onCreated }: AccountFormProps) {
         </select>
       </label>
 
+      {role === "STATION" ? (
+        <p className="text-sm leading-6 text-[#4f4f59]">
+          Un celular, tablet o PC con cámara, fijo en la entrada. Lee el DNI y
+          abre el ingreso en la pantalla del guardia. No puede ver ni autorizar
+          nada.
+        </p>
+      ) : null}
+
       {isResidence ? (
         <label className={labelClass}>
           Número
@@ -100,10 +116,11 @@ export function AccountForm({ onCreated }: AccountFormProps) {
       ) : null}
 
       <label className={labelClass}>
-        {isResidence ? "Nombre y apellido del propietario" : "Nombre y apellido"}
+        {nameLabels[role]}
         <input
           name="fullName"
           required
+          placeholder={role === "STATION" ? "Entrada principal" : undefined}
           minLength={2}
           maxLength={100}
           className={fieldClass}

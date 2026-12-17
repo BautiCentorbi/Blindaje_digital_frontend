@@ -27,6 +27,7 @@ import { VisitCompareDialog } from "./visit-compare-dialog";
 
 type Step =
   | { type: "scan" }
+  | { type: "arrival"; station: string; document: ScannedDocument }
   | {
       type: "resident";
       residents: IdentifiedResident[];
@@ -44,7 +45,8 @@ type Step =
   | { type: "new"; document: ScannedDocument; history: VisitorHistory };
 
 type AccessFlowProps = {
-  onResidentMoved?: () => void;
+  /** Si ya se leyó en el puesto de la entrada, no hace falta escanear. */
+  arrival?: { station: string; document: ScannedDocument };
   onClose: () => void;
 };
 
@@ -52,10 +54,12 @@ const secondaryButton =
   "min-h-12 w-full rounded-2xl border border-[#e4e4ea] bg-white px-4 text-sm font-medium text-[#4f4f59]";
 
 /** Con el DNI en la mano: decide si es un residente, una visita ya autorizada o alguien nuevo. */
-export function AccessFlow({ onResidentMoved, onClose }: AccessFlowProps) {
+export function AccessFlow({ arrival, onClose }: AccessFlowProps) {
   const { visits, rejectVisit, checkInVisit, checkOutVisit, addManualVisit } =
     useGuardVisits();
-  const [step, setStep] = useState<Step>({ type: "scan" });
+  const [step, setStep] = useState<Step>(
+    arrival ? { type: "arrival", ...arrival } : { type: "scan" },
+  );
 
   function findArrival(
     document: ScannedDocument,
@@ -102,12 +106,21 @@ export function AccessFlow({ onResidentMoved, onClose }: AccessFlowProps) {
     case "scan":
       return <DocumentScanner onRead={handleRead} onClose={onClose} />;
 
+    case "arrival":
+      return (
+        <ArrivalDialog
+          station={step.station}
+          document={step.document}
+          onIdentify={handleRead}
+          onClose={onClose}
+        />
+      );
+
     case "resident":
       return (
         <ResidentDialog
           residents={step.residents}
           documentId={step.document.documentId}
-          onMoved={() => onResidentMoved?.()}
           onReject={() =>
             setStep({
               type: "rejected",
@@ -256,16 +269,74 @@ export function AccessFlow({ onResidentMoved, onClose }: AccessFlowProps) {
   }
 }
 
+/** Busca de quién es el DNI que leyó el puesto; si falla, permite reintentar. */
+function ArrivalDialog({
+  station,
+  document,
+  onIdentify,
+  onClose,
+}: {
+  station: string;
+  document: ScannedDocument;
+  onIdentify: (document: ScannedDocument) => Promise<void>;
+  onClose: () => void;
+}) {
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const onIdentifyRef = useRef(onIdentify);
+  useEffect(() => {
+    onIdentifyRef.current = onIdentify;
+  });
+
+  useEffect(() => {
+    let active = true;
+    onIdentifyRef.current(document).catch((cause) => {
+      if (active) setError(getErrorMessage(cause));
+    });
+    return () => {
+      active = false;
+    };
+  }, [document, attempt]);
+
+  return (
+    <StepDialog title="Hay alguien en la entrada" onClose={onClose}>
+      <p className="mt-2 text-sm leading-6 text-[#666670]">
+        {`${document.firstName} ${document.lastName}`.trim()}, DNI{" "}
+        {document.documentId}. Leído en {station}.
+      </p>
+      {error ? (
+        <>
+          <p role="alert" className="mt-3 text-sm font-medium text-red-700">
+            {error}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setError(null);
+              setAttempt((current) => current + 1);
+            }}
+            className={`${secondaryButton} mt-5`}
+          >
+            Reintentar
+          </button>
+        </>
+      ) : (
+        <p role="status" className="mt-5 text-sm text-[#4f4f59]">
+          Buscando...
+        </p>
+      )}
+    </StepDialog>
+  );
+}
+
 function ResidentDialog({
   residents,
   documentId,
-  onMoved,
   onReject,
   onClose,
 }: {
   residents: IdentifiedResident[];
   documentId: string;
-  onMoved: () => void;
   onReject: () => void;
   onClose: () => void;
 }) {
@@ -275,7 +346,6 @@ function ResidentDialog({
     setError(null);
     try {
       await registerResidentMovement(memberId, documentId, direction);
-      onMoved();
       onClose();
     } catch (cause) {
       setError(getErrorMessage(cause));

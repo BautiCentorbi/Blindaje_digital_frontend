@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import { VISITS_PAGE_SIZE } from "@/lib/api/visits";
 import type { VisitItem, VisitStatus } from "@/lib/mocks/visits.mock";
-import { AUTOMATIC_DETECTIONS } from "@/lib/features";
 import { GuardNoteButton } from "@/features/guard-log/ui/guard-note-button";
 import { AccessButton } from "./access-button";
 import { ResidentMovementsCard } from "./resident-movements-card";
@@ -39,7 +38,6 @@ export function GuardVisitsView({
   initialFilter = "all",
 }: GuardVisitsViewProps) {
   const now = useNow(60_000);
-  const [residentMovementsVersion, setResidentMovementsVersion] = useState(0);
   const [activeFilter, setActiveFilter] = useState(initialFilter);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedVisitId, setSelectedVisitId] = useState<string | null>(null);
@@ -49,8 +47,6 @@ export function GuardVisitsView({
     isLoadingMore,
     loadMore,
     isLive,
-    pendingDetectionsCount,
-    openDetectionsModal,
     rejectVisit,
     checkInVisit,
     checkOutVisit,
@@ -117,25 +113,8 @@ export function GuardVisitsView({
 
           {isReadOnly ? null : (
           <div className="flex flex-wrap gap-2">
-            <AccessButton
-              onResidentMoved={() =>
-                setResidentMovementsVersion((version) => version + 1)
-              }
-            />
+            <AccessButton />
             <GuardNoteButton isSecondary />
-
-            {AUTOMATIC_DETECTIONS ? (
-            <button
-              type="button"
-              onClick={openDetectionsModal}
-              className="inline-flex items-center gap-2 rounded-2xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm font-medium text-[#6D28D9] transition hover:bg-violet-100"
-            >
-              Registro automático
-              <span className="rounded-full bg-white px-2 py-0.5 text-xs">
-                {pendingDetectionsCount}
-              </span>
-            </button>
-            ) : null}
           </div>
           )}
         </div>
@@ -218,7 +197,7 @@ export function GuardVisitsView({
           </div>
 
           <div className="space-y-4">
-            <ResidentMovementsCard key={residentMovementsVersion} />
+            <ResidentMovementsCard />
 
             <div className="rounded-[28px] border border-[#e7e7ee] bg-white p-5 shadow-[0_18px_50px_-30px_rgba(0,0,0,0.18)]">
               <p className="text-sm font-medium text-[#6D28D9]">Resumen</p>

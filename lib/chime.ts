@@ -9,9 +9,18 @@ export function prepareChime() {
 /** Dos notas: suben si es una buena noticia, bajan si no. */
 export function playChime(isGood: boolean) {
   navigator.vibrate?.(isGood ? [120, 80, 120] : 400);
+  playNotes(isGood ? [660, 880] : [440, 330]);
+}
+
+/** Tres notas: hay alguien en la entrada. */
+export function playDoorbell() {
+  navigator.vibrate?.([200, 100, 200, 100, 200]);
+  playNotes([880, 660, 880]);
+}
+
+function playNotes(notes: number[]) {
   if (context?.state !== "running") return;
 
-  const notes = isGood ? [660, 880] : [440, 330];
   for (const [index, frequency] of notes.entries()) {
     const start = context.currentTime + index * 0.2;
     const oscillator = context.createOscillator();
