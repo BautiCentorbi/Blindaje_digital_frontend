@@ -3,12 +3,18 @@
 import { useState } from "react";
 import type { HouseholdMember } from "@/lib/api/household";
 import type { Account } from "@/lib/api/users";
+import { formatUnit } from "@/lib/units";
 
-const roleNames: Record<Account["role"], string> = {
-  RESIDENT: "Residencia",
-  GUARD: "Guardia",
-  SUPERVISOR: "Supervisor",
-};
+const staffNames = { GUARD: "Guardia", SUPERVISOR: "Supervisor" };
+
+function getType({ role, unit }: Account) {
+  if (role !== "RESIDENT") return staffNames[role];
+  return unit ? formatUnit(unit) : "Residencia";
+}
+
+/** El titular es quien responde por la casa; hasta que entre alguien, el nombre con que se creó. */
+export const getAccountName = ({ fullName, members }: Account) =>
+  members.find(({ isOwner }) => isOwner)?.fullName ?? fullName;
 
 type Confirmation = {
   message: string;
@@ -44,8 +50,18 @@ export function AccountRow({
     <li className="py-5">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
         <div className="min-w-0">
-          <p className="text-base font-medium text-[#1f1f24]">
-            {account.fullName}
+          <p
+            className={[
+              "mb-1.5 inline-block rounded-full px-3 py-1 text-sm font-medium",
+              account.role === "RESIDENT"
+                ? "bg-violet-100 text-violet-800"
+                : "bg-slate-800 text-white",
+            ].join(" ")}
+          >
+            {getType(account)}
+          </p>
+          <p className="text-lg font-semibold tracking-[-0.01em] text-[#18181b]">
+            {getAccountName(account)}
             {isActive ? null : (
               <span className="ml-2 rounded-full bg-red-50 px-2.5 py-1 text-xs font-medium text-red-700">
                 Suspendida
@@ -53,7 +69,7 @@ export function AccountRow({
             )}
           </p>
           <p className="mt-0.5 break-words text-sm text-[#666670]">
-            {account.unit ?? roleNames[account.role]}. Usuario:{" "}
+            {account.role === "RESIDENT" ? "Propietario. " : null}Usuario:{" "}
             {account.username}
           </p>
         </div>

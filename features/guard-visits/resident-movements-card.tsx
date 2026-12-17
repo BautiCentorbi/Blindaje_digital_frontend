@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { fetchResidentMovements, type ResidentMovement } from "@/lib/api/access";
 import { getErrorMessage } from "@/lib/api/client";
+import { formatUnit } from "@/lib/units";
 import { formatMoment } from "@/lib/visits";
 
 /** Últimos ingresos y egresos de quienes viven en el barrio. Para recargar, cambiarle la key. */
@@ -36,7 +37,7 @@ export function ResidentMovementsCard() {
           <li key={movement.id} className="py-3 text-sm">
             <p className="font-medium text-[#1f1f24]">
               {movement.fullName}
-              {movement.unit ? `, ${movement.unit}` : null}
+              {movement.unit ? `, ${formatUnit(movement.unit)}` : null}
             </p>
             <p className="mt-0.5 text-[#666670]">
               {movement.direction === "ENTRY" ? "Ingresó" : "Salió"}{" "}

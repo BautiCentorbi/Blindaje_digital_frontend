@@ -2,11 +2,12 @@
 
 import type { VehicleEntry } from "@/lib/api/visits";
 import type { VisitItem } from "@/lib/mocks/visits.mock";
-import { bySchedule, isAnnounced } from "@/lib/visits";
+import { bySchedule, isAnnounced, isClosed } from "@/lib/visits";
 import { VisitCard } from "./visit-card";
-import type { VisitFilter } from "./visits-toolbar";
+import type { VisitFilter } from "./visit-filters";
 
 type VisitsListProps = {
+  isReadOnly?: boolean;
   visits: VisitItem[];
   activeFilter: VisitFilter;
   onReject: (visitId: string, note: string) => Promise<boolean>;
@@ -18,10 +19,8 @@ type VisitsListProps = {
   onView: (visitId: string) => void;
 };
 
-const isClosed = (visit: VisitItem) =>
-  ["checked_out", "rejected", "expired", "cancelled"].includes(visit.status);
-
 export function VisitsList({
+  isReadOnly,
   visits,
   activeFilter,
   onReject,
@@ -33,10 +32,10 @@ export function VisitsList({
     return (
       <div className="rounded-[28px] border border-dashed border-[#dcdce5] bg-white p-10 text-center">
         <p className="text-base font-medium text-[#1f1f24]">
-          No hay visitas para este filtro
+          No hay visitas para mostrar
         </p>
         <p className="mt-2 text-sm text-[#666670]">
-          Probá cambiando el filtro o la búsqueda.
+          Probá con otro filtro o buscá por nombre, DNI, patente o casa.
         </p>
       </div>
     );
@@ -58,6 +57,7 @@ export function VisitsList({
               <VisitCard
                 key={visit.id}
                 visit={visit}
+                isReadOnly={isReadOnly}
                 onReject={onReject}
                 onCheckIn={onCheckIn}
                 onCheckOut={onCheckOut}
@@ -75,6 +75,7 @@ export function VisitsList({
                 <VisitCard
                   key={visit.id}
                   visit={visit}
+                  isReadOnly={isReadOnly}
                   onReject={onReject}
                   onCheckIn={onCheckIn}
                   onCheckOut={onCheckOut}
@@ -94,6 +95,7 @@ export function VisitsList({
         <VisitCard
           key={visit.id}
           visit={visit}
+          isReadOnly={isReadOnly}
           onReject={onReject}
           onCheckIn={onCheckIn}
           onCheckOut={onCheckOut}

@@ -8,8 +8,10 @@ import {
   type IdentifiedResident,
 } from "@/lib/api/access";
 import { getErrorMessage } from "@/lib/api/client";
+import { fetchVisitorHistory, type VisitorHistory } from "@/lib/api/visits";
 import { restoreFromKnownName } from "@/lib/documents/names";
 import type { ScannedDocument } from "@/lib/documents/parse";
+import { formatUnit } from "@/lib/units";
 import type { VisitItem } from "@/lib/mocks/visits.mock";
 import {
   bySchedule,
@@ -30,11 +32,16 @@ type Step =
       residents: IdentifiedResident[];
       document: ScannedDocument;
     }
-  | { type: "inside"; visit: VisitItem; document: ScannedDocument }
+  | {
+      type: "inside";
+      visit: VisitItem;
+      document: ScannedDocument;
+      history: VisitorHistory;
+    }
   | { type: "authorized"; visit: VisitItem; document: ScannedDocument }
   | { type: "waiting"; visit: VisitItem; document: ScannedDocument }
   | { type: "rejected"; title?: string; detail: string }
-  | { type: "new"; document: ScannedDocument };
+  | { type: "new"; document: ScannedDocument; history: VisitorHistory };
 
 type AccessFlowProps = {
   onResidentMoved?: () => void;
@@ -50,7 +57,10 @@ export function AccessFlow({ onResidentMoved, onClose }: AccessFlowProps) {
     useGuardVisits();
   const [step, setStep] = useState<Step>({ type: "scan" });
 
-  function findArrival(document: ScannedDocument): Step {
+  function findArrival(
+    document: ScannedDocument,
+    history: VisitorHistory,
+  ): Step {
     const own = visits.filter(
       (visit) => visit.documentId === document.documentId,
     );
@@ -62,18 +72,16 @@ export function AccessFlow({ onResidentMoved, onClose }: AccessFlowProps) {
     const waiting = own.find((visit) => visit.status === "pending");
     return waiting
       ? { type: "waiting", visit: waiting, document }
-      : { type: "new", document };
+      : { type: "new", document, history };
   }
 
   async function handleRead(scanned: ScannedDocument) {
+    const [residents, history] = await Promise.all([
+      identifyResident(scanned.documentId),
+      fetchVisitorHistory(scanned.documentId),
+    ]);
     // Si antes se corrigió una "Ñ" a mano, no hay que corregirla de nuevo.
-    const document = visits
-      .filter((visit) => visit.documentId === scanned.documentId)
-      .reduce(
-        (result, visit) => restoreFromKnownName(result, visit.visitorName),
-        scanned,
-      );
-    const residents = await identifyResident(document.documentId);
+    const document = history.knownNames.reduce(restoreFromKnownName, scanned);
     if (residents.length > 0) {
       setStep({ type: "resident", residents, document });
       return;
@@ -85,8 +93,8 @@ export function AccessFlow({ onResidentMoved, onClose }: AccessFlowProps) {
     );
     setStep(
       inside
-        ? { type: "inside", visit: inside, document }
-        : findArrival(document),
+        ? { type: "inside", visit: inside, document, history }
+        : findArrival(document, history),
     );
   }
 
@@ -135,7 +143,7 @@ export function AccessFlow({ onResidentMoved, onClose }: AccessFlowProps) {
             </ActionButton>
             <button
               type="button"
-              onClick={() => setStep(findArrival(step.document))}
+              onClick={() => setStep(findArrival(step.document, step.history))}
               className={secondaryButton}
             >
               Está entrando de nuevo
@@ -240,7 +248,7 @@ export function AccessFlow({ onResidentMoved, onClose }: AccessFlowProps) {
       return (
         <ManualEntryModal
           initial={step.document}
-          history={describeHistory(visits, step.document.documentId)}
+          history={describeHistory(step.history)}
           onClose={onClose}
           onSubmit={addManualVisit}
         />
@@ -287,7 +295,7 @@ function ResidentDialog({
       ) : null}
       <div className="mt-5 grid gap-2">
         {residents.map(({ memberId, unit, residence, lastMovement }) => {
-          const place = unit ?? residence;
+          const place = unit ? formatUnit(unit) : residence;
           const isInside = lastMovement?.direction === "ENTRY";
           // Primero lo más probable; igual puede elegir lo otro si faltó registrar algo.
           const directions: Direction[] = isInside

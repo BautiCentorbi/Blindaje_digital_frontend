@@ -7,6 +7,7 @@ import {
   type ManualVisitInput,
   type ResidentOption,
 } from "@/lib/api/visits";
+import { formatUnit } from "@/lib/units";
 import type { ScannedDocument } from "@/lib/documents/parse";
 import { X, ScanText } from "lucide-react";
 import { isValidPlate, VehicleFields, type VehicleDraft } from "./vehicle-fields";
@@ -25,7 +26,7 @@ type ManualEntryModalProps = {
 };
 
 function residentLabel({ fullName, unit }: ResidentOption) {
-  return unit ? `${fullName} · ${unit}` : fullName;
+  return unit ? `${formatUnit(unit)} · ${fullName}` : fullName;
 }
 
 const emptyCompanions = [

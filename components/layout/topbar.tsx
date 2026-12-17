@@ -9,42 +9,45 @@ import { AUTOMATIC_DETECTIONS } from "@/lib/features";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useGuardVisits } from "@/features/guard-visits/guard-visits-provider";
 
-function getPageTitle(pathname: string) {
-  if (pathname === "/guardia") return "Panel";
-  if (pathname.startsWith("/guardia/tareas")) return "Tareas";
-  if (pathname.startsWith("/guardia/rondas")) return "Rondas";
-  if (pathname.startsWith("/guardia/visitas")) return "Visitas";
-  if (pathname.startsWith("/guardia/bitacora")) return "Bitácora";
-  if (pathname.startsWith("/usuarios")) return "Usuarios";
-  if (pathname.startsWith("/residentes/anunciar")) return "Anunciar visita";
-  if (pathname.startsWith("/residentes/residencia")) return "Mi residencia";
-  if (pathname.startsWith("/residentes")) return "Mis visitas";
-  if (pathname.startsWith("/ajustes")) return "Ajustes";
-  return "Blindaje Digital";
-}
+/** Título y descripción por pantalla; vale la ruta más específica. */
+const pages: Record<string, [title: string, description: string]> = {
+  "/guardia": ["Panel", "Visitas abiertas y últimos movimientos."],
+  "/guardia/tareas": ["Tareas", "Seguimiento y gestión de tareas asignadas."],
+  "/guardia/rondas": ["Rondas", "Control y ejecución de rondas operativas."],
+  "/guardia/visitas": ["Visitas", "Validación y seguimiento de visitas."],
+  "/guardia/bitacora": [
+    "Bitácora",
+    "Qué pasó en la puerta, quién lo hizo y cuándo.",
+  ],
+  "/administracion": ["Panel", "Cómo está el barrio y qué pasó hoy."],
+  "/administracion/visitas": ["Visitas", "Consulta de todas las visitas."],
+  "/administracion/bitacora": [
+    "Bitácora",
+    "Qué pasó en la puerta, quién lo hizo y cuándo.",
+  ],
+  "/administracion/usuarios": [
+    "Usuarios",
+    "Cuentas de residencias, guardias y supervisores.",
+  ],
+  "/residentes": ["Mis visitas", "Autorizá quién entra a tu casa."],
+  "/residentes/anunciar": ["Anunciar visita", "Autorizá quién entra a tu casa."],
+  "/residentes/residencia": [
+    "Mi residencia",
+    "Quiénes pueden autorizar en tu casa.",
+  ],
+  "/ajustes": ["Ajustes", "Configuración general del sistema."],
+};
 
-function getPageDescription(pathname: string) {
-  if (pathname === "/guardia") return "Visitas abiertas y últimos movimientos.";
-  if (pathname.startsWith("/guardia/tareas"))
-    return "Seguimiento y gestión de tareas asignadas.";
-  if (pathname.startsWith("/guardia/rondas"))
-    return "Control y ejecución de rondas operativas.";
-  if (pathname.startsWith("/guardia/visitas"))
-    return "Validación y seguimiento de visitas.";
-  if (pathname.startsWith("/guardia/bitacora"))
-    return "Qué pasó en la puerta, quién lo hizo y cuándo.";
-  if (pathname.startsWith("/usuarios"))
-    return "Cuentas de residencias, guardias y supervisores.";
-  if (pathname.startsWith("/residentes/residencia"))
-    return "Quiénes pueden autorizar en tu casa.";
-  if (pathname.startsWith("/residentes"))
-    return "Autorizá quién entra a tu casa.";
-  if (pathname.startsWith("/ajustes")) return "Configuración general del sistema.";
-  return "Plataforma de gestión operativa.";
+function getPage(pathname: string) {
+  const [route] = Object.keys(pages)
+    .filter((path) => pathname === path || pathname.startsWith(`${path}/`))
+    .sort((left, right) => right.length - left.length);
+  return pages[route] ?? ["Blindaje Digital", "Visitas e ingresos del barrio."];
 }
 
 export function Topbar() {
   const pathname = usePathname();
+  const [title, description] = getPage(pathname);
   const { user } = useAuth();
   const { openDetectionsModal, pendingDetectionsCount } = useGuardVisits();
 
@@ -62,10 +65,10 @@ export function Topbar() {
               transition={{ duration: 0.2 }}
               className="truncate text-2xl font-semibold tracking-[-0.03em] text-[#18181b]"
             >
-              {getPageTitle(pathname)}
+              {title}
             </motion.h1>
             <p className="truncate text-sm text-[#666670]">
-              {getPageDescription(pathname)}
+              {description}
             </p>
           </div>
         </div>

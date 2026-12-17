@@ -1,31 +1,15 @@
 "use client";
 
-export type VisitFilter =
-  | "all"
-  | "announced"
-  | "pending"
-  | "active"
-  | "overstayed"
-  | "checked_out"
-  | "rejected";
+import { visitFilters, type VisitFilter } from "./visit-filters";
 
 type VisitsToolbarProps = {
   activeFilter: VisitFilter;
   searchTerm: string;
   onChangeFilter: (filter: VisitFilter) => void;
   onChangeSearch: (value: string) => void;
-  counts: Record<VisitFilter, number>;
+  /** Solo de las abiertas: de las cerradas se cargan las recientes. */
+  counts: Partial<Record<VisitFilter, number>>;
 };
-
-const filters: { value: VisitFilter; label: string }[] = [
-  { value: "all", label: "Todas" },
-  { value: "announced", label: "Anunciadas" },
-  { value: "pending", label: "Pendientes" },
-  { value: "active", label: "Activas" },
-  { value: "overstayed", label: "Más de 12 h" },
-  { value: "checked_out", label: "Finalizadas" },
-  { value: "rejected", label: "Sin ingreso" },
-];
 
 export function VisitsToolbar({
   activeFilter,
@@ -46,7 +30,7 @@ export function VisitsToolbar({
         />
 
         <div className="flex flex-wrap gap-2">
-          {filters.map((filter) => {
+          {visitFilters.map((filter) => {
             const isActive = activeFilter === filter.value;
 
             return (
@@ -62,6 +46,7 @@ export function VisitsToolbar({
                 ].join(" ")}
               >
                 <span>{filter.label}</span>
+                {counts[filter.value] === undefined ? null : (
                 <span
                   className={[
                     "rounded-full px-2 py-0.5 text-xs",
@@ -72,6 +57,7 @@ export function VisitsToolbar({
                 >
                   {counts[filter.value]}
                 </span>
+                )}
               </button>
             );
           })}

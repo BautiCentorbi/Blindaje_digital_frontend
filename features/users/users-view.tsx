@@ -11,8 +11,9 @@ import {
   type Account,
 } from "@/lib/api/users";
 import { useAuth } from "@/lib/auth/auth-context";
+import { formatUnit } from "@/lib/units";
 import { AccountForm } from "./account-form";
-import { AccountRow } from "./account-row";
+import { AccountRow, getAccountName } from "./account-row";
 import { OwnPasswordCard } from "./own-password-card";
 import { SecretDialog, type Secret } from "./secret-dialog";
 
@@ -58,7 +59,7 @@ function UsersManager() {
     run(async () => {
       const { password } = await resetPassword(account.id);
       setSecret({
-        title: `Contraseña nueva de ${account.fullName}`,
+        title: `Contraseña nueva de ${getAccountName(account)}`,
         entries: accessEntries(account, password),
       });
     });
@@ -86,11 +87,28 @@ function UsersManager() {
   const visible = (accounts ?? []).filter((account) =>
     [
       account.fullName,
-      account.unit,
+      account.unit && formatUnit(account.unit),
       account.username,
       ...account.members.map((member) => member.fullName),
     ].some((text) => text?.toLowerCase().includes(term)),
   );
+
+  const groups = [
+    {
+      title: "Residencias",
+      accounts: visible
+        .filter(({ role }) => role === "RESIDENT")
+        .sort((left, right) =>
+          (left.unit ?? "").localeCompare(right.unit ?? "", "es", {
+            numeric: true,
+          }),
+        ),
+    },
+    {
+      title: "Personal",
+      accounts: visible.filter(({ role }) => role !== "RESIDENT"),
+    },
+  ].filter((group) => group.accounts.length > 0);
 
   function emptyMessage() {
     if (accounts === null) return error ? null : "Cargando cuentas...";
@@ -108,7 +126,7 @@ function UsersManager() {
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Casa, nombre o usuario"
+            placeholder="Número, nombre o usuario"
             className="mt-2 h-12 w-full rounded-2xl border border-[#dddde6] bg-white px-4 text-base outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10"
           />
         </label>
@@ -119,9 +137,14 @@ function UsersManager() {
           </p>
         ) : null}
 
-        {visible.length > 0 ? (
-          <ul className="mt-4 divide-y divide-[#efeff4] rounded-[24px] border border-[#e7e7ee] bg-white px-5">
-            {visible.map((account) => (
+        {groups.length > 0 ? (
+          groups.map((group) => (
+          <div key={group.title} className="mt-6">
+          <h2 className="text-lg font-semibold tracking-[-0.02em] text-[#18181b]">
+            {group.title} ({group.accounts.length})
+          </h2>
+          <ul className="mt-3 divide-y divide-[#efeff4] rounded-[24px] border border-[#e7e7ee] bg-white px-5">
+            {group.accounts.map((account) => (
               <AccountRow
                 key={account.id}
                 account={account}
@@ -131,6 +154,8 @@ function UsersManager() {
               />
             ))}
           </ul>
+          </div>
+          ))
         ) : (
           <p className="mt-4 text-sm text-[#666670]">{emptyMessage()}</p>
         )}

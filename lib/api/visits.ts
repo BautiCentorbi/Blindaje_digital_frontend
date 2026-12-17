@@ -1,4 +1,5 @@
 import type { VisitItem, VisitStatus } from "@/lib/mocks/visits.mock";
+import { formatUnit } from "@/lib/units";
 import { apiFetch } from "./client";
 
 export type BackendVisit = {
@@ -88,7 +89,9 @@ export function mapBackendVisit(raw: BackendVisit): VisitItem {
     visitorName: raw.visitorName,
     documentId: raw.visitorDocument,
     residentName: raw.resident.fullName,
-    destination: raw.resident.unit ?? "Sin unidad",
+    destination: raw.resident.unit
+      ? formatUnit(raw.resident.unit)
+      : "Sin número",
     expectedTime: formatTime(raw.scheduledAt) ?? "–",
     horaIngreso: formatTime(raw.entryTime),
     horaSalida: formatTime(raw.exitTime),
@@ -128,8 +131,38 @@ async function postVisit(path: string, body?: unknown): Promise<VisitItem> {
   return mapBackendVisit(data);
 }
 
-export const fetchVisits = () => fetchList("/api/visits");
-export const fetchOwnVisits = () => fetchList("/api/visits/mis-visitas");
+/** Cerradas por página, y tope de una búsqueda; si llegan menos, no hay más. */
+export const VISITS_PAGE_SIZE = 50;
+
+const fetchPage = (path: string, before?: string) =>
+  fetchList(before ? `${path}?before=${before}` : path);
+
+/** Todas las abiertas y las últimas cerradas; con `before`, las cerradas anteriores a esa. */
+export const fetchVisits = (before?: string) =>
+  fetchPage("/api/visits", before);
+export const fetchOwnVisits = (before?: string) =>
+  fetchPage("/api/visits/mis-visitas", before);
+
+export async function searchVisits(text: string): Promise<VisitItem[]> {
+  const data = await apiFetch<BackendVisit[]>("/api/visits/search", {
+    method: "POST",
+    body: JSON.stringify({ text }),
+  });
+  return data.map(mapBackendVisit);
+}
+
+export type VisitorHistory = {
+  /** Cómo se lo anotó antes, del más nuevo al más viejo. */
+  knownNames: string[];
+  entryCount: number;
+  lastEntry: { entryTime: string; residence: string; unit: string | null } | null;
+};
+
+export const fetchVisitorHistory = (document: string) =>
+  apiFetch<VisitorHistory>("/api/visits/history", {
+    method: "POST",
+    body: JSON.stringify({ document }),
+  });
 export const fetchResidents = () =>
   apiFetch<ResidentOption[]>("/api/residents");
 

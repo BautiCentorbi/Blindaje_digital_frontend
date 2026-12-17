@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { VISITS_PAGE_SIZE } from "@/lib/api/visits";
 import type { VisitItem, VisitStatus } from "@/lib/mocks/visits.mock";
 import { AUTOMATIC_DETECTIONS } from "@/lib/features";
 import { GuardNoteButton } from "@/features/guard-log/ui/guard-note-button";
@@ -8,7 +9,10 @@ import { AccessButton } from "./access-button";
 import { ResidentMovementsCard } from "./resident-movements-card";
 import { bySchedule, isAnnounced, isOverstayed } from "@/lib/visits";
 import { useNow } from "@/shared/hooks/use-now";
-import { VisitsToolbar, type VisitFilter } from "./visits-toolbar";
+import { LoadMoreButton } from "@/shared/ui/load-more-button";
+import { useVisitSearch } from "./use-visit-search";
+import type { VisitFilter } from "./visit-filters";
+import { VisitsToolbar } from "./visits-toolbar";
 import { VisitsList } from "./visits-list";
 import { VisitDetailModal } from "./visit-detail-modal";
 import { useGuardVisits } from "./guard-visits-provider";
@@ -24,15 +28,27 @@ function isActiveVisit(visit: VisitItem) {
   );
 }
 
-export function GuardVisitsView() {
+type GuardVisitsViewProps = {
+  /** La administración consulta; registrar es tarea de la guardia. */
+  isReadOnly?: boolean;
+  initialFilter?: VisitFilter;
+};
+
+export function GuardVisitsView({
+  isReadOnly = false,
+  initialFilter = "all",
+}: GuardVisitsViewProps) {
   const now = useNow(60_000);
   const [residentMovementsVersion, setResidentMovementsVersion] = useState(0);
-  const [activeFilter, setActiveFilter] = useState<VisitFilter>("all");
+  const [activeFilter, setActiveFilter] = useState(initialFilter);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedVisitId, setSelectedVisitId] = useState<string | null>(null);
   const [isVisitModalOpen, setIsVisitModalOpen] = useState(false);
   const {
     visits,
+    hasMore,
+    isLoadingMore,
+    loadMore,
     isLive,
     pendingDetectionsCount,
     openDetectionsModal,
@@ -41,25 +57,15 @@ export function GuardVisitsView() {
     checkOutVisit,
   } = useGuardVisits();
 
+  const search = useVisitSearch(searchTerm);
+
   const searchedVisits = useMemo(() => {
-    const normalized = searchTerm.trim().toLowerCase();
-
-    if (!normalized) return visits;
-
-    return visits.filter((visit) => {
-      const haystack = [
-        visit.visitorName,
-        visit.residentName,
-        visit.documentId,
-        visit.vehiclePlate ?? "",
-        visit.destination,
-      ]
-        .join(" ")
-        .toLowerCase();
-
-      return haystack.includes(normalized);
-    });
-  }, [visits, searchTerm]);
+    if (!search.isActive) return visits;
+    // Lo encontrado también se mantiene al día si la visita está entre las cargadas.
+    return search.found.map(
+      (item) => visits.find(({ id }) => id === item.id) ?? item,
+    );
+  }, [visits, search.isActive, search.found]);
 
   const filteredVisits = useMemo(() => {
     if (activeFilter === "all") return searchedVisits;
@@ -80,14 +86,10 @@ export function GuardVisitsView() {
 
   const counts = useMemo(
     () => ({
-      all: visits.length,
       pending: visits.filter((visit) => visit.status === "pending").length,
       announced: visits.filter(isAnnounced).length,
       active: visits.filter(isActiveVisit).length,
       overstayed: visits.filter((visit) => isOverstayed(visit, now)).length,
-      checked_out: visits.filter((visit) => visit.status === "checked_out")
-        .length,
-      rejected: visits.filter((visit) => isNotGranted(visit.status)).length,
     }),
     [visits, now],
   );
@@ -98,7 +100,8 @@ export function GuardVisitsView() {
   }
 
   const selectedVisit =
-    visits.find((visit) => visit.id === selectedVisitId) ?? null;
+    [...visits, ...search.found].find(({ id }) => id === selectedVisitId) ??
+    null;
 
   return (
     <>
@@ -106,17 +109,19 @@ export function GuardVisitsView() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="space-y-2">
             <p className="text-sm font-medium text-[#6D28D9]">
-              Módulo operativo
+              {isReadOnly ? "Consulta" : "Módulo operativo"}
             </p>
             <h2 className="text-3xl font-semibold tracking-[-0.03em] text-[#18181b]">
               Visitas y accesos
             </h2>
             <p className="max-w-3xl text-sm leading-6 text-[#666670]">
-              Leé el DNI de quien llega o se va. Si hace falta, se pide la
-              autorización de la casa.
+              {isReadOnly
+                ? "Quién está adentro, quién viene y quién autorizó cada ingreso."
+                : "Leé el DNI de quien llega o se va. Si hace falta, se pide la autorización de la casa."}
             </p>
           </div>
 
+          {isReadOnly ? null : (
           <div className="flex flex-wrap gap-2">
             <AccessButton
               onResidentMoved={() =>
@@ -138,6 +143,7 @@ export function GuardVisitsView() {
             </button>
             ) : null}
           </div>
+          )}
         </div>
 
         {!isLive ? (
@@ -184,14 +190,37 @@ export function GuardVisitsView() {
               counts={counts}
             />
 
+            {search.error ? (
+              <p role="alert" className="text-sm font-medium text-red-700">
+                {search.error}
+              </p>
+            ) : null}
+            {search.found.length === VISITS_PAGE_SIZE ? (
+              <p className="text-sm text-[#666670]">
+                Hay muchas coincidencias: estas son las más recientes. Escribí
+                algo más para encontrar otra.
+              </p>
+            ) : null}
+
+            {search.isSearching ? (
+              <p role="status" className="text-sm text-[#666670]">
+                Buscando...
+              </p>
+            ) : (
             <VisitsList
               visits={filteredVisits}
+              isReadOnly={isReadOnly}
               activeFilter={activeFilter}
               onReject={rejectVisit}
               onCheckIn={checkInVisit}
               onCheckOut={checkOutVisit}
               onView={handleView}
             />
+            )}
+
+            {hasMore && !search.isActive ? (
+              <LoadMoreButton isLoading={isLoadingMore} onClick={loadMore} />
+            ) : null}
           </div>
 
           <div className="space-y-4">
@@ -204,14 +233,13 @@ export function GuardVisitsView() {
               </h3>
 
               <div className="mt-5 grid gap-3">
-                <SummaryItem label="Total" value={counts.all} />
                 <SummaryItem label="Anunciadas" value={counts.announced} />
                 <SummaryItem label="Pendientes" value={counts.pending} />
                 <SummaryItem label="Activas" value={counts.active} />
-                <SummaryItem label="Finalizadas" value={counts.checked_out} />
               </div>
             </div>
 
+            {isReadOnly ? null : (
             <div className="rounded-[28px] border border-[#e7e7ee] bg-white p-5 shadow-[0_18px_50px_-30px_rgba(0,0,0,0.18)]">
               <p className="text-sm font-medium text-[#6D28D9]">Cómo se ingresa</p>
               <p className="mt-3 text-sm leading-6 text-[#666670]">
@@ -220,6 +248,7 @@ export function GuardVisitsView() {
                 que autorizar la residencia en el momento.
               </p>
             </div>
+            )}
           </div>
         </div>
       </section>

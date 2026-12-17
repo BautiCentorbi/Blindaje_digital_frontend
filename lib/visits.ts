@@ -1,3 +1,5 @@
+import type { VisitorHistory } from "@/lib/api/visits";
+import { formatUnit } from "@/lib/units";
 import type { VisitItem } from "@/lib/mocks/visits.mock";
 
 /** Igual que en la API: una autorización sirve 12 horas antes y después de la hora prevista. */
@@ -18,6 +20,9 @@ export const isValidDocument = (value: string) =>
 /** La cargó la propia residencia y todavía no llegó. */
 export const isAnnounced = (visit: VisitItem) =>
   visit.status === "approved" && !visit.registeredByGuard;
+
+export const isClosed = ({ status }: VisitItem) =>
+  ["checked_out", "rejected", "expired", "cancelled"].includes(status);
 
 export const isTooEarly = ({ scheduledAt }: VisitItem) =>
   scheduledAt !== undefined &&
@@ -90,15 +95,9 @@ export function formatElapsed(iso: string, now: number) {
   );
 }
 
-/** Cuántas veces ya ingresó esa persona, según las visitas registradas. */
-export function describeHistory(visits: VisitItem[], documentId: string) {
-  const entries = visits
-    .filter((visit) => visit.documentId === documentId && visit.entryTime)
-    .sort((left, right) =>
-      (right.entryTime ?? "").localeCompare(left.entryTime ?? ""),
-    );
-  const [last] = entries;
-  if (!last?.entryTime) return "Es la primera vez que ingresa.";
-  const times = entries.length === 1 ? "una vez" : `${entries.length} veces`;
-  return `Ya ingresó ${times}. La última, ${formatMoment(last.entryTime)}, a ${last.destination}.`;
+/** Cuántas veces ya ingresó esa persona. */
+export function describeHistory({ entryCount, lastEntry }: VisitorHistory) {
+  if (!lastEntry) return "Es la primera vez que ingresa.";
+  const times = entryCount === 1 ? "una vez" : `${entryCount} veces`;
+  return `Ya ingresó ${times}. La última, ${formatMoment(lastEntry.entryTime)}, a ${lastEntry.unit ? formatUnit(lastEntry.unit) : lastEntry.residence}.`;
 }

@@ -60,10 +60,15 @@ const visibleStaffNavigation = staffNavigation.filter(
   ({ href }) => !isSectionHidden(href),
 );
 
-const usersItem = { label: "Usuarios", href: "/usuarios", icon: Users };
+const adminNavigation = [
+  { label: "Panel", href: "/administracion", icon: LayoutDashboard },
+  { label: "Visitas", href: "/administracion/visitas", icon: UserRound },
+  { label: "Bitácora", href: "/administracion/bitacora", icon: BookText },
+  { label: "Usuarios", href: "/administracion/usuarios", icon: Users },
+];
 
 export function getNavigation(role?: UserRole) {
   if (role === "resident") return residentNavigation;
-  if (role === "admin_global") return [usersItem, ...visibleStaffNavigation];
+  if (role === "admin_global") return adminNavigation;
   return visibleStaffNavigation;
 }

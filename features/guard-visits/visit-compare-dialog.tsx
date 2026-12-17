@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { fetchLicensePhoto, type VehicleEntry } from "@/lib/api/visits";
+import {
+  fetchLicensePhoto,
+  fetchVisitorHistory,
+  type VehicleEntry,
+} from "@/lib/api/visits";
 import type { ScannedDocument } from "@/lib/documents/parse";
 import type { VisitItem } from "@/lib/mocks/visits.mock";
 import { describeHistory, formatSchedule } from "@/lib/visits";
 import { CloseButton } from "@/shared/ui/close-button";
-import { useGuardVisits } from "./guard-visits-provider";
 import { RejectForm } from "./reject-form";
 import { VisitNotes } from "./visit-notes";
 import { isValidPlate, VehicleFields, type VehicleDraft } from "./vehicle-fields";
@@ -33,7 +36,7 @@ export function VisitCompareDialog({
   onReject,
   onClose,
 }: VisitCompareDialogProps) {
-  const { visits } = useGuardVisits();
+  const [history, setHistory] = useState("");
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isRejecting, setIsRejecting] = useState(false);
@@ -50,6 +53,12 @@ export function VisitCompareDialog({
   useEffect(() => {
     dialogRef.current?.showModal();
   }, []);
+
+  useEffect(() => {
+    fetchVisitorHistory(visit.documentId)
+      .then((found) => setHistory(describeHistory(found)))
+      .catch(console.error);
+  }, [visit.documentId]);
 
   // Si el carnet ya se registró al pedir la autorización, no hace falta otra foto.
   useEffect(() => {
@@ -91,7 +100,7 @@ export function VisitCompareDialog({
       <p className="mt-1 text-sm leading-6 text-[#666670]">
         Va a {visit.destination}, {visit.residentName}. Autorizada por{" "}
         {visit.decidedBy ?? "la residencia"} para {formatSchedule(visit)}.{" "}
-        {describeHistory(visits, visit.documentId)}
+        {history}
       </p>
 
       <VisitNotes visit={visit} />

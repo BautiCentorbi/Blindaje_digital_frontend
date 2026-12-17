@@ -1,6 +1,7 @@
 "use client";
 
 import type { LogEntry, LogGroup } from "@/lib/api/log";
+import { LoadMoreButton } from "@/shared/ui/load-more-button";
 import { useLiveLog } from "../use-live-log";
 import { LogRow } from "./log-row";
 
@@ -78,14 +79,7 @@ export function LogList({ group }: { group?: LogGroup }) {
       ) : null}
 
       {hasMore ? (
-        <button
-          type="button"
-          onClick={loadMore}
-          disabled={isLoading}
-          className="min-h-12 w-full rounded-2xl border border-[#e4e4ea] bg-white px-5 text-sm font-medium text-[#4f4f59] transition hover:border-violet-200 hover:text-[#6D28D9] disabled:opacity-60"
-        >
-          {isLoading ? "Cargando..." : "Ver anteriores"}
-        </button>
+        <LoadMoreButton isLoading={isLoading} onClick={loadMore} />
       ) : null}
     </div>
   );

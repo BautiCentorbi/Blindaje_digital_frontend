@@ -21,6 +21,8 @@ import { VisitStatusBadge } from "./visit-status-badge";
 
 type VisitCardProps = {
   visit: VisitItem;
+  /** Solo consulta: sin registrar ingresos, salidas ni rechazos. */
+  isReadOnly?: boolean;
   onReject: (visitId: string, note: string) => Promise<boolean>;
   onCheckIn: (
     visitId: string,
@@ -32,6 +34,7 @@ type VisitCardProps = {
 
 export function VisitCard({
   visit,
+  isReadOnly = false,
   onReject,
   onCheckIn,
   onCheckOut,
@@ -42,7 +45,8 @@ export function VisitCard({
   const [isRejecting, setIsRejecting] = useState(false);
   const announced = isAnnounced(visit);
   const canReject =
-    visit.status === "pending" || (visit.status === "approved" && !announced);
+    !isReadOnly &&
+    (visit.status === "pending" || (visit.status === "approved" && !announced));
   const now = useNow(60_000, visit.status === "checked_in");
   const overstayed = isOverstayed(visit, now);
 
@@ -117,7 +121,9 @@ export function VisitCard({
           ) : null}
           {overstayed ? (
             <p className="mt-2 font-medium">
-              Confirmá si sigue adentro. Si ya se fue, registrá la salida.
+              {isReadOnly
+                ? "Puede faltar registrar la salida: consultalo con la guardia."
+                : "Confirmá si sigue adentro. Si ya se fue, registrá la salida."}
             </p>
           ) : null}
         </div>
@@ -157,7 +163,7 @@ export function VisitCard({
           </span>
         ) : null}
 
-        {announced ? (
+        {announced && !isReadOnly ? (
           isTooEarly(visit) ? (
             <span className="inline-flex items-center px-1 py-2 text-sm text-[#666670]">
               Todavía no es el día
@@ -174,7 +180,7 @@ export function VisitCard({
           )
         ) : null}
 
-        {visit.status === "approved" && !announced ? (
+        {visit.status === "approved" && !announced && !isReadOnly ? (
           <button
             type="button"
             disabled={isBusy}
@@ -203,7 +209,7 @@ export function VisitCard({
           </button>
         ) : null}
 
-        {visit.status === "checked_in" ? (
+        {visit.status === "checked_in" && !isReadOnly ? (
           <button
             type="button"
             disabled={isBusy}

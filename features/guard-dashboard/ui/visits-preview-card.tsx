@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { PanelCard } from "@/shared/ui/panel-card";
 import { useGuardVisits } from "@/features/guard-visits/guard-visits-provider";
 import type { VisitItem } from "@/lib/mocks/visits.mock";
 import { bySchedule, formatSchedule, isAnnounced } from "@/lib/visits";
@@ -26,25 +26,17 @@ export function VisitsPreviewCard() {
   const visits = openVisits.slice(0, MAX_VISITS);
 
   return (
-    <article className="rounded-[28px] border border-[#e7e7ee] bg-white p-5 shadow-[0_18px_50px_-30px_rgba(0,0,0,0.18)]">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-sm font-medium text-[#6D28D9]">Visitas</p>
-          <h3 className="mt-2 text-xl font-semibold tracking-[-0.03em] text-[#18181b]">
-            En curso y por llegar
-          </h3>
-        </div>
-
-        <Link
-          href="/guardia/visitas"
-          className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-[#6D28D9] transition hover:text-violet-800"
-        >
-          {openVisits.length > MAX_VISITS
+    <PanelCard
+      eyebrow="Visitas"
+      title="En curso y por llegar"
+      link={{
+        href: "/guardia/visitas",
+        label:
+          openVisits.length > MAX_VISITS
             ? `Ver las ${openVisits.length}`
-            : "Ver visitas"}
-        </Link>
-      </div>
-
+            : "Ver visitas",
+      }}
+    >
       <div className="mt-5 space-y-3">
         {visits.map((visit) => (
           <div
@@ -75,7 +67,7 @@ export function VisitsPreviewCard() {
           <p className="text-sm text-[#666670]">No hay visitas abiertas.</p>
         ) : null}
       </div>
-    </article>
+    </PanelCard>
   );
 }
 

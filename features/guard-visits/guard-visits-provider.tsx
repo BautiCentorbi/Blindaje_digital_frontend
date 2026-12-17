@@ -34,7 +34,11 @@ import { DetectionsModal } from "./detections-modal";
 const RECENT_MS = 60 * 60_000;
 
 type GuardVisitsContextValue = {
+  /** Todas las abiertas y las cerradas recientes; para las demás está la búsqueda. */
   visits: VisitItem[];
+  hasMore: boolean;
+  isLoadingMore: boolean;
+  loadMore: () => void;
   isLive: boolean;
   /** Pedidos que la casa respondió, o que vencieron, y la guardia todavía no vio. */
   answeredIds: string[];
@@ -80,11 +84,16 @@ export function GuardVisitsProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const { visits, isLive, error, clearError, runAction } = useLiveVisits(
-    fetchVisits,
-    isStaff,
-    handleAnswered,
-  );
+  const {
+    visits,
+    isLive,
+    error,
+    clearError,
+    runAction,
+    hasMore,
+    isLoadingMore,
+    loadMore,
+  } = useLiveVisits(fetchVisits, isStaff, handleAnswered);
   const [detections, setDetections] = useState<DetectionItem[]>(
     AUTOMATIC_DETECTIONS ? detectionsMock : [],
   );
@@ -162,6 +171,9 @@ export function GuardVisitsProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({
       visits,
+      hasMore,
+      isLoadingMore,
+      loadMore,
       isLive,
       answeredIds,
       dismissAnswer,
@@ -180,6 +192,9 @@ export function GuardVisitsProvider({ children }: { children: ReactNode }) {
     }),
     [
       visits,
+      hasMore,
+      isLoadingMore,
+      loadMore,
       isLive,
       answeredIds,
       dismissAnswer,

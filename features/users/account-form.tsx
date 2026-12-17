@@ -22,7 +22,12 @@ export function AccountForm({ onCreated }: AccountFormProps) {
   const [role, setRole] = useState<AccountRole>("RESIDENT");
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [unit, setUnit] = useState("");
+  /** Vacío mientras nadie lo escriba: se propone uno con el número. */
+  const [username, setUsername] = useState<string | null>(null);
   const isResidence = role === "RESIDENT";
+  const number = unit.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const suggestedUsername = isResidence && number ? `residencia${number}` : "";
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -36,9 +41,11 @@ export function AccountForm({ onCreated }: AccountFormProps) {
         role,
         fullName: String(data.get("fullName")),
         username: String(data.get("username")),
-        unit: isResidence ? String(data.get("unit")) : undefined,
+        unit: isResidence ? unit : undefined,
       });
       form.reset();
+      setUnit("");
+      setUsername(null);
       onCreated(user, password);
     } catch (cause) {
       setError(getErrorMessage(cause));
@@ -73,25 +80,32 @@ export function AccountForm({ onCreated }: AccountFormProps) {
 
       {isResidence ? (
         <label className={labelClass}>
-          Casa o unidad
-          <input
-            name="unit"
-            required
-            maxLength={50}
-            placeholder="Casa 22"
-            className={fieldClass}
-          />
+          Número
+          <span className="mt-2 flex h-12 items-center rounded-2xl border border-[#dddde6] bg-white focus-within:border-violet-500 focus-within:ring-4 focus-within:ring-violet-500/10">
+            <span className="pl-4 text-base font-normal text-[#666670]">
+              Residencia
+            </span>
+            <input
+              name="unit"
+              required
+              maxLength={20}
+              autoComplete="off"
+              placeholder="12"
+              value={unit}
+              onChange={(event) => setUnit(event.target.value)}
+              className="h-full min-w-0 flex-1 rounded-r-2xl bg-transparent pl-2 pr-4 text-base text-[#1f1f24] outline-none"
+            />
+          </span>
         </label>
       ) : null}
 
       <label className={labelClass}>
-        {isResidence ? "Nombre de la residencia" : "Nombre y apellido"}
+        {isResidence ? "Nombre y apellido del propietario" : "Nombre y apellido"}
         <input
           name="fullName"
           required
           minLength={2}
           maxLength={100}
-          placeholder={isResidence ? "Residencia Gómez" : undefined}
           className={fieldClass}
         />
       </label>
@@ -105,7 +119,8 @@ export function AccountForm({ onCreated }: AccountFormProps) {
           maxLength={50}
           autoCapitalize="none"
           autoComplete="off"
-          placeholder={isResidence ? "casa22" : undefined}
+          value={username ?? suggestedUsername}
+          onChange={(event) => setUsername(event.target.value)}
           className={fieldClass}
         />
       </label>

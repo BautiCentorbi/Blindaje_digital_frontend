@@ -13,13 +13,23 @@ import { VisitNotes } from "@/features/guard-visits/visit-notes";
 import { VisitStatusBadge } from "@/features/guard-visits/visit-status-badge";
 import type { VisitItem } from "@/lib/mocks/visits.mock";
 import { useLiveVisits } from "@/shared/hooks/use-live-visits";
+import { LoadMoreButton } from "@/shared/ui/load-more-button";
 import { NotificationsCard } from "@/features/household/notifications-card";
 import { dismissVisitNotification } from "@/lib/push";
 import { VisitRequestCard } from "./visit-request-card";
 
 export function ResidentVisitsView() {
-  const { visits, isLoading, isLive, error, clearError, runAction } =
-    useLiveVisits(fetchOwnVisits);
+  const {
+    visits,
+    isLoading,
+    isLive,
+    error,
+    clearError,
+    runAction,
+    hasMore,
+    isLoadingMore,
+    loadMore,
+  } = useLiveVisits(fetchOwnVisits);
 
   const requests = visits.filter((visit) => visit.status === "pending");
   // Todo lo autorizado que todavía no entró, lo haya cargado la casa o la guardia.
@@ -135,6 +145,11 @@ export function ResidentVisitsView() {
               <VisitRow key={visit.id} visit={visit} />
             ))}
           </ul>
+          {hasMore ? (
+            <div className="mt-3">
+              <LoadMoreButton isLoading={isLoadingMore} onClick={loadMore} />
+            </div>
+          ) : null}
         </div>
       ) : null}
     </section>

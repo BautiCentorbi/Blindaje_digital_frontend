@@ -27,19 +27,19 @@ export function getDefaultRouteByRole(role: UserRole): string {
     case "admin_local":
       return "/guardia/visitas";
     case "admin_global":
-      return "/usuarios";
+      return "/administracion";
     default:
       return "/login";
   }
 }
 
-const STAFF: UserRole[] = ["guard", "admin_local", "admin_global"];
+const GATE_STAFF: UserRole[] = ["guard", "admin_local"];
 
 /** Quién puede abrir cada sección, con sus subpáginas. Lo que no figura acá no lo abre nadie. */
 const SECTION_ROLES: Record<string, UserRole[]> = {
-  "/guardia": STAFF,
-  "/ajustes": STAFF,
-  "/usuarios": ["admin_global"],
+  "/guardia": GATE_STAFF,
+  "/ajustes": GATE_STAFF,
+  "/administracion": ["admin_global"],
   "/residentes": ["resident"],
 };
 

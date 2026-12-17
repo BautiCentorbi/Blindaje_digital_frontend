@@ -9,6 +9,7 @@ import {
   NotebookPen,
   X,
 } from "lucide-react";
+import { formatUnit } from "@/lib/units";
 import type { LogEntry, LogType } from "@/lib/api/log";
 
 const tones = {
@@ -117,7 +118,7 @@ function getContext({
 }: LogEntry) {
   return [
     residence,
-    unit,
+    unit ? formatUnit(unit) : null,
     vehiclePlate ? `Patente ${vehiclePlate.toUpperCase()}` : null,
     companionCount > 0
       ? `${companionCount} ${companionCount === 1 ? "acompañante" : "acompañantes"}`
