@@ -1,12 +1,12 @@
 "use client";
 
-import { Bell, Search, ChevronDown } from "lucide-react";
+import { Bell } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
+import { AccountMenu } from "./account-menu";
 import { MobileNavigation } from "./mobile-navigation";
 import { AUTOMATIC_DETECTIONS } from "@/lib/features";
 import { useAuth } from "@/lib/auth/auth-context";
-import { roleLabels } from "@/lib/auth/auth-utils";
 import { useGuardVisits } from "@/features/guard-visits/guard-visits-provider";
 
 function getPageTitle(pathname: string) {
@@ -24,7 +24,7 @@ function getPageTitle(pathname: string) {
 }
 
 function getPageDescription(pathname: string) {
-  if (pathname === "/guardia") return "Tu sesión y las visitas en curso.";
+  if (pathname === "/guardia") return "Visitas abiertas y últimos movimientos.";
   if (pathname.startsWith("/guardia/tareas"))
     return "Seguimiento y gestión de tareas asignadas.";
   if (pathname.startsWith("/guardia/rondas"))
@@ -46,7 +46,6 @@ function getPageDescription(pathname: string) {
 export function Topbar() {
   const pathname = usePathname();
   const { user } = useAuth();
-  const displayName = user?.member?.fullName ?? user?.name;
   const { openDetectionsModal, pendingDetectionsCount } = useGuardVisits();
 
   return (
@@ -72,15 +71,6 @@ export function Topbar() {
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          <div className="hidden items-center gap-2 rounded-2xl border border-[#e4e4ea] bg-white px-3 sm:flex">
-            <Search className="h-4 w-4 text-[#8a8a95]" />
-            <input
-              type="text"
-              placeholder="Buscar..."
-              className="h-11 w-44 bg-transparent text-sm outline-none placeholder:text-[#9d9da7]"
-            />
-          </div>
-
           {AUTOMATIC_DETECTIONS && user?.role === "guard" ? (
           <button
             type="button"
@@ -99,23 +89,7 @@ export function Topbar() {
           </button>
           ) : null}
 
-          <button
-            type="button"
-            className="inline-flex items-center gap-3 rounded-2xl border border-[#e4e4ea] bg-white px-3 py-2.5 transition hover:border-violet-200"
-          >
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-100 text-sm font-semibold text-[#6D28D9]">
-              {displayName?.slice(0, 2).toUpperCase()}
-            </div>
-
-            <div className="hidden text-left sm:block">
-              <p className="text-sm font-medium text-[#212129]">{displayName}</p>
-              <p className="text-xs text-[#74747f]">
-                {user ? roleLabels[user.role] : ""}
-              </p>
-            </div>
-
-            <ChevronDown className="hidden h-4 w-4 text-[#8a8a95] sm:block" />
-          </button>
+          <AccountMenu />
         </div>
       </div>
     </header>

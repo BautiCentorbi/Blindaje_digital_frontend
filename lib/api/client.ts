@@ -42,6 +42,13 @@ async function send(path: string, options?: RequestInit) {
   }
 }
 
+/** Para pedidos sin sesión, como el login: un 401 no la renueva ni la cierra. */
+export async function postPublic<T>(path: string, body: unknown): Promise<T> {
+  const res = await send(path, { method: "POST", body: JSON.stringify(body) });
+  if (!res.ok) throw new ApiError(res.status, await readErrorMessage(res));
+  return res.json();
+}
+
 let renewal: Promise<boolean> | null = null;
 
 /**

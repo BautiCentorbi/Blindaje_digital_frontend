@@ -2,8 +2,10 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -21,15 +23,22 @@ import {
   type ManualVisitInput,
   type VehicleEntry,
 } from "@/lib/api/visits";
+import { playChime } from "@/lib/chime";
 import { AUTOMATIC_DETECTIONS } from "@/lib/features";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useLiveVisits } from "@/shared/hooks/use-live-visits";
 import { DetectionReviewModal } from "./detection-review-modal";
 import { DetectionsModal } from "./detections-modal";
 
+/** Al volver de una desconexión larga no se avisa lo que ya es viejo. */
+const RECENT_MS = 60 * 60_000;
+
 type GuardVisitsContextValue = {
   visits: VisitItem[];
   isLive: boolean;
+  /** Pedidos que la casa respondió, o que vencieron, y la guardia todavía no vio. */
+  answeredIds: string[];
+  dismissAnswer: (visitId: string) => void;
   pendingDetectionsCount: number;
   openDetectionsModal: () => void;
   rejectVisit: (visitId: string, note: string) => Promise<boolean>;
@@ -48,9 +57,33 @@ const GuardVisitsContext = createContext<GuardVisitsContextValue | undefined>(
 export function GuardVisitsProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const isStaff = user !== null && user.role !== "resident";
+  const isGuard = user?.role === "guard";
+  const [answeredIds, setAnsweredIds] = useState<string[]>([]);
+  const rejectedHere = useRef(new Set<string>());
+
+  const handleAnswered = useCallback(
+    (visit: VisitItem) => {
+      const isOwn =
+        visit.status === "rejected" && rejectedHere.current.has(visit.id);
+      const isOld =
+        visit.scheduledAt !== undefined &&
+        Date.now() - new Date(visit.scheduledAt).getTime() > RECENT_MS;
+      if (!isGuard || isOwn || isOld) return;
+      setAnsweredIds((ids) => [visit.id, ...ids]);
+      playChime(visit.status === "approved");
+    },
+    [isGuard],
+  );
+  const dismissAnswer = useCallback(
+    (visitId: string) =>
+      setAnsweredIds((ids) => ids.filter((id) => id !== visitId)),
+    [],
+  );
+
   const { visits, isLive, error, clearError, runAction } = useLiveVisits(
     fetchVisits,
     isStaff,
+    handleAnswered,
   );
   const [detections, setDetections] = useState<DetectionItem[]>(
     AUTOMATIC_DETECTIONS ? detectionsMock : [],
@@ -130,10 +163,14 @@ export function GuardVisitsProvider({ children }: { children: ReactNode }) {
     () => ({
       visits,
       isLive,
+      answeredIds,
+      dismissAnswer,
       pendingDetectionsCount: pendingDetections.length,
       openDetectionsModal: () => setIsDetectionsModalOpen(true),
-      rejectVisit: (visitId: string, note: string) =>
-        runAction(() => rejectVisit(visitId, note)),
+      rejectVisit: (visitId: string, note: string) => {
+        rejectedHere.current.add(visitId);
+        return runAction(() => rejectVisit(visitId, note));
+      },
       checkInVisit: (visitId: string, vehicle?: VehicleEntry | null) =>
         runAction(() => registerEntry(visitId, vehicle)),
       checkOutVisit: (visitId: string) =>
@@ -141,7 +178,14 @@ export function GuardVisitsProvider({ children }: { children: ReactNode }) {
       addManualVisit: (input: ManualVisitInput) =>
         runAction(() => registerManualVisit(input)),
     }),
-    [visits, isLive, pendingDetections.length, runAction],
+    [
+      visits,
+      isLive,
+      answeredIds,
+      dismissAnswer,
+      pendingDetections.length,
+      runAction,
+    ],
   );
 
   return (

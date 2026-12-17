@@ -1,27 +1,42 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getErrorMessage } from "@/lib/api/client";
 import { connectRealtime } from "@/lib/api/realtime";
-import type { VisitItem } from "@/lib/mocks/visits.mock";
+import type { VisitItem, VisitStatus } from "@/lib/mocks/visits.mock";
 
 /** Lista de visitas que se mantiene al día con los avisos en vivo del servidor. */
 export function useLiveVisits(
   fetchAll: () => Promise<VisitItem[]>,
   enabled = true,
+  /** Un pedido que estaba esperando ya no espera. Tiene que ser estable. */
+  onAnswered?: (visit: VisitItem) => void,
 ) {
+  const lastStatus = useRef(new Map<string, VisitStatus>());
   const [visits, setVisits] = useState<VisitItem[]>([]);
   const [isLoading, setIsLoading] = useState(enabled);
   const [isLive, setIsLive] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const trackStatus = useCallback(
+    (visit: VisitItem) => {
+      const previous = lastStatus.current.get(visit.id);
+      lastStatus.current.set(visit.id, visit.status);
+      if (previous === "pending" && visit.status !== "pending") {
+        onAnswered?.(visit);
+      }
+    },
+    [onAnswered],
+  );
+
   const upsertVisit = useCallback((visit: VisitItem) => {
+    trackStatus(visit);
     setVisits((current) =>
       current.some((item) => item.id === visit.id)
         ? current.map((item) => (item.id === visit.id ? visit : item))
         : [visit, ...current],
     );
-  }, []);
+  }, [trackStatus]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -30,7 +45,9 @@ export function useLiveVisits(
     function reload() {
       fetchAll()
         .then((items) => {
-          if (active) setVisits(items);
+          if (!active) return;
+          items.forEach(trackStatus);
+          setVisits(items);
         })
         .catch((cause) => {
           if (active) setError(getErrorMessage(cause));
@@ -54,7 +71,7 @@ export function useLiveVisits(
       active = false;
       disconnect();
     };
-  }, [fetchAll, enabled, upsertVisit]);
+  }, [fetchAll, enabled, upsertVisit, trackStatus]);
 
   /** Ejecuta una acción en el servidor; la lista solo cambia si salió bien. */
   const runAction = useCallback(

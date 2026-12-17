@@ -7,6 +7,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { SessionMember, SessionUser } from "./auth-types";
+import { postPublic } from "@/lib/api/client";
 import { leaveMemberSession } from "@/lib/api/household";
 import { disablePush } from "@/lib/push";
 import { mapBackendRole } from "./auth-utils";
@@ -22,7 +23,7 @@ import {
 interface AuthContextValue {
   user: SessionUser | null;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<SessionUser | null>;
+  login: (email: string, password: string) => Promise<SessionUser>;
   logout: () => void;
   /** Pasa de la cuenta de la residencia a una de sus personas. */
   selectMember: (member: SessionMember, tokens: SessionTokens) => void;
@@ -50,23 +51,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const isLoading = !isHydrated;
 
   async function login(email: string, password: string) {
-    const BASE = process.env.NEXT_PUBLIC_API_URL;
-
-    let tokens: Required<SessionTokens> & {
-      // Una API anterior a este dato no lo manda.
-      user?: { fullName: string; tenantName: string };
-    };
-    try {
-      const res = await fetch(`${BASE}/api/auth/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: email, password }),
-      });
-      if (!res.ok) return null;
-      tokens = await res.json();
-    } catch {
-      return null;
-    }
+    const tokens = await postPublic<
+      Required<SessionTokens> & {
+        // Una API anterior a este dato no lo manda.
+        user?: { fullName: string; tenantName: string };
+      }
+    >("/api/auth/login", { username: email, password });
 
     // JWT payload contains: sub (username), role, userId, tenantId
     const payload = JSON.parse(atob(tokens.token.split(".")[1]));

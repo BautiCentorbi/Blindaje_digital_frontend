@@ -1,5 +1,5 @@
-import { GuardResponsiveHome } from "@/features/guard-dashboard/ui/guard-responsive-home";
+import { GuardDashboardView } from "@/features/guard-dashboard/ui/guard-dashboard-view";
 
 export default function GuardiaPage() {
-  return <GuardResponsiveHome />;
+  return <GuardDashboardView />;
 }

@@ -10,7 +10,7 @@ export function RecentActivityCard() {
   const { entries, isLoading, error } = useLiveLog();
 
   return (
-    <article className="rounded-[28px] border border-[#e7e7ee] bg-white p-6 shadow-[0_18px_50px_-30px_rgba(0,0,0,0.18)] xl:col-span-2">
+    <article className="rounded-[28px] border border-[#e7e7ee] bg-white p-5 shadow-[0_18px_50px_-30px_rgba(0,0,0,0.18)] xl:col-span-2">
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="text-sm font-medium text-[#6D28D9]">Bitácora</p>
@@ -21,7 +21,7 @@ export function RecentActivityCard() {
 
         <Link
           href="/guardia/bitacora"
-          className="text-sm font-medium text-[#6D28D9] transition hover:text-violet-800"
+          className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-[#6D28D9] transition hover:text-violet-800"
         >
           Ver bitácora
         </Link>

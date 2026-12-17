@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import type { VisitItem, VisitStatus } from "@/lib/mocks/visits.mock";
 import { AUTOMATIC_DETECTIONS } from "@/lib/features";
 import { GuardNoteButton } from "@/features/guard-log/ui/guard-note-button";
-import { AccessFlow } from "./access-flow";
+import { AccessButton } from "./access-button";
 import { ResidentMovementsCard } from "./resident-movements-card";
 import { bySchedule, isAnnounced, isOverstayed } from "@/lib/visits";
 import { useNow } from "@/shared/hooks/use-now";
@@ -26,7 +26,6 @@ function isActiveVisit(visit: VisitItem) {
 
 export function GuardVisitsView() {
   const now = useNow(60_000);
-  const [isAccessOpen, setIsAccessOpen] = useState(false);
   const [residentMovementsVersion, setResidentMovementsVersion] = useState(0);
   const [activeFilter, setActiveFilter] = useState<VisitFilter>("all");
   const [searchTerm, setSearchTerm] = useState("");
@@ -119,13 +118,11 @@ export function GuardVisitsView() {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setIsAccessOpen(true)}
-              className="rounded-2xl bg-[#6D28D9] px-4 py-3 text-sm font-medium text-white transition hover:bg-violet-700"
-            >
-              Leer DNI
-            </button>
+            <AccessButton
+              onResidentMoved={() =>
+                setResidentMovementsVersion((version) => version + 1)
+              }
+            />
             <GuardNoteButton isSecondary />
 
             {AUTOMATIC_DETECTIONS ? (
@@ -232,15 +229,6 @@ export function GuardVisitsView() {
         visit={selectedVisit}
         onClose={() => setIsVisitModalOpen(false)}
       />
-
-      {isAccessOpen ? (
-        <AccessFlow
-          onResidentMoved={() =>
-            setResidentMovementsVersion((version) => version + 1)
-          }
-          onClose={() => setIsAccessOpen(false)}
-        />
-      ) : null}
     </>
   );
 }

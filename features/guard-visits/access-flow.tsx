@@ -32,12 +32,12 @@ type Step =
     }
   | { type: "inside"; visit: VisitItem; document: ScannedDocument }
   | { type: "authorized"; visit: VisitItem; document: ScannedDocument }
-  | { type: "waiting"; visit: VisitItem }
+  | { type: "waiting"; visit: VisitItem; document: ScannedDocument }
   | { type: "rejected"; title?: string; detail: string }
   | { type: "new"; document: ScannedDocument };
 
 type AccessFlowProps = {
-  onResidentMoved: () => void;
+  onResidentMoved?: () => void;
   onClose: () => void;
 };
 
@@ -61,7 +61,7 @@ export function AccessFlow({ onResidentMoved, onClose }: AccessFlowProps) {
 
     const waiting = own.find((visit) => visit.status === "pending");
     return waiting
-      ? { type: "waiting", visit: waiting }
+      ? { type: "waiting", visit: waiting, document }
       : { type: "new", document };
   }
 
@@ -99,7 +99,7 @@ export function AccessFlow({ onResidentMoved, onClose }: AccessFlowProps) {
         <ResidentDialog
           residents={step.residents}
           documentId={step.document.documentId}
-          onMoved={onResidentMoved}
+          onMoved={() => onResidentMoved?.()}
           onReject={() =>
             setStep({
               type: "rejected",
@@ -162,7 +162,49 @@ export function AccessFlow({ onResidentMoved, onClose }: AccessFlowProps) {
         />
       );
 
-    case "waiting":
+    case "waiting": {
+      // Puede responder mientras esta ventana está abierta.
+      const current = visits.find(({ id }) => id === step.visit.id);
+      if (current?.status === "approved") {
+        return (
+          <StepDialog title="La casa autorizó el ingreso" onClose={onClose}>
+            <p className="mt-2 text-sm leading-6 text-[#666670]">
+              {current.visitorName} puede entrar a {current.destination}.
+            </p>
+            <div className="mt-5">
+              <ActionButton
+                onAction={async () =>
+                  setStep({
+                    type: "authorized",
+                    visit: current,
+                    document: step.document,
+                  })
+                }
+              >
+                Comparar y registrar ingreso
+              </ActionButton>
+            </div>
+          </StepDialog>
+        );
+      }
+      if (current && current.status !== "pending") {
+        return (
+          <StepDialog title="No puede entrar" onClose={onClose}>
+            <p className="mt-2 text-sm leading-6 text-[#666670]">
+              {current.status === "expired"
+                ? "Nadie de la casa respondió a tiempo. Para insistir, leé el DNI de nuevo."
+                : "El ingreso fue rechazado."}
+            </p>
+            <button
+              type="button"
+              onClick={onClose}
+              className={`${secondaryButton} mt-5`}
+            >
+              Entendido
+            </button>
+          </StepDialog>
+        );
+      }
       return (
         <StepDialog title="Falta la respuesta de la casa" onClose={onClose}>
           <p className="mt-2 text-sm leading-6 text-[#666670]">
@@ -178,6 +220,7 @@ export function AccessFlow({ onResidentMoved, onClose }: AccessFlowProps) {
           </button>
         </StepDialog>
       );
+    }
 
     case "rejected":
       return (

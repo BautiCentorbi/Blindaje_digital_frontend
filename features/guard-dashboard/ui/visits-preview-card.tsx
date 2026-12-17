@@ -3,20 +3,30 @@
 import Link from "next/link";
 import { useGuardVisits } from "@/features/guard-visits/guard-visits-provider";
 import type { VisitItem } from "@/lib/mocks/visits.mock";
-import { formatSchedule } from "@/lib/visits";
+import { bySchedule, formatSchedule, isAnnounced } from "@/lib/visits";
 
 const MAX_VISITS = 4;
 
+/** Primero quien espera en la puerta, después lo anunciado y al final quien ya entró. */
+function getPriority(visit: VisitItem) {
+  if (visit.status === "approved" && !isAnnounced(visit)) return 0;
+  return ["pending", "approved", "checked_in"].indexOf(visit.status) + 1;
+}
+
 export function VisitsPreviewCard() {
   const { visits: allVisits } = useGuardVisits();
-  const visits = allVisits
+  const openVisits = allVisits
     .filter(({ status }) =>
       ["pending", "approved", "checked_in"].includes(status),
     )
-    .slice(0, MAX_VISITS);
+    .sort(
+      (left, right) =>
+        getPriority(left) - getPriority(right) || bySchedule(left, right),
+    );
+  const visits = openVisits.slice(0, MAX_VISITS);
 
   return (
-    <article className="rounded-[28px] border border-[#e7e7ee] bg-white p-6 shadow-[0_18px_50px_-30px_rgba(0,0,0,0.18)]">
+    <article className="rounded-[28px] border border-[#e7e7ee] bg-white p-5 shadow-[0_18px_50px_-30px_rgba(0,0,0,0.18)]">
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="text-sm font-medium text-[#6D28D9]">Visitas</p>
@@ -27,9 +37,11 @@ export function VisitsPreviewCard() {
 
         <Link
           href="/guardia/visitas"
-          className="text-sm font-medium text-[#6D28D9] transition hover:text-violet-800"
+          className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-[#6D28D9] transition hover:text-violet-800"
         >
-          Ver visitas
+          {openVisits.length > MAX_VISITS
+            ? `Ver las ${openVisits.length}`
+            : "Ver visitas"}
         </Link>
       </div>
 

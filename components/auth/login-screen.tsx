@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { ApiError, getErrorMessage } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/auth-context";
 import { getDefaultRouteByRole } from "@/lib/auth/auth-utils";
 import Image from "next/image";
@@ -24,15 +25,15 @@ export function LoginScreen() {
     setIsSubmitting(true);
 
     try {
-      const user = await login(username, password);
-
-      if (!user) {
-        setError("Credenciales inválidas. Verificá el usuario y la contraseña.");
-        return;
-      }
-
-      const nextRoute = getDefaultRouteByRole(user.role);
-      router.push(nextRoute);
+      const user = await login(username.trim(), password);
+      router.push(getDefaultRouteByRole(user.role));
+    } catch (cause) {
+      // 400: demasiado cortos para ser los de una cuenta.
+      setError(
+        cause instanceof ApiError && cause.status === 400
+          ? "Usuario o contraseña incorrectos"
+          : getErrorMessage(cause),
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -89,16 +90,16 @@ export function LoginScreen() {
                 transition={{ duration: 0.65, delay: 0.1, ease: "easeOut" }}
               >
                 <span className="mb-4 inline-flex rounded-full border border-violet-200 bg-white/70 px-3 py-1 text-xs font-medium text-violet-700 backdrop-blur">
-                  Acceso seguro · Operación centralizada
+                  Visitas e ingresos del barrio
                 </span>
 
                 <h2 className="max-w-lg text-4xl font-semibold leading-tight tracking-[-0.03em] text-[#18181b] xl:text-5xl">
-                  Controlá rondas, tareas y accesos desde una sola interfaz.
+                  Cada ingreso, autorizado por la casa y registrado.
                 </h2>
 
                 <p className="mt-5 max-w-md text-base leading-7 text-[#5d5d68]">
-                  Una experiencia clara, rápida y diseñada para la operación
-                  diaria del personal de seguridad, residentes y administración.
+                  La guardia avisa quién llegó, la residencia responde desde su
+                  celular y todo queda en la bitácora.
                 </p>
               </motion.div>
             </div>
@@ -109,7 +110,7 @@ export function LoginScreen() {
               transition={{ duration: 0.7, delay: 0.35 }}
               className="text-sm text-[#72727d]"
             >
-              Blindaje Digital · Sistema operativo de seguridad
+              Blindaje Digital
             </motion.div>
           </div>
         </section>
@@ -132,7 +133,7 @@ export function LoginScreen() {
                   Iniciar sesión
                 </h2>
                 <p className="mt-2 text-sm leading-6 text-[#666670]">
-                  Accedé a tu panel operativo con tus credenciales.
+                  Usá el usuario y la contraseña que te dio la administración.
                 </p>
               </div>
 
@@ -150,6 +151,7 @@ export function LoginScreen() {
                     autoCapitalize="none"
                     autoCorrect="off"
                     autoComplete="username"
+                    required
                     placeholder="nombre de usuario"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
@@ -170,6 +172,7 @@ export function LoginScreen() {
                       id="password"
                       type={showPassword ? "text" : "password"}
                       autoComplete="current-password"
+                      required
                       placeholder="••••••••"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
@@ -196,7 +199,10 @@ export function LoginScreen() {
                 </div>
 
                 {error ? (
-                  <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                  <div
+                    role="alert"
+                    className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+                  >
                     {error}
                   </div>
                 ) : null}
