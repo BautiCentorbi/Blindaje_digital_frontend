@@ -1,3 +1,4 @@
+import { saveTokens, type SessionTokens } from "@/lib/auth/auth-storage";
 import type { HouseholdMember } from "./household";
 import { apiFetch } from "./client";
 
@@ -39,3 +40,16 @@ export const setAccountActive = (id: number, active: boolean) =>
   );
 export const resetMemberPin = (id: number, memberId: number) =>
   post<{ pin: string }>(`${USERS}/${id}/members/${memberId}/pin`);
+
+/** Cierra las demás sesiones; esta sigue con el token nuevo. */
+export async function changeOwnPassword(
+  currentPassword: string,
+  newPassword: string,
+) {
+  const { token } = await apiFetch<SessionTokens>(`${USERS}/me/password`, {
+    method: "PUT",
+    body: JSON.stringify({ currentPassword, newPassword }),
+  });
+  // Igual que al ingresar: el personal no guarda el token de renovación.
+  saveTokens({ token });
+}

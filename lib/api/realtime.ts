@@ -24,6 +24,7 @@ export function connectRealtime({
   onDisconnect,
 }: Handlers) {
   let socket: WebSocket;
+  let token: string | null = null;
   let retryTimer: number | undefined;
   let attempts = 0;
   let stopped = false;
@@ -34,7 +35,8 @@ export function connectRealtime({
     socket = new WebSocket(url);
 
     socket.onopen = () => {
-      socket.send(JSON.stringify({ type: "auth", token: getToken() }));
+      token = getToken();
+      socket.send(JSON.stringify({ type: "auth", token }));
     };
 
     socket.onmessage = (event) => {
@@ -59,7 +61,7 @@ export function connectRealtime({
       onDisconnect();
       if (event.code === UNAUTHORIZED) {
         // Sin conexión conserva la sesión y vuelve a intentar.
-        const canRetry = await renewSession().catch(() => true);
+        const canRetry = await renewSession(token).catch(() => true);
         if (!canRetry || stopped) return;
       }
       retryTimer = window.setTimeout(

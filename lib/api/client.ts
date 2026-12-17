@@ -45,10 +45,14 @@ async function send(path: string, options?: RequestInit) {
 let renewal: Promise<boolean> | null = null;
 
 /**
- * Cambia el token vencido por uno nuevo. Si el servidor ya no acepta la sesión, la cierra
+ * Cambia el token rechazado por uno nuevo. Si el servidor ya no acepta la sesión, la cierra
  * y ProtectedRoute lleva al login; si solo falla la conexión, la conserva.
  */
-export function renewSession(): Promise<boolean> {
+export function renewSession(rejectedToken: string | null): Promise<boolean> {
+  // Ya hay otro: se cambió la contraseña o renovó otra pestaña.
+  const token = getToken();
+  if (token && token !== rejectedToken) return Promise.resolve(true);
+
   // Varios pedidos pueden fallar a la vez: renueva uno solo.
   renewal ??= renew().finally(() => {
     renewal = null;
@@ -84,8 +88,9 @@ export async function apiFetch<T>(
   path: string,
   options?: RequestInit,
 ): Promise<T> {
+  const token = getToken();
   let res = await send(path, options);
-  if (res.status === 401 && (await renewSession())) {
+  if (res.status === 401 && (await renewSession(token))) {
     res = await send(path, options);
   }
 

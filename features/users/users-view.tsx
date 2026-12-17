@@ -13,6 +13,7 @@ import {
 import { useAuth } from "@/lib/auth/auth-context";
 import { AccountForm } from "./account-form";
 import { AccountRow } from "./account-row";
+import { OwnPasswordCard } from "./own-password-card";
 import { SecretDialog, type Secret } from "./secret-dialog";
 
 export function UsersView() {
@@ -135,15 +136,18 @@ function UsersManager() {
         )}
       </section>
 
-      <AccountForm
-        onCreated={(account, password) => {
-          setAccounts((list) => [account, ...(list ?? [])]);
-          setSecret({
-            title: `Se creó la cuenta de ${account.fullName}`,
-            entries: accessEntries(account, password),
-          });
-        }}
-      />
+      <div className="space-y-6">
+        <AccountForm
+          onCreated={(account, password) => {
+            setAccounts((list) => [account, ...(list ?? [])]);
+            setSecret({
+              title: `Se creó la cuenta de ${account.fullName}`,
+              entries: accessEntries(account, password),
+            });
+          }}
+        />
+        <OwnPasswordCard />
+      </div>
 
       {secret ? (
         <SecretDialog secret={secret} onClose={() => setSecret(null)} />
