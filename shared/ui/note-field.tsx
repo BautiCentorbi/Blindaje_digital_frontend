@@ -4,14 +4,18 @@ import { findNoteProblem, MAX_NOTE_LENGTH } from "@/lib/visits";
 type NoteFieldProps = {
   label: string;
   placeholder?: string;
+  rows?: number;
+  maxLength?: number;
   value: string;
   onChange: (value: string) => void;
 };
 
-/** Texto corto y opcional que acompaña a una visita. */
+/** Texto corto que queda en la bitácora. */
 export function NoteField({
   label,
   placeholder,
+  rows = 2,
+  maxLength = MAX_NOTE_LENGTH,
   value,
   onChange,
 }: NoteFieldProps) {
@@ -25,8 +29,8 @@ export function NoteField({
       </label>
       <textarea
         id={id}
-        rows={2}
-        maxLength={MAX_NOTE_LENGTH}
+        rows={rows}
+        maxLength={maxLength}
         placeholder={placeholder}
         value={value}
         onChange={(event) => onChange(event.target.value)}

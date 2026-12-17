@@ -6,6 +6,7 @@ import {
   LogIn,
   LogOut,
   MessageCircleQuestion,
+  NotebookPen,
   X,
 } from "lucide-react";
 import type { LogEntry, LogType } from "@/lib/api/log";
@@ -93,6 +94,12 @@ const typeInfo: Record<
     icon: LogOut,
     tone: "neutral",
   },
+  GUARD_NOTE: {
+    label: "Novedad",
+    action: "Escribió",
+    icon: NotebookPen,
+    tone: "waiting",
+  },
 };
 
 const roleNames: Record<string, string> = {
@@ -122,6 +129,7 @@ function getContext({
 
 export function LogRow({ entry }: { entry: LogEntry }) {
   const { label, action, icon: Icon, tone } = typeInfo[entry.type];
+  const isNote = entry.type === "GUARD_NOTE";
   const role = entry.actorRole ? roleNames[entry.actorRole] : undefined;
 
   return (
@@ -146,19 +154,27 @@ export function LogRow({ entry }: { entry: LogEntry }) {
             })}
           </time>
         </div>
-        <p className="break-words text-base font-semibold text-[#18181b]">
-          {entry.personName}
-        </p>
-        <p className="mt-0.5 break-words text-sm text-[#666670]">
-          {getContext(entry)}
-        </p>
+        {isNote ? (
+          <p className="whitespace-pre-line break-words text-base text-[#18181b]">
+            {entry.note}
+          </p>
+        ) : (
+          <>
+            <p className="break-words text-base font-semibold text-[#18181b]">
+              {entry.personName}
+            </p>
+            <p className="mt-0.5 break-words text-sm text-[#666670]">
+              {getContext(entry)}
+            </p>
+          </>
+        )}
         {entry.actorName ? (
           <p className="mt-0.5 break-words text-sm text-[#4f4f59]">
             {action}: {entry.actorName}
             {role ? ` (${role})` : null}
           </p>
         ) : null}
-        {entry.note ? (
+        {entry.note && !isNote ? (
           <p className="mt-2 break-words rounded-xl bg-[#f3f3f7] px-3 py-2 text-sm text-[#1f1f24]">
             {entry.type === "VISIT_REJECTED" ? "Motivo" : "Nota"}: {entry.note}
           </p>

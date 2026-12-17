@@ -71,7 +71,9 @@ export function LogList({ group }: { group?: LogGroup }) {
         <p className="rounded-[24px] border border-dashed border-[#dcdce5] bg-white p-6 text-sm text-[#666670]">
           {isLoading
             ? "Cargando registros..."
-            : "Todavía no hay registros. Cada pedido, respuesta, ingreso y egreso aparece acá solo."}
+            : group === "notes"
+              ? "Todavía no hay novedades."
+              : "Todavía no hay registros. Cada pedido, respuesta, ingreso y egreso aparece acá solo."}
         </p>
       ) : null}
 

@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 import type { LogGroup } from "@/lib/api/log";
+import { GuardNoteButton } from "./guard-note-button";
 import { LogList } from "./log-list";
 
 const filters: { label: string; group?: LogGroup }[] = [
   { label: "Todo" },
   { label: "Ingresos y egresos", group: "access" },
   { label: "Pedidos y respuestas", group: "requests" },
+  { label: "Novedades", group: "notes" },
 ];
 
 export function GuardLogView() {
@@ -15,6 +17,10 @@ export function GuardLogView() {
 
   return (
     <section className="mx-auto max-w-3xl space-y-6">
+      <div>
+        <GuardNoteButton className="w-full sm:w-auto" />
+      </div>
+
       <div role="group" aria-label="Filtrar registros" className="flex flex-wrap gap-2">
         {filters.map((filter) => {
           const isActive = filter.group === group;

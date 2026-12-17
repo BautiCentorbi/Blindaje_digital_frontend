@@ -6,6 +6,7 @@ import {
   BookText,
 } from "lucide-react";
 import { isSectionHidden } from "@/lib/features";
+import { GuardNoteButton } from "@/features/guard-log/ui/guard-note-button";
 import { CurrentUserCard } from "./current-user-card";
 
 const tiles: MobileActionTileProps[] = [
@@ -49,6 +50,8 @@ export function GuardMobileHomeView() {
             <MobileActionTile key={tile.href} {...tile} />
           ))}
       </div>
+
+      <GuardNoteButton className="w-full" />
     </section>
   );
 }

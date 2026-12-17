@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import type { VisitItem, VisitStatus } from "@/lib/mocks/visits.mock";
 import { AUTOMATIC_DETECTIONS } from "@/lib/features";
+import { GuardNoteButton } from "@/features/guard-log/ui/guard-note-button";
 import { AccessFlow } from "./access-flow";
 import { ResidentMovementsCard } from "./resident-movements-card";
 import { bySchedule, isAnnounced, isOverstayed } from "@/lib/visits";
@@ -125,6 +126,7 @@ export function GuardVisitsView() {
             >
               Leer DNI
             </button>
+            <GuardNoteButton isSecondary />
 
             {AUTOMATIC_DETECTIONS ? (
             <button
