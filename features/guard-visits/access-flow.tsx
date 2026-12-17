@@ -150,9 +150,9 @@ export function AccessFlow({ onResidentMoved, onClose }: AccessFlowProps) {
           visit={step.visit}
           scanned={step.document}
           onConfirm={(vehicle) => checkInVisit(step.visit.id, vehicle)}
-          onReject={async () => {
+          onReject={async (note) => {
             // Si falló, el motivo aparece arriba en la pantalla.
-            if (!(await rejectVisit(step.visit.id))) return onClose();
+            if (!(await rejectVisit(step.visit.id, note))) return onClose();
             setStep({
               type: "rejected",
               detail: `${step.visit.visitorName} no puede entrar a ${step.visit.destination}. Le avisamos a la casa.`,

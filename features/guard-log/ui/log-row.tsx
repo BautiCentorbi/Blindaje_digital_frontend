@@ -158,6 +158,11 @@ export function LogRow({ entry }: { entry: LogEntry }) {
             {role ? ` (${role})` : null}
           </p>
         ) : null}
+        {entry.note ? (
+          <p className="mt-2 break-words rounded-xl bg-[#f3f3f7] px-3 py-2 text-sm text-[#1f1f24]">
+            {entry.type === "VISIT_REJECTED" ? "Motivo" : "Nota"}: {entry.note}
+          </p>
+        ) : null}
       </div>
     </li>
   );

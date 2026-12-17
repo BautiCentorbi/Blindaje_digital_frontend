@@ -23,7 +23,10 @@ export type VisitItem = {
   entryBy?: string;
   exitBy?: string;
   vehiclePlate?: string;
-  notes?: string;
+  /** Nota de quien la cargó. */
+  note?: string;
+  /** Mensaje de quien respondió: el motivo del rechazo o una indicación para la guardia. */
+  decisionNote?: string;
   /** Fecha y hora previstas, en ISO 8601. */
   scheduledAt?: string;
   /** Guardia que la cargó; vacío si la cargó el propio residente. */
@@ -47,7 +50,7 @@ export const visitsMock: VisitItem[] = [
     destination: "Casa 14",
     expectedTime: "20:40",
     vehiclePlate: "AB123CD",
-    notes: "Visita social",
+    note: "Visita social",
     status: "pending",
   },
   {
@@ -57,7 +60,7 @@ export const visitsMock: VisitItem[] = [
     residentName: "Familia Torres",
     destination: "Casa 22",
     expectedTime: "21:10",
-    notes: "Cena",
+    note: "Cena",
     status: "approved",
   },
   {
@@ -69,7 +72,7 @@ export const visitsMock: VisitItem[] = [
     expectedTime: "19:55",
     horaIngreso: "20:02",
     vehiclePlate: "AE456FG",
-    notes: "Mantenimiento",
+    note: "Mantenimiento",
     status: "checked_in",
   },
   {
@@ -81,7 +84,7 @@ export const visitsMock: VisitItem[] = [
     expectedTime: "18:20",
     horaIngreso: "18:27",
     horaSalida: "19:11",
-    notes: "Entrega",
+    note: "Entrega",
     status: "checked_out",
   },
 ];

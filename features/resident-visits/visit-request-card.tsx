@@ -2,12 +2,15 @@
 
 import { useState } from "react";
 import type { VisitItem } from "@/lib/mocks/visits.mock";
+import { VisitNotes } from "@/features/guard-visits/visit-notes";
+import { findNoteProblem } from "@/lib/visits";
+import { NoteField } from "@/shared/ui/note-field";
 import { ExpiryCountdown } from "@/shared/ui/expiry-countdown";
 
 type VisitRequestCardProps = {
   visit: VisitItem;
-  onApprove: () => Promise<boolean>;
-  onReject: () => Promise<boolean>;
+  onApprove: (note: string) => Promise<boolean>;
+  onReject: (note: string) => Promise<boolean>;
 };
 
 export function VisitRequestCard({
@@ -16,10 +19,12 @@ export function VisitRequestCard({
   onReject,
 }: VisitRequestCardProps) {
   const [isBusy, setIsBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const isBlocked = isBusy || findNoteProblem(note) !== null;
 
-  async function respond(action: () => Promise<boolean>) {
+  async function respond(action: (note: string) => Promise<boolean>) {
     setIsBusy(true);
-    await action();
+    await action(note);
     setIsBusy(false);
   }
 
@@ -60,11 +65,21 @@ export function VisitRequestCard({
           </>
         ) : null}
       </dl>
+      <VisitNotes visit={visit} />
+
+      <div className="mt-5">
+        <NoteField
+          label="Mensaje para la guardia (opcional)"
+          placeholder="Por ejemplo: que lo deje en la puerta"
+          value={note}
+          onChange={setNote}
+        />
+      </div>
 
       <div className="mt-5 grid gap-2 sm:grid-cols-2">
         <button
           type="button"
-          disabled={isBusy}
+          disabled={isBlocked}
           onClick={() => respond(onApprove)}
           className="min-h-12 rounded-2xl bg-[#6D28D9] px-4 text-sm font-medium text-white transition hover:bg-violet-700 disabled:opacity-60"
         >
@@ -72,7 +87,7 @@ export function VisitRequestCard({
         </button>
         <button
           type="button"
-          disabled={isBusy}
+          disabled={isBlocked}
           onClick={() => respond(onReject)}
           className="min-h-12 rounded-2xl border border-red-200 bg-white px-4 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-60"
         >

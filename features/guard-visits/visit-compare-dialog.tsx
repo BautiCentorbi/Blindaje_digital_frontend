@@ -7,6 +7,8 @@ import type { VisitItem } from "@/lib/mocks/visits.mock";
 import { describeHistory, formatSchedule } from "@/lib/visits";
 import { CloseButton } from "@/shared/ui/close-button";
 import { useGuardVisits } from "./guard-visits-provider";
+import { RejectForm } from "./reject-form";
+import { VisitNotes } from "./visit-notes";
 import { isValidPlate, VehicleFields, type VehicleDraft } from "./vehicle-fields";
 
 type VisitCompareDialogProps = {
@@ -15,7 +17,7 @@ type VisitCompareDialogProps = {
   scanned?: ScannedDocument;
   onConfirm: (vehicle: VehicleEntry | null) => Promise<boolean>;
   /** Si algo no coincide, la visita queda rechazada aunque la casa la haya autorizado. */
-  onReject: () => Promise<void>;
+  onReject: (note: string) => Promise<void>;
   onClose: () => void;
 };
 
@@ -34,6 +36,7 @@ export function VisitCompareDialog({
   const { visits } = useGuardVisits();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isRejecting, setIsRejecting] = useState(false);
   const [hasVehicle, setHasVehicle] = useState(Boolean(visit.vehiclePlate));
   const [vehicle, setVehicle] = useState<VehicleDraft>({
     plate: visit.vehiclePlate ?? "",
@@ -69,11 +72,6 @@ export function VisitCompareDialog({
     onClose();
   }
 
-  async function handleReject() {
-    setIsSaving(true);
-    await onReject();
-  }
-
   return (
     <dialog
       ref={dialogRef}
@@ -96,6 +94,8 @@ export function VisitCompareDialog({
         {describeHistory(visits, visit.documentId)}
       </p>
 
+      <VisitNotes visit={visit} />
+
       <dl className="mt-5 divide-y divide-[#efeff4] border-y border-[#efeff4]">
         <Fact label="Nombre" value={visit.visitorName} />
         {scannedName ? <Fact label="Dice el DNI" value={scannedName} /> : null}
@@ -109,50 +109,56 @@ export function VisitCompareDialog({
         ))}
       </dl>
 
-      <label className="mt-4 flex min-h-11 cursor-pointer items-center gap-3 text-base font-medium text-[#1f1f24]">
-        <input
-          type="checkbox"
-          checked={hasVehicle}
-          onChange={(event) => setHasVehicle(event.target.checked)}
-          className="h-5 w-5 accent-[#6D28D9]"
-        />
-        Entra con vehículo
-      </label>
-      {hasVehicle ? (
-        <VehicleFields
-          people={[
-            { name: visit.visitorName, document: visit.documentId },
-            ...(visit.companions ?? []),
-          ]}
-          documentPhoto={scanned?.image}
-          value={vehicle}
-          onChange={setVehicle}
-        />
-      ) : null}
+      {isRejecting ? (
+        <RejectForm onReject={onReject} onBack={() => setIsRejecting(false)} />
+      ) : (
+        <>
+          <label className="mt-4 flex min-h-11 cursor-pointer items-center gap-3 text-base font-medium text-[#1f1f24]">
+            <input
+              type="checkbox"
+              checked={hasVehicle}
+              onChange={(event) => setHasVehicle(event.target.checked)}
+              className="h-5 w-5 accent-[#6D28D9]"
+            />
+            Entra con vehículo
+          </label>
+          {hasVehicle ? (
+            <VehicleFields
+              people={[
+                { name: visit.visitorName, document: visit.documentId },
+                ...(visit.companions ?? []),
+              ]}
+              documentPhoto={scanned?.image}
+              value={vehicle}
+              onChange={setVehicle}
+            />
+          ) : null}
 
-      <div className="mt-6 grid gap-2 sm:grid-cols-2">
-        <button
-          type="button"
-          disabled={!isReady || isSaving}
-          onClick={handleConfirm}
-          className="min-h-12 rounded-2xl bg-sky-700 px-4 text-sm font-medium text-white transition hover:bg-sky-800 disabled:opacity-60"
-        >
-          {isSaving ? "Registrando..." : "Coincide, dejar ingresar"}
-        </button>
-        <button
-          type="button"
-          disabled={isSaving}
-          onClick={handleReject}
-          className="min-h-12 rounded-2xl border border-red-200 bg-red-50 px-4 text-sm font-medium text-red-700 transition hover:bg-red-100 disabled:opacity-60"
-        >
-          No coincide, rechazar
-        </button>
-      </div>
-      <p className="mt-4 text-sm leading-6 text-[#666670]">
-        {isReady
-          ? "Si rechazás, no puede entrar y le avisamos a la casa. Para salir sin decidir, usá la cruz."
-          : "Para entrar con vehículo hacen falta la patente y la foto del carnet."}
-      </p>
+          <div className="mt-6 grid gap-2 sm:grid-cols-2">
+            <button
+              type="button"
+              disabled={!isReady || isSaving}
+              onClick={handleConfirm}
+              className="min-h-12 rounded-2xl bg-sky-700 px-4 text-sm font-medium text-white transition hover:bg-sky-800 disabled:opacity-60"
+            >
+              {isSaving ? "Registrando..." : "Coincide, dejar ingresar"}
+            </button>
+            <button
+              type="button"
+              disabled={isSaving}
+              onClick={() => setIsRejecting(true)}
+              className="min-h-12 rounded-2xl border border-red-200 bg-red-50 px-4 text-sm font-medium text-red-700 transition hover:bg-red-100 disabled:opacity-60"
+            >
+              No coincide, rechazar
+            </button>
+          </div>
+          <p className="mt-4 text-sm leading-6 text-[#666670]">
+            {isReady
+              ? "Para salir sin decidir, usá la cruz."
+              : "Para entrar con vehículo hacen falta la patente y la foto del carnet."}
+          </p>
+        </>
+      )}
     </dialog>
   );
 }

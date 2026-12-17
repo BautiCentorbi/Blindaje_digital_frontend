@@ -11,8 +11,9 @@ import type { ScannedDocument } from "@/lib/documents/parse";
 import { X, ScanText } from "lucide-react";
 import { isValidPlate, VehicleFields, type VehicleDraft } from "./vehicle-fields";
 import { DocumentScanner } from "./document-scanner";
-import { isValidDocument, onlyDigits } from "@/lib/visits";
+import { findNoteProblem, isValidDocument, onlyDigits } from "@/lib/visits";
 import { CompanionsForm } from "@/shared/ui/companions-form";
+import { NoteField } from "@/shared/ui/note-field";
 
 type ManualEntryModalProps = {
   /** Lo que ya se leyó del DNI. */
@@ -53,6 +54,7 @@ export function ManualEntryModal({
   const [companionsCount, setCompanionsCount] = useState(0);
   const [companions, setCompanions] = useState(emptyCompanions);
   const [vehicle, setVehicle] = useState<VehicleDraft>({ plate: "" });
+  const [note, setNote] = useState("");
   /** De quién es el DNI que se está leyendo: la visita o un acompañante, por posición. */
   const [scanTarget, setScanTarget] = useState<number | "visitor" | null>(null);
 
@@ -75,6 +77,7 @@ export function ManualEntryModal({
   );
   const canSubmit =
     hasValidCompanions &&
+    findNoteProblem(note) === null &&
     firstName.trim().length > 0 &&
     lastName.trim().length > 0 &&
     isValidDocument(documentId) &&
@@ -131,6 +134,7 @@ export function ManualEntryModal({
         name: fullName,
         document: onlyDigits(document),
       })),
+      note,
     });
     setIsSubmitting(false);
 
@@ -282,6 +286,13 @@ export function ManualEntryModal({
                 onChangeCount={setCompanionsCount}
                 onChangeCompanion={handleChangeCompanion}
                 onScan={setScanTarget}
+              />
+
+              <NoteField
+                label="Nota para la casa (opcional)"
+                placeholder="Por ejemplo: trae un paquete"
+                value={note}
+                onChange={setNote}
               />
             </div>
 

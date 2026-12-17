@@ -32,7 +32,7 @@ type GuardVisitsContextValue = {
   isLive: boolean;
   pendingDetectionsCount: number;
   openDetectionsModal: () => void;
-  rejectVisit: (visitId: string) => Promise<boolean>;
+  rejectVisit: (visitId: string, note: string) => Promise<boolean>;
   checkInVisit: (
     visitId: string,
     vehicle?: VehicleEntry | null,
@@ -132,7 +132,8 @@ export function GuardVisitsProvider({ children }: { children: ReactNode }) {
       isLive,
       pendingDetectionsCount: pendingDetections.length,
       openDetectionsModal: () => setIsDetectionsModalOpen(true),
-      rejectVisit: (visitId: string) => runAction(() => rejectVisit(visitId)),
+      rejectVisit: (visitId: string, note: string) =>
+        runAction(() => rejectVisit(visitId, note)),
       checkInVisit: (visitId: string, vehicle?: VehicleEntry | null) =>
         runAction(() => registerEntry(visitId, vehicle)),
       checkOutVisit: (visitId: string) =>

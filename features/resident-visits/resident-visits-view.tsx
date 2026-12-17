@@ -9,6 +9,7 @@ import {
   rejectVisit,
 } from "@/lib/api/visits";
 import { bySchedule, formatSchedule } from "@/lib/visits";
+import { VisitNotes } from "@/features/guard-visits/visit-notes";
 import { VisitStatusBadge } from "@/features/guard-visits/visit-status-badge";
 import type { VisitItem } from "@/lib/mocks/visits.mock";
 import { useLiveVisits } from "@/shared/hooks/use-live-visits";
@@ -29,8 +30,12 @@ export function ResidentVisitsView() {
     (visit) => visit.status !== "pending" && visit.status !== "approved",
   );
 
-  async function answer(id: string, action: typeof approveVisit) {
-    const done = await runAction(() => action(id));
+  async function answer(
+    id: string,
+    action: typeof approveVisit,
+    note: string,
+  ) {
+    const done = await runAction(() => action(id, note));
     if (done) dismissVisitNotification(id).catch(console.error);
     return done;
   }
@@ -75,8 +80,8 @@ export function ResidentVisitsView() {
             <VisitRequestCard
               key={visit.id}
               visit={visit}
-              onApprove={() => answer(visit.id, approveVisit)}
-              onReject={() => answer(visit.id, rejectVisit)}
+              onApprove={(note) => answer(visit.id, approveVisit, note)}
+              onReject={(note) => answer(visit.id, rejectVisit, note)}
             />
           ))}
 
@@ -177,6 +182,7 @@ function UpcomingRow({
           </button>
         )}
       </div>
+      <VisitNotes visit={visit} />
 
       {isConfirming ? (
         <div className="mt-3">
@@ -215,22 +221,25 @@ function VisitRow({ visit }: { visit: VisitItem }) {
     : null;
 
   return (
-    <li className="flex items-center justify-between gap-3 py-4">
-      <div className="min-w-0">
-        <p className="truncate text-sm font-medium text-[#1f1f24]">
-          {visit.visitorName}
-        </p>
-        <p className="mt-0.5 text-sm text-[#666670]">
-          {[date, visit.expectedTime].filter(Boolean).join(", ")}
-        </p>
-        {visit.decidedBy ? (
-          <p className="mt-0.5 text-sm text-[#4f4f59]">
-            {visit.status === "rejected" ? "Rechazó" : "Autorizó"}:{" "}
-            {visit.decidedBy}
+    <li className="py-4">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate text-sm font-medium text-[#1f1f24]">
+            {visit.visitorName}
           </p>
-        ) : null}
+          <p className="mt-0.5 text-sm text-[#666670]">
+            {[date, visit.expectedTime].filter(Boolean).join(", ")}
+          </p>
+          {visit.decidedBy ? (
+            <p className="mt-0.5 text-sm text-[#4f4f59]">
+              {visit.status === "rejected" ? "Rechazó" : "Autorizó"}:{" "}
+              {visit.decidedBy}
+            </p>
+          ) : null}
+        </div>
+        <VisitStatusBadge status={visit.status} />
       </div>
-      <VisitStatusBadge status={visit.status} />
+      <VisitNotes visit={visit} />
     </li>
   );
 }

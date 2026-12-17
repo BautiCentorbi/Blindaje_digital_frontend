@@ -4,6 +4,14 @@ import type { VisitItem } from "@/lib/mocks/visits.mock";
 const ENTRY_WINDOW_MS = 12 * 60 * 60_000;
 
 export const onlyDigits = (value: string) => value.replace(/\D/g, "");
+export const MAX_NOTE_LENGTH = 200;
+
+/** Igual que en la API: las notas quedan en la bitácora, que no guarda DNI. */
+export const findNoteProblem = (note: string) =>
+  /(?<!\d)\d{1,2}[.\s]?\d{3}[.\s]?\d{3}(?!\d)/.test(note)
+    ? "No escribas un DNI en la nota."
+    : null;
+
 export const isValidDocument = (value: string) =>
   /^\d{7,8}$/.test(onlyDigits(value));
 

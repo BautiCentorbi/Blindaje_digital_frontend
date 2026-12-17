@@ -4,8 +4,9 @@ import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getErrorMessage } from "@/lib/api/client";
 import { announceVisit } from "@/lib/api/visits";
-import { isValidDocument, onlyDigits } from "@/lib/visits";
+import { findNoteProblem, isValidDocument, onlyDigits } from "@/lib/visits";
 import { CompanionsForm } from "@/shared/ui/companions-form";
+import { NoteField } from "@/shared/ui/note-field";
 
 const pad = (value: number) => String(value).padStart(2, "0");
 const toDateInput = (date: Date) =>
@@ -31,6 +32,7 @@ export function AnnounceVisitForm() {
   const [vehiclePlate, setVehiclePlate] = useState("");
   const [companionsCount, setCompanionsCount] = useState(0);
   const [companions, setCompanions] = useState(emptyCompanions);
+  const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -49,7 +51,7 @@ export function AnnounceVisitForm() {
       (person) => person.fullName.trim() && isValidDocument(person.documentId),
     );
     return isComplete
-      ? null
+      ? findNoteProblem(note)
       : "Completá el nombre y el DNI de cada acompañante.";
   }
 
@@ -70,6 +72,7 @@ export function AnnounceVisitForm() {
           name: person.fullName,
           document: onlyDigits(person.documentId),
         })),
+        note,
       });
       router.push("/residentes");
     } catch (cause) {
@@ -138,6 +141,12 @@ export function AnnounceVisitForm() {
               ),
             )
           }
+        />
+        <NoteField
+          label="Nota para la guardia (opcional)"
+          placeholder="Por ejemplo: viene a arreglar el aire"
+          value={note}
+          onChange={setNote}
         />
       </div>
 

@@ -14,12 +14,14 @@ import {
 } from "@/lib/visits";
 import { useNow } from "@/shared/hooks/use-now";
 import { ExpiryCountdown } from "@/shared/ui/expiry-countdown";
+import { RejectForm } from "./reject-form";
 import { VisitCompareDialog } from "./visit-compare-dialog";
+import { VisitNotes } from "./visit-notes";
 import { VisitStatusBadge } from "./visit-status-badge";
 
 type VisitCardProps = {
   visit: VisitItem;
-  onReject: (visitId: string) => Promise<boolean>;
+  onReject: (visitId: string, note: string) => Promise<boolean>;
   onCheckIn: (
     visitId: string,
     vehicle?: VehicleEntry | null,
@@ -37,7 +39,10 @@ export function VisitCard({
 }: VisitCardProps) {
   const [isBusy, setIsBusy] = useState(false);
   const [isComparing, setIsComparing] = useState(false);
+  const [isRejecting, setIsRejecting] = useState(false);
   const announced = isAnnounced(visit);
+  const canReject =
+    visit.status === "pending" || (visit.status === "approved" && !announced);
   const now = useNow(60_000, visit.status === "checked_in");
   const overstayed = isOverstayed(visit, now);
 
@@ -81,6 +86,8 @@ export function VisitCard({
           {visit.decidedBy}
         </p>
       ) : null}
+
+      <VisitNotes visit={visit} />
 
       {visit.status === "expired" ? (
         <p className="mt-3 text-sm font-medium text-[#4f4f59]">
@@ -184,12 +191,11 @@ export function VisitCard({
           </button>
         ) : null}
 
-        {visit.status === "pending" ||
-        (visit.status === "approved" && !announced) ? (
+        {canReject && !isRejecting ? (
           <button
             type="button"
             disabled={isBusy}
-            onClick={() => run(onReject)}
+            onClick={() => setIsRejecting(true)}
             className="inline-flex disabled:opacity-60 items-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 transition hover:bg-red-100"
           >
             <XCircle className="h-4 w-4" />
@@ -210,12 +216,21 @@ export function VisitCard({
         ) : null}
       </div>
 
+      {canReject && isRejecting ? (
+        <RejectForm
+          onReject={async (note) => {
+            await onReject(visit.id, note);
+          }}
+          onBack={() => setIsRejecting(false)}
+        />
+      ) : null}
+
       {isComparing ? (
         <VisitCompareDialog
           visit={visit}
           onConfirm={(vehicle) => onCheckIn(visit.id, vehicle)}
-          onReject={async () => {
-            await onReject(visit.id);
+          onReject={async (note) => {
+            await onReject(visit.id, note);
             setIsComparing(false);
           }}
           onClose={() => setIsComparing(false)}

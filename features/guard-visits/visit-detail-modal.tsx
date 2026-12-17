@@ -7,6 +7,7 @@ import { fetchLicensePhoto } from "@/lib/api/visits";
 import type { VisitItem } from "@/lib/mocks/visits.mock";
 import { formatMoment, formatSchedule } from "@/lib/visits";
 import { PhotoPreview } from "./photo-preview";
+import { decisionNoteLabel, noteLabel } from "./visit-notes";
 import { VisitStatusBadge } from "./visit-status-badge";
 
 type VisitDetailModalProps = {
@@ -79,6 +80,15 @@ export function VisitDetailModal({
                 : "Sin acompañantes"
             }
           />
+          {visit.note ? (
+            <DetailRow label={noteLabel(visit)} value={visit.note} />
+          ) : null}
+          {visit.decisionNote ? (
+            <DetailRow
+              label={decisionNoteLabel(visit)}
+              value={visit.decisionNote}
+            />
+          ) : null}
         </div>
 
         {visit.hasLicensePhoto ? (
@@ -135,7 +145,7 @@ function DetailRow({ label, value }: { label: string; value: string }) {
       <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#8b8b97]">
         {label}
       </p>
-      <p className="mt-2 text-sm font-medium text-[#1f1f24]">{value}</p>
+      <p className="mt-2 break-words text-sm font-medium text-[#1f1f24]">{value}</p>
     </div>
   );
 }

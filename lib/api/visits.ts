@@ -18,6 +18,8 @@ export type BackendVisit = {
   decidedByMember: { fullName: string; relationship: string | null } | null;
   expiresAt: string | null;
   licensePhoto: { createdAt: string } | null;
+  note: string | null;
+  decisionNote: string | null;
 };
 
 export type VehicleEntry = {
@@ -39,6 +41,7 @@ export type AnnouncedVisitInput = {
   scheduledAt: string;
   vehiclePlate?: string;
   companions: { name: string; document: string }[];
+  note: string;
 };
 
 export type ManualVisitInput = {
@@ -47,6 +50,7 @@ export type ManualVisitInput = {
   residentId: number;
   vehicle: VehicleEntry | null;
   companions: { name: string; document: string }[];
+  note: string;
 };
 
 function formatTime(iso: string | null): string | undefined {
@@ -101,6 +105,8 @@ export function mapBackendVisit(raw: BackendVisit): VisitItem {
     decidedBy: formatDecidedBy(raw),
     expiresAt: raw.expiresAt ?? undefined,
     hasLicensePhoto: raw.licensePhoto !== null,
+    note: raw.note ?? undefined,
+    decisionNote: raw.decisionNote ?? undefined,
     companions: raw.companions.map(({ name, document }) => ({
       name,
       document,
@@ -142,10 +148,10 @@ export const announceVisit = (input: AnnouncedVisitInput) =>
   postVisit("/api/visits", input);
 export const cancelVisit = (id: string) =>
   postVisit(`/api/visits/${id}/cancel`);
-export const approveVisit = (id: string) =>
-  postVisit(`/api/visits/${id}/approve`);
-export const rejectVisit = (id: string) =>
-  postVisit(`/api/visits/${id}/reject`);
+export const approveVisit = (id: string, note: string) =>
+  postVisit(`/api/visits/${id}/approve`, { note });
+export const rejectVisit = (id: string, note: string) =>
+  postVisit(`/api/visits/${id}/reject`, { note });
 /** null es a pie; si no se indica, entra con lo que se registró al pedir la autorización. */
 export const registerEntry = (id: string, vehicle?: VehicleEntry | null) =>
   postVisit(`/api/visits/${id}/entry`, {

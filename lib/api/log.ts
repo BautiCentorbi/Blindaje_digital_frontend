@@ -24,6 +24,8 @@ export type LogEntry = {
   unit: string | null;
   vehiclePlate: string | null;
   companionCount: number;
+  /** Nota del pedido o de la respuesta. */
+  note: string | null;
   /** Vacío si lo hizo el sistema. */
   actorName: string | null;
   actorRole: string | null;

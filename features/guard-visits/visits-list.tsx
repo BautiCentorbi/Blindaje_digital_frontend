@@ -9,7 +9,7 @@ import type { VisitFilter } from "./visits-toolbar";
 type VisitsListProps = {
   visits: VisitItem[];
   activeFilter: VisitFilter;
-  onReject: (visitId: string) => Promise<boolean>;
+  onReject: (visitId: string, note: string) => Promise<boolean>;
   onCheckIn: (
     visitId: string,
     vehicle?: VehicleEntry | null,
