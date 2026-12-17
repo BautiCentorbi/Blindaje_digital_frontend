@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import {
   identifyResident,
-  registerResidentEntry,
+  registerResidentMovement,
+  type Direction,
   type IdentifiedResident,
 } from "@/lib/api/access";
 import { getErrorMessage } from "@/lib/api/client";
@@ -32,11 +33,11 @@ type Step =
   | { type: "inside"; visit: VisitItem; document: ScannedDocument }
   | { type: "authorized"; visit: VisitItem; document: ScannedDocument }
   | { type: "waiting"; visit: VisitItem }
-  | { type: "rejected"; detail: string }
+  | { type: "rejected"; title?: string; detail: string }
   | { type: "new"; document: ScannedDocument };
 
 type AccessFlowProps = {
-  onResidentEntered: () => void;
+  onResidentMoved: () => void;
   onClose: () => void;
 };
 
@@ -44,7 +45,7 @@ const secondaryButton =
   "min-h-12 w-full rounded-2xl border border-[#e4e4ea] bg-white px-4 text-sm font-medium text-[#4f4f59]";
 
 /** Con el DNI en la mano: decide si es un residente, una visita ya autorizada o alguien nuevo. */
-export function AccessFlow({ onResidentEntered, onClose }: AccessFlowProps) {
+export function AccessFlow({ onResidentMoved, onClose }: AccessFlowProps) {
   const { visits, rejectVisit, checkInVisit, checkOutVisit, addManualVisit } =
     useGuardVisits();
   const [step, setStep] = useState<Step>({ type: "scan" });
@@ -98,12 +99,12 @@ export function AccessFlow({ onResidentEntered, onClose }: AccessFlowProps) {
         <ResidentDialog
           residents={step.residents}
           documentId={step.document.documentId}
-          onEntered={onResidentEntered}
+          onMoved={onResidentMoved}
           onReject={() =>
             setStep({
               type: "rejected",
-              detail:
-                "No entra como residente y no se registró ningún ingreso.",
+              title: "No es la persona del DNI",
+              detail: "No se registró ningún movimiento.",
             })
           }
           onClose={onClose}
@@ -180,7 +181,7 @@ export function AccessFlow({ onResidentEntered, onClose }: AccessFlowProps) {
 
     case "rejected":
       return (
-        <StepDialog title="Ingreso rechazado" onClose={onClose}>
+        <StepDialog title={step.title ?? "Ingreso rechazado"} onClose={onClose}>
           <p className="mt-2 text-sm leading-6 text-[#666670]">{step.detail}</p>
           <button
             type="button"
@@ -207,23 +208,23 @@ export function AccessFlow({ onResidentEntered, onClose }: AccessFlowProps) {
 function ResidentDialog({
   residents,
   documentId,
-  onEntered,
+  onMoved,
   onReject,
   onClose,
 }: {
   residents: IdentifiedResident[];
   documentId: string;
-  onEntered: () => void;
+  onMoved: () => void;
   onReject: () => void;
   onClose: () => void;
 }) {
   const [error, setError] = useState<string | null>(null);
 
-  async function enter(memberId: number) {
+  async function register(memberId: number, direction: Direction) {
     setError(null);
     try {
-      await registerResidentEntry(memberId, documentId);
-      onEntered();
+      await registerResidentMovement(memberId, documentId, direction);
+      onMoved();
       onClose();
     } catch (cause) {
       setError(getErrorMessage(cause));
@@ -242,12 +243,40 @@ function ResidentDialog({
         </p>
       ) : null}
       <div className="mt-5 grid gap-2">
-        {residents.map(({ memberId, unit, residence }) => (
-          <ActionButton key={memberId} onAction={() => enter(memberId)}>
-            Registrar ingreso a {unit ?? residence}
-          </ActionButton>
-        ))}
-        <button type="button" onClick={onReject} className={secondaryButton}>
+        {residents.map(({ memberId, unit, residence, lastMovement }) => {
+          const place = unit ?? residence;
+          const isInside = lastMovement?.direction === "ENTRY";
+          // Primero lo más probable; igual puede elegir lo otro si faltó registrar algo.
+          const directions: Direction[] = isInside
+            ? ["EXIT", "ENTRY"]
+            : ["ENTRY", "EXIT"];
+          return (
+            <div key={memberId} className="grid gap-2 pb-2">
+              {lastMovement ? (
+                <p className="text-sm text-[#4f4f59]">
+                  {place}: {isInside ? "ingresó" : "salió"}{" "}
+                  {formatMoment(lastMovement.occurredAt)}.
+                </p>
+              ) : null}
+              {directions.map((direction, index) => (
+                <ActionButton
+                  key={direction}
+                  isSecondary={index > 0}
+                  onAction={() => register(memberId, direction)}
+                >
+                  {direction === "ENTRY"
+                    ? `Registrar ingreso a ${place}`
+                    : `Registrar salida de ${place}`}
+                </ActionButton>
+              ))}
+            </div>
+          );
+        })}
+        <button
+          type="button"
+          onClick={onReject}
+          className="min-h-12 w-full rounded-2xl px-4 text-sm font-medium text-red-700 underline"
+        >
           No es la persona
         </button>
       </div>
@@ -257,9 +286,11 @@ function ResidentDialog({
 
 function ActionButton({
   onAction,
+  isSecondary = false,
   children,
 }: {
   onAction: () => Promise<void>;
+  isSecondary?: boolean;
   children: React.ReactNode;
 }) {
   const [isBusy, setIsBusy] = useState(false);
@@ -273,7 +304,11 @@ function ActionButton({
         await onAction();
         setIsBusy(false);
       }}
-      className="min-h-12 w-full rounded-2xl bg-emerald-700 px-4 text-sm font-medium text-white transition hover:bg-emerald-800 disabled:opacity-60"
+      className={
+        isSecondary
+          ? `${secondaryButton} disabled:opacity-60`
+          : "min-h-12 w-full rounded-2xl bg-emerald-700 px-4 text-sm font-medium text-white transition hover:bg-emerald-800 disabled:opacity-60"
+      }
     >
       {children}
     </button>

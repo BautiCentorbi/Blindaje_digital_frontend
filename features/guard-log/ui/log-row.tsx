@@ -87,6 +87,12 @@ const typeInfo: Record<
     icon: LogIn,
     tone: "positive",
   },
+  RESIDENT_EXITED: {
+    label: "Salió, residente",
+    action: "Registró",
+    icon: LogOut,
+    tone: "neutral",
+  },
 };
 
 const roleNames: Record<string, string> = {

@@ -1,15 +1,19 @@
 import { apiFetch } from "./client";
 
+export type Direction = "ENTRY" | "EXIT";
+
 export type IdentifiedResident = {
   memberId: number;
   fullName: string;
   residence: string;
   unit: string | null;
+  lastMovement: { direction: Direction; occurredAt: string } | null;
 };
 
-export type ResidentEntry = {
+export type ResidentMovement = {
   id: number;
-  enteredAt: string;
+  direction: Direction;
+  occurredAt: string;
   fullName: string;
   unit: string | null;
   registeredBy: string;
@@ -24,7 +28,10 @@ const post = <T>(path: string, body: unknown) =>
 /** Vacío si el DNI no es de un residente del barrio. */
 export const identifyResident = (document: string) =>
   post<IdentifiedResident[]>("/identify", { document });
-export const registerResidentEntry = (memberId: number, document: string) =>
-  post<ResidentEntry>("/resident-entries", { memberId, document });
-export const fetchResidentEntries = () =>
-  apiFetch<ResidentEntry[]>("/api/access/resident-entries");
+export const registerResidentMovement = (
+  memberId: number,
+  document: string,
+  direction: Direction,
+) => post("/resident-movements", { memberId, document, direction });
+export const fetchResidentMovements = () =>
+  apiFetch<ResidentMovement[]>("/api/access/resident-movements");

@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import type { VisitItem, VisitStatus } from "@/lib/mocks/visits.mock";
 import { AUTOMATIC_DETECTIONS } from "@/lib/features";
 import { AccessFlow } from "./access-flow";
-import { ResidentEntriesCard } from "./resident-entries-card";
+import { ResidentMovementsCard } from "./resident-movements-card";
 import { bySchedule, isAnnounced, isOverstayed } from "@/lib/visits";
 import { useNow } from "@/shared/hooks/use-now";
 import { VisitsToolbar, type VisitFilter } from "./visits-toolbar";
@@ -26,7 +26,7 @@ function isActiveVisit(visit: VisitItem) {
 export function GuardVisitsView() {
   const now = useNow(60_000);
   const [isAccessOpen, setIsAccessOpen] = useState(false);
-  const [residentEntriesVersion, setResidentEntriesVersion] = useState(0);
+  const [residentMovementsVersion, setResidentMovementsVersion] = useState(0);
   const [activeFilter, setActiveFilter] = useState<VisitFilter>("all");
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedVisitId, setSelectedVisitId] = useState<string | null>(null);
@@ -196,7 +196,7 @@ export function GuardVisitsView() {
           </div>
 
           <div className="space-y-4">
-            <ResidentEntriesCard key={residentEntriesVersion} />
+            <ResidentMovementsCard key={residentMovementsVersion} />
 
             <div className="rounded-[28px] border border-[#e7e7ee] bg-white p-5 shadow-[0_18px_50px_-30px_rgba(0,0,0,0.18)]">
               <p className="text-sm font-medium text-[#6D28D9]">Resumen</p>
@@ -233,8 +233,8 @@ export function GuardVisitsView() {
 
       {isAccessOpen ? (
         <AccessFlow
-          onResidentEntered={() =>
-            setResidentEntriesVersion((version) => version + 1)
+          onResidentMoved={() =>
+            setResidentMovementsVersion((version) => version + 1)
           }
           onClose={() => setIsAccessOpen(false)}
         />

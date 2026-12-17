@@ -10,7 +10,8 @@ export type LogType =
   | "VISIT_UNUSED"
   | "VISIT_ENTERED"
   | "VISIT_EXITED"
-  | "RESIDENT_ENTERED";
+  | "RESIDENT_ENTERED"
+  | "RESIDENT_EXITED";
 
 export type LogEntry = {
   id: number;
@@ -33,7 +34,12 @@ export type LogGroup = "access" | "requests";
 /** Registros por página; si llegan menos, no hay más. */
 export const LOG_PAGE_SIZE = 50;
 
-const ACCESS: LogType[] = ["VISIT_ENTERED", "VISIT_EXITED", "RESIDENT_ENTERED"];
+const ACCESS: LogType[] = [
+  "VISIT_ENTERED",
+  "VISIT_EXITED",
+  "RESIDENT_ENTERED",
+  "RESIDENT_EXITED",
+];
 
 /** Mismo criterio que usa la API, para los registros que llegan en vivo. */
 export const isInGroup = (entry: LogEntry, group?: LogGroup) =>
