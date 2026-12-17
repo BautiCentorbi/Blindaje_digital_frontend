@@ -52,6 +52,8 @@ type GuardVisitsContextValue = {
   ) => Promise<boolean>;
   checkOutVisit: (visitId: string) => Promise<boolean>;
   addManualVisit: (input: ManualVisitInput) => Promise<boolean>;
+  /** Por qué falló la última acción; una ventana abierta tapa el aviso general. */
+  error: string | null;
 };
 
 const GuardVisitsContext = createContext<GuardVisitsContextValue | undefined>(
@@ -189,8 +191,10 @@ export function GuardVisitsProvider({ children }: { children: ReactNode }) {
         runAction(() => registerExit(visitId)),
       addManualVisit: (input: ManualVisitInput) =>
         runAction(() => registerManualVisit(input)),
+      error,
     }),
     [
+      error,
       visits,
       hasMore,
       isLoadingMore,

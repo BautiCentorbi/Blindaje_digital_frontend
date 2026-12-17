@@ -43,7 +43,6 @@ export function GuardVisitsView({
   const [activeFilter, setActiveFilter] = useState(initialFilter);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedVisitId, setSelectedVisitId] = useState<string | null>(null);
-  const [isVisitModalOpen, setIsVisitModalOpen] = useState(false);
   const {
     visits,
     hasMore,
@@ -93,11 +92,6 @@ export function GuardVisitsView({
     }),
     [visits, now],
   );
-
-  function handleView(visitId: string) {
-    setSelectedVisitId(visitId);
-    setIsVisitModalOpen(true);
-  }
 
   const selectedVisit =
     [...visits, ...search.found].find(({ id }) => id === selectedVisitId) ??
@@ -214,7 +208,7 @@ export function GuardVisitsView({
               onReject={rejectVisit}
               onCheckIn={checkInVisit}
               onCheckOut={checkOutVisit}
-              onView={handleView}
+              onView={setSelectedVisitId}
             />
             )}
 
@@ -253,11 +247,13 @@ export function GuardVisitsView({
         </div>
       </section>
 
-      <VisitDetailModal
-        open={isVisitModalOpen}
-        visit={selectedVisit}
-        onClose={() => setIsVisitModalOpen(false)}
-      />
+      {selectedVisit ? (
+        <VisitDetailModal
+          key={selectedVisit.id}
+          visit={selectedVisit}
+          onClose={() => setSelectedVisitId(null)}
+        />
+      ) : null}
     </>
   );
 }

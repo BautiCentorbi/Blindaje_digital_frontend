@@ -76,7 +76,7 @@ export function VisitCard({
         <span>
           {announced ? "Llega" : "Fecha"}: {formatSchedule(visit)}
         </span>
-        <span>Patente: {visit.vehiclePlate ?? "—"}</span>
+        {visit.vehiclePlate ? <span>Patente: {visit.vehiclePlate}</span> : null}
       </div>
 
       {visit.decidedBy ? (
@@ -147,15 +147,16 @@ export function VisitCard({
       <div className="mt-4 flex flex-wrap gap-2">
         <button
           type="button"
+          aria-label={`Detalle de ${visit.visitorName}`}
           onClick={() => onView(visit.id)}
-          className="inline-flex items-center gap-2 rounded-2xl border border-[#e4e4ea] bg-white px-3 py-2 text-sm font-medium text-[#4f4f59] transition hover:border-violet-200 hover:text-[#6D28D9]"
+          className="inline-flex min-h-11 items-center gap-2 rounded-2xl border border-[#e4e4ea] bg-white px-3 py-2 text-sm font-medium text-[#4f4f59] transition hover:border-violet-200 hover:text-[#6D28D9]"
         >
           <Eye className="h-4 w-4" />
           Detalle
         </button>
 
         {visit.status === "pending" ? (
-          <span className="inline-flex items-center rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800">
+          <span className="inline-flex min-h-11 items-center rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800">
             Esperando a la residencia.&nbsp;
             {visit.expiresAt ? (
               <ExpiryCountdown expiresAt={visit.expiresAt} />
@@ -165,14 +166,14 @@ export function VisitCard({
 
         {announced && !isReadOnly ? (
           isTooEarly(visit) ? (
-            <span className="inline-flex items-center px-1 py-2 text-sm text-[#666670]">
+            <span className="inline-flex min-h-11 items-center px-1 py-2 text-sm text-[#666670]">
               Todavía no es el día
             </span>
           ) : (
             <button
               type="button"
               onClick={() => setIsComparing(true)}
-              className="inline-flex items-center gap-2 rounded-2xl bg-sky-700 px-3 py-2 text-sm font-medium text-white transition hover:bg-sky-800"
+              className="inline-flex min-h-11 items-center gap-2 rounded-2xl bg-sky-700 px-3 py-2 text-sm font-medium text-white transition hover:bg-sky-800"
             >
               <DoorOpen className="h-4 w-4" />
               Llegó: comparar datos
@@ -190,7 +191,7 @@ export function VisitCard({
                 ? setIsComparing(true)
                 : run((id) => onCheckIn(id))
             }
-            className="inline-flex disabled:opacity-60 items-center gap-2 rounded-2xl bg-sky-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-sky-700"
+            className="inline-flex min-h-11 disabled:opacity-60 items-center gap-2 rounded-2xl bg-sky-700 px-3 py-2 text-sm font-medium text-white transition hover:bg-sky-800"
           >
             <DoorOpen className="h-4 w-4" />
             Validar ingreso
@@ -202,7 +203,7 @@ export function VisitCard({
             type="button"
             disabled={isBusy}
             onClick={() => setIsRejecting(true)}
-            className="inline-flex disabled:opacity-60 items-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 transition hover:bg-red-100"
+            className="inline-flex min-h-11 disabled:opacity-60 items-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 transition hover:bg-red-100"
           >
             <XCircle className="h-4 w-4" />
             Rechazar
@@ -214,7 +215,7 @@ export function VisitCard({
             type="button"
             disabled={isBusy}
             onClick={() => run(onCheckOut)}
-            className="inline-flex disabled:opacity-60 items-center gap-2 rounded-2xl bg-emerald-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-emerald-700"
+            className="inline-flex min-h-11 disabled:opacity-60 items-center gap-2 rounded-2xl bg-emerald-700 px-3 py-2 text-sm font-medium text-white transition hover:bg-emerald-800"
           >
             <DoorClosed className="h-4 w-4" />
             Registrar salida

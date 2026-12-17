@@ -22,14 +22,15 @@ export function VisitsToolbar({
     <div className="rounded-[28px] border border-[#e7e7ee] bg-white p-4 shadow-[0_18px_50px_-30px_rgba(0,0,0,0.18)]">
       <div className="flex flex-col gap-3">
         <input
-          type="text"
+          type="search"
+          aria-label="Buscar visitas"
           value={searchTerm}
           onChange={(e) => onChangeSearch(e.target.value)}
-          placeholder="Buscar por visitante, residente, DNI o patente..."
-          className="h-12 w-full rounded-2xl border border-[#dddde6] bg-white px-4 text-sm text-[#1f1f24] outline-none transition placeholder:text-[#9b9ba5] focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10"
+          placeholder="Nombre, DNI, patente o residencia"
+          className="h-12 w-full rounded-2xl border border-[#dddde6] bg-white px-4 text-base text-[#1f1f24] outline-none transition placeholder:text-[#75757f] focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10"
         />
 
-        <div className="flex flex-wrap gap-2">
+        <div role="group" aria-label="Filtrar visitas" className="flex flex-wrap gap-2">
           {visitFilters.map((filter) => {
             const isActive = activeFilter === filter.value;
 
@@ -37,9 +38,10 @@ export function VisitsToolbar({
               <button
                 key={filter.value}
                 type="button"
+                aria-pressed={isActive}
                 onClick={() => onChangeFilter(filter.value)}
                 className={[
-                  "inline-flex items-center gap-2 rounded-2xl border px-3 py-2 text-sm font-medium transition",
+                  "inline-flex min-h-11 items-center gap-2 rounded-2xl border px-3 py-2 text-sm font-medium transition",
                   isActive
                     ? "border-violet-200 bg-violet-50 text-[#6D28D9]"
                     : "border-[#e4e4ea] bg-white text-[#4f4f59] hover:border-violet-200 hover:text-[#6D28D9]",

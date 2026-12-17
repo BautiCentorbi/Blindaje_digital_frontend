@@ -1,54 +1,52 @@
 ﻿"use client";
 
-import { useState } from "react";
-import { X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { getErrorMessage } from "@/lib/api/client";
 import { fetchLicensePhoto } from "@/lib/api/visits";
 import type { VisitItem } from "@/lib/mocks/visits.mock";
 import { formatMoment, formatSchedule } from "@/lib/visits";
+import { CloseButton } from "@/shared/ui/close-button";
 import { PhotoPreview } from "./photo-preview";
 import { decisionNoteLabel, noteLabel } from "./visit-notes";
 import { VisitStatusBadge } from "./visit-status-badge";
 
 type VisitDetailModalProps = {
-  open: boolean;
-  visit: VisitItem | null;
+  visit: VisitItem;
   onClose: () => void;
 };
 
-export function VisitDetailModal({
-  open,
-  visit,
-  onClose,
-}: VisitDetailModalProps) {
-  if (!open || !visit) return null;
+export function VisitDetailModal({ visit, onClose }: VisitDetailModalProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    dialogRef.current?.showModal();
+  }, []);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#18181b]/40 p-4 backdrop-blur-sm">
-      <div className="m-auto w-full max-w-2xl rounded-[28px] border border-[#e7e7ee] bg-white p-6 shadow-[0_24px_80px_-24px_rgba(0,0,0,0.32)]">
-        <div className="flex items-start justify-between gap-4">
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="visit-detail-title"
+      onClose={onClose}
+      className="m-auto max-h-[92dvh] w-[min(672px,calc(100vw-2rem))] overflow-y-auto rounded-[28px] bg-white p-6 text-[#1f1f24] backdrop:bg-[#18181b]/40"
+    >
+        <div className="sticky -top-6 z-10 -mx-6 -mt-6 flex items-start justify-between gap-4 bg-white px-6 pb-2 pt-6">
           <div>
             <p className="text-sm font-medium text-[#6D28D9]">Detalle de visita</p>
-            <h3 className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-[#18181b]">
+            <h3
+              id="visit-detail-title"
+              className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-[#18181b]">
               {visit.visitorName}
             </h3>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-[#e4e4ea] bg-white text-[#4f4f59] transition hover:border-violet-200 hover:text-[#6D28D9]"
-            aria-label="Cerrar"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <CloseButton onClick={() => dialogRef.current?.close()} />
         </div>
 
         <div className="mt-4">
           <VisitStatusBadge status={visit.status} />
         </div>
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+        <dl className="mt-6 grid gap-4 sm:grid-cols-2">
           <DetailRow label="Documento" value={visit.documentId} />
           <DetailRow label="Residente" value={visit.residentName} />
           <DetailRow label="Destino" value={visit.destination} />
@@ -61,7 +59,9 @@ export function VisitDetailModal({
             label="Salida"
             value={describeMovement(visit.exitTime, visit.exitBy)}
           />
-          <DetailRow label="Patente" value={visit.vehiclePlate ?? "Sin registro"} />
+          {visit.vehiclePlate ? (
+            <DetailRow label="Patente" value={visit.vehiclePlate} />
+          ) : null}
           <DetailRow
             label="Registrada por"
             value={visit.registeredByGuard ?? "El residente"}
@@ -89,13 +89,12 @@ export function VisitDetailModal({
               value={visit.decisionNote}
             />
           ) : null}
-        </div>
+        </dl>
 
         {visit.hasLicensePhoto ? (
-          <LicensePhoto key={visit.id} visitId={visit.id} />
+          <LicensePhoto visitId={visit.id} />
         ) : null}
-      </div>
-    </div>
+    </dialog>
   );
 }
 
@@ -142,10 +141,10 @@ function describeMovement(time?: string, by?: string) {
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-2xl border border-[#efeff4] bg-[#fafafe] p-4">
-      <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#8b8b97]">
-        {label}
-      </p>
-      <p className="mt-2 break-words text-sm font-medium text-[#1f1f24]">{value}</p>
+      <dt className="text-sm text-[#666670]">{label}</dt>
+      <dd className="mt-1 break-words text-base font-medium text-[#1f1f24]">
+        {value}
+      </dd>
     </div>
   );
 }

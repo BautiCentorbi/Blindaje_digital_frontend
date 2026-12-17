@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { getErrorMessage } from "@/lib/api/client";
 import {
   fetchResidents,
@@ -9,12 +9,17 @@ import {
 } from "@/lib/api/visits";
 import { formatUnit } from "@/lib/units";
 import type { ScannedDocument } from "@/lib/documents/parse";
-import { X, ScanText } from "lucide-react";
+import { ScanText } from "lucide-react";
 import { isValidPlate, VehicleFields, type VehicleDraft } from "./vehicle-fields";
+import { useGuardVisits } from "./guard-visits-provider";
 import { DocumentScanner } from "./document-scanner";
 import { findNoteProblem, isValidDocument, onlyDigits } from "@/lib/visits";
+import { CloseButton } from "@/shared/ui/close-button";
 import { CompanionsForm } from "@/shared/ui/companions-form";
 import { NoteField } from "@/shared/ui/note-field";
+
+const fieldClass =
+  "h-12 w-full rounded-2xl border border-[#dddde6] bg-white px-4 text-base font-normal text-[#1f1f24] outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10";
 
 type ManualEntryModalProps = {
   /** Lo que ya se leyó del DNI. */
@@ -42,6 +47,9 @@ export function ManualEntryModal({
   onClose,
   onSubmit,
 }: ManualEntryModalProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const { error } = useGuardVisits();
+  const [hasFailed, setHasFailed] = useState(false);
   const [entryType, setEntryType] = useState<"pedestrian" | "vehicle">(
     "pedestrian",
   );
@@ -86,9 +94,9 @@ export function ManualEntryModal({
     (!isVehicleEntry ||
       (isValidPlate(vehicle.plate) && Boolean(vehicle.licensePhoto)));
 
-  function handleClose() {
-    onClose();
-  }
+  useEffect(() => {
+    dialogRef.current?.showModal();
+  }, []);
 
   function handleScan(data: ScannedDocument) {
     if (scanTarget === "visitor") {
@@ -141,16 +149,23 @@ export function ManualEntryModal({
 
     // Si falla queda abierto, para no perder lo cargado.
     if (saved) onClose();
+    else setHasFailed(true);
   }
 
   return (
     <>
-      <div className="fixed inset-0 z-[55] flex items-center justify-center overflow-y-auto bg-[#18181b]/40 p-4 backdrop-blur-sm">
-        <div className="m-auto w-full max-w-4xl rounded-[28px] border border-[#e7e7ee] bg-white p-6 shadow-[0_24px_80px_-24px_rgba(0,0,0,0.32)]">
-          <div className="flex items-start justify-between gap-4">
+      <dialog
+        ref={dialogRef}
+        aria-labelledby="manual-entry-title"
+        onClose={onClose}
+        className="m-auto max-h-[92dvh] w-[min(896px,calc(100vw-2rem))] overflow-y-auto rounded-[28px] bg-white p-6 text-[#1f1f24] backdrop:bg-[#18181b]/40"
+      >
+          <div className="sticky -top-6 z-10 -mx-6 -mt-6 flex items-start justify-between gap-4 bg-white px-6 pb-2 pt-6">
             <div>
               <p className="text-sm font-medium text-[#6D28D9]">Nuevo ingreso</p>
-              <h3 className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-[#18181b]">
+              <h3
+                id="manual-entry-title"
+                className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-[#18181b]">
                 Pedir autorización
               </h3>
               <p className="mt-2 text-sm leading-6 text-[#666670]">
@@ -159,14 +174,7 @@ export function ManualEntryModal({
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={handleClose}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-[#e4e4ea] bg-white text-[#4f4f59]"
-              aria-label="Cerrar"
-            >
-              <X className="h-4 w-4" />
-            </button>
+            <CloseButton onClick={() => dialogRef.current?.close()} />
           </div>
 
           <form
@@ -177,6 +185,7 @@ export function ManualEntryModal({
               <div className="grid gap-3 sm:grid-cols-2">
                 <button
                   type="button"
+                  aria-pressed={entryType === "pedestrian"}
                   onClick={() => setEntryType("pedestrian")}
                   className={[
                     "rounded-2xl border px-4 py-4 text-left transition",
@@ -191,6 +200,7 @@ export function ManualEntryModal({
 
                 <button
                   type="button"
+                  aria-pressed={entryType === "vehicle"}
                   onClick={() => setEntryType("vehicle")}
                   className={[
                     "rounded-2xl border px-4 py-4 text-left transition",
@@ -209,7 +219,7 @@ export function ManualEntryModal({
                   <button
                     type="button"
                     onClick={() => setScanTarget("visitor")}
-                    className="inline-flex items-center gap-2 rounded-2xl bg-[#6D28D9] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-violet-700"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-2xl bg-[#6D28D9] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-violet-700"
                   >
                     <ScanText className="h-4 w-4" />
                     Leer DNI
@@ -239,14 +249,18 @@ export function ManualEntryModal({
                 />
 
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-[#2f2f37]">
+                  <label
+                    htmlFor="manual-entry-resident"
+                    className="text-sm font-medium text-[#2f2f37]"
+                  >
                     A quién visita
                   </label>
                   <select
+                    id="manual-entry-resident"
                     required
                     value={residentId}
                     onChange={(e) => setResidentId(e.target.value)}
-                    className="h-12 w-full rounded-2xl border border-[#dddde6] bg-white px-4 text-sm text-[#1f1f24] outline-none"
+                    className={fieldClass}
                   >
                     <option value="">Seleccionar residente</option>
                     {residents.map((resident) => (
@@ -347,6 +361,12 @@ export function ManualEntryModal({
                 </p>
               ) : null}
 
+              {hasFailed && error && !isSubmitting ? (
+                <p role="alert" className="text-sm font-medium text-red-700">
+                  {error}
+                </p>
+              ) : null}
+
               <button
                 type="submit"
                 disabled={!canSubmit || isSubmitting}
@@ -356,8 +376,7 @@ export function ManualEntryModal({
               </button>
             </div>
           </form>
-        </div>
-      </div>
+      </dialog>
 
       {scanTarget !== null ? (
         <DocumentScanner
@@ -382,15 +401,15 @@ function InputField({
   required?: boolean;
 }) {
   return (
-    <div className="space-y-2">
-      <label className="text-sm font-medium text-[#2f2f37]">{label}</label>
+    <label className="block text-sm font-medium text-[#2f2f37]">
+      {label}
       <input
         type="text"
         required={required}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-12 w-full rounded-2xl border border-[#dddde6] bg-white px-4 text-sm text-[#1f1f24] outline-none"
+        className={`mt-2 ${fieldClass}`}
       />
-    </div>
+    </label>
   );
 }

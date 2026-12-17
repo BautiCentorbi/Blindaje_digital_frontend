@@ -26,14 +26,18 @@ export function CompanionsForm({
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <label className="text-sm font-medium text-[#2f2f37]">
+        <label
+          htmlFor="companions-count"
+          className="text-sm font-medium text-[#2f2f37]"
+        >
           Cantidad de acompañantes
         </label>
 
         <select
+          id="companions-count"
           value={count}
           onChange={(e) => onChangeCount(Number(e.target.value))}
-          className="h-12 w-full rounded-2xl border border-[#dddde6] bg-white px-4 text-sm text-[#1f1f24] outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10"
+          className="h-12 w-full rounded-2xl border border-[#dddde6] bg-white px-4 text-base text-[#1f1f24] outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10"
         >
           <option value={0}>0</option>
           <option value={1}>1</option>
@@ -72,8 +76,9 @@ export function CompanionsForm({
                   onChange={(e) =>
                     onChangeCompanion(index, "fullName", e.target.value)
                   }
+                  aria-label={`Nombre completo del acompañante ${index + 1}`}
                   placeholder="Nombre completo"
-                  className="h-11 w-full rounded-2xl border border-[#dddde6] bg-white px-4 text-sm text-[#1f1f24] outline-none"
+                  className="h-12 w-full rounded-2xl border border-[#dddde6] bg-white px-4 text-base text-[#1f1f24] outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10"
                 />
 
                 <input
@@ -82,8 +87,9 @@ export function CompanionsForm({
                   onChange={(e) =>
                     onChangeCompanion(index, "documentId", e.target.value)
                   }
+                  aria-label={`DNI del acompañante ${index + 1}`}
                   placeholder="DNI"
-                  className="h-11 w-full rounded-2xl border border-[#dddde6] bg-white px-4 text-sm text-[#1f1f24] outline-none"
+                  className="h-12 w-full rounded-2xl border border-[#dddde6] bg-white px-4 text-base text-[#1f1f24] outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10"
                 />
               </div>
             </div>
