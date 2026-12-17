@@ -6,15 +6,8 @@ import { motion } from "framer-motion";
 import { MobileNavigation } from "./mobile-navigation";
 import { AUTOMATIC_DETECTIONS } from "@/lib/features";
 import { useAuth } from "@/lib/auth/auth-context";
-import type { UserRole } from "@/lib/auth/auth-types";
+import { roleLabels } from "@/lib/auth/auth-utils";
 import { useGuardVisits } from "@/features/guard-visits/guard-visits-provider";
-
-const roleLabels: Record<UserRole, string> = {
-  guard: "Guardia",
-  resident: "Residente",
-  admin_local: "Supervisor",
-  admin_global: "Administrador",
-};
 
 function getPageTitle(pathname: string) {
   if (pathname === "/guardia") return "Panel";
@@ -31,7 +24,7 @@ function getPageTitle(pathname: string) {
 }
 
 function getPageDescription(pathname: string) {
-  if (pathname === "/guardia") return "Resumen operativo del turno actual.";
+  if (pathname === "/guardia") return "Tu sesión y las visitas en curso.";
   if (pathname.startsWith("/guardia/tareas"))
     return "Seguimiento y gestión de tareas asignadas.";
   if (pathname.startsWith("/guardia/rondas"))

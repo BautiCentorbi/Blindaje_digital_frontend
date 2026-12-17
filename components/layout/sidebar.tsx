@@ -6,7 +6,7 @@ import { ChevronRight, LogOut } from "lucide-react";
 import { motion } from "framer-motion";
 import { getNavigation } from "@/lib/navigation";
 import { useAuth } from "@/lib/auth/auth-context";
-import { getDefaultRouteByRole } from "@/lib/auth/auth-utils";
+import { getDefaultRouteByRole, roleLabels } from "@/lib/auth/auth-utils";
 import Image from "next/image";
 
 /** Contenido del menú; en el celular se muestra dentro de MobileNavigation. */
@@ -152,17 +152,11 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                 Cambiar de persona
               </button>
             ) : null
-          ) : (
-            <>
-              <p className="mt-1 text-sm text-[#676772]">
-                {user?.shift ?? "Sin turno asignado"}
-              </p>
-
-              <div className="mt-4 inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
-                {user?.status === "active" ? "En servicio" : "Inactivo"}
-              </div>
-            </>
-          )}
+          ) : user ? (
+            <p className="mt-1 text-sm text-[#676772]">
+              {roleLabels[user.role]}
+            </p>
+          ) : null}
 
           <button
             type="button"

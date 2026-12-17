@@ -24,7 +24,6 @@ export interface SessionUser {
   name: string;
   email: string;
   role: UserRole;
-  propertyId?: string;
-  shift?: string;
-  status?: "active" | "inactive";
+  /** Barrio de la cuenta. Falta en las sesiones iniciadas antes de que la API lo enviara. */
+  tenantName?: string;
 }

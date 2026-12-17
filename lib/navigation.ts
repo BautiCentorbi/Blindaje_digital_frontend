@@ -1,4 +1,5 @@
 import type { UserRole } from "@/lib/auth/auth-types";
+import { isSectionHidden } from "@/lib/features";
 import {
   LayoutDashboard,
   ClipboardList,
@@ -9,7 +10,7 @@ import {
   Settings,
 } from "lucide-react";
 
-export const navigation = [
+const staffNavigation = [
   {
     label: "Panel",
     href: "/guardia",
@@ -55,10 +56,14 @@ export const residentNavigation = [
   },
 ];
 
+const visibleStaffNavigation = staffNavigation.filter(
+  ({ href }) => !isSectionHidden(href),
+);
+
 const usersItem = { label: "Usuarios", href: "/usuarios", icon: Users };
 
 export function getNavigation(role?: UserRole) {
   if (role === "resident") return residentNavigation;
-  if (role === "admin_global") return [usersItem, ...navigation];
-  return navigation;
+  if (role === "admin_global") return [usersItem, ...visibleStaffNavigation];
+  return visibleStaffNavigation;
 }

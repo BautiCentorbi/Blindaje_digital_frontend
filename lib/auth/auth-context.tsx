@@ -52,7 +52,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   async function login(email: string, password: string) {
     const BASE = process.env.NEXT_PUBLIC_API_URL;
 
-    let tokens: Required<SessionTokens>;
+    let tokens: Required<SessionTokens> & {
+      // Una API anterior a este dato no lo manda.
+      user?: { fullName: string; tenantName: string };
+    };
     try {
       const res = await fetch(`${BASE}/api/auth/login`, {
         method: "POST",
@@ -70,9 +73,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const sessionUser: SessionUser = {
       id: String(payload.userId ?? ""),
-      name: payload.sub ?? email,
+      name: tokens.user?.fullName ?? payload.sub ?? email,
       email: email,
       role: mapBackendRole(payload.role),
+      tenantName: tokens.user?.tenantName,
     };
 
     const { token, refreshToken } = tokens;

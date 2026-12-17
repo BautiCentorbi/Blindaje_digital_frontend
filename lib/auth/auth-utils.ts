@@ -1,4 +1,12 @@
-import { UserRole } from "./auth-types";
+import { isSectionHidden } from "@/lib/features";
+import type { UserRole } from "./auth-types";
+
+export const roleLabels: Record<UserRole, string> = {
+  guard: "Guardia",
+  resident: "Residente",
+  admin_local: "Supervisor",
+  admin_global: "Administrador",
+};
 
 export function mapBackendRole(backendRole: string): UserRole {
   switch (backendRole?.toUpperCase()) {
@@ -37,6 +45,7 @@ const SECTION_ROLES: Record<string, UserRole[]> = {
 
 /** Evita pantallas ajenas; los datos los protege la API, que controla el rol en cada pedido. */
 export const canOpen = (role: UserRole, pathname: string) =>
+  !isSectionHidden(pathname) &&
   Object.entries(SECTION_ROLES).some(
     ([section, roles]) =>
       (pathname === section || pathname.startsWith(`${section}/`)) &&
