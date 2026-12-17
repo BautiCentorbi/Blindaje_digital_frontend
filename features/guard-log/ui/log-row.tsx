@@ -1,0 +1,158 @@
+import {
+  CalendarCheck,
+  Check,
+  Clock,
+  type LucideIcon,
+  LogIn,
+  LogOut,
+  MessageCircleQuestion,
+  X,
+} from "lucide-react";
+import type { LogEntry, LogType } from "@/lib/api/log";
+
+const tones = {
+  positive: "bg-emerald-50 text-emerald-700",
+  neutral: "bg-[#f3f3f7] text-[#4f4f59]",
+  waiting: "bg-amber-50 text-amber-800",
+  negative: "bg-red-50 text-red-700",
+};
+
+const typeInfo: Record<
+  LogType,
+  {
+    label: string;
+    /** Cómo se nombra a quien lo hizo. */
+    action: string;
+    icon: LucideIcon;
+    tone: keyof typeof tones;
+  }
+> = {
+  VISIT_REQUESTED: {
+    label: "Pidió ingresar",
+    action: "Registró",
+    icon: MessageCircleQuestion,
+    tone: "waiting",
+  },
+  VISIT_ANNOUNCED: {
+    label: "Visita anunciada",
+    action: "Anunció",
+    icon: CalendarCheck,
+    tone: "neutral",
+  },
+  VISIT_APPROVED: {
+    label: "Visita autorizada",
+    action: "Autorizó",
+    icon: Check,
+    tone: "positive",
+  },
+  VISIT_REJECTED: {
+    label: "Visita rechazada",
+    action: "Rechazó",
+    icon: X,
+    tone: "negative",
+  },
+  VISIT_CANCELLED: {
+    label: "Visita cancelada",
+    action: "Canceló",
+    icon: X,
+    tone: "negative",
+  },
+  VISIT_UNANSWERED: {
+    label: "Nadie respondió a tiempo",
+    action: "",
+    icon: Clock,
+    tone: "negative",
+  },
+  VISIT_UNUSED: {
+    label: "Autorizada, no llegó",
+    action: "",
+    icon: Clock,
+    tone: "neutral",
+  },
+  VISIT_ENTERED: {
+    label: "Ingresó",
+    action: "Registró",
+    icon: LogIn,
+    tone: "positive",
+  },
+  VISIT_EXITED: {
+    label: "Salió",
+    action: "Registró",
+    icon: LogOut,
+    tone: "neutral",
+  },
+  RESIDENT_ENTERED: {
+    label: "Ingresó, residente",
+    action: "Registró",
+    icon: LogIn,
+    tone: "positive",
+  },
+};
+
+const roleNames: Record<string, string> = {
+  GUARD: "guardia",
+  SUPERVISOR: "supervisor",
+  ADMIN: "administrador",
+  RESIDENT: "residente",
+};
+
+function getContext({
+  residence,
+  unit,
+  vehiclePlate,
+  companionCount,
+}: LogEntry) {
+  return [
+    residence,
+    unit,
+    vehiclePlate ? `Patente ${vehiclePlate.toUpperCase()}` : null,
+    companionCount > 0
+      ? `${companionCount} ${companionCount === 1 ? "acompañante" : "acompañantes"}`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
+
+export function LogRow({ entry }: { entry: LogEntry }) {
+  const { label, action, icon: Icon, tone } = typeInfo[entry.type];
+  const role = entry.actorRole ? roleNames[entry.actorRole] : undefined;
+
+  return (
+    <li className="flex gap-3 py-4">
+      <span
+        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tones[tone]}`}
+      >
+        <Icon aria-hidden className="h-5 w-5" />
+      </span>
+
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="text-sm font-medium text-[#4f4f59]">{label}</p>
+          <time
+            dateTime={entry.occurredAt}
+            className="shrink-0 text-sm tabular-nums text-[#666670]"
+          >
+            {new Date(entry.occurredAt).toLocaleTimeString("es-AR", {
+              hour: "2-digit",
+              minute: "2-digit",
+              hour12: false,
+            })}
+          </time>
+        </div>
+        <p className="break-words text-base font-semibold text-[#18181b]">
+          {entry.personName}
+        </p>
+        <p className="mt-0.5 break-words text-sm text-[#666670]">
+          {getContext(entry)}
+        </p>
+        {entry.actorName ? (
+          <p className="mt-0.5 break-words text-sm text-[#4f4f59]">
+            {action}: {entry.actorName}
+            {role ? ` (${role})` : null}
+          </p>
+        ) : null}
+      </div>
+    </li>
+  );
+}

@@ -11,7 +11,6 @@ export const AUTOMATIC_DETECTIONS: boolean = false;
 const HIDDEN_SECTIONS = [
   "/guardia/tareas",
   "/guardia/rondas",
-  "/guardia/bitacora",
 ];
 
 export const isSectionHidden = (pathname: string) =>

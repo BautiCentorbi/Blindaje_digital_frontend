@@ -32,7 +32,7 @@ function getPageDescription(pathname: string) {
   if (pathname.startsWith("/guardia/visitas"))
     return "Validación y seguimiento de visitas.";
   if (pathname.startsWith("/guardia/bitacora"))
-    return "Registro cronológico de eventos y novedades.";
+    return "Qué pasó en la puerta, quién lo hizo y cuándo.";
   if (pathname.startsWith("/usuarios"))
     return "Cuentas de residencias, guardias y supervisores.";
   if (pathname.startsWith("/residentes/residencia"))

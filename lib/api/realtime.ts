@@ -1,10 +1,13 @@
 import type { VisitItem } from "@/lib/mocks/visits.mock";
 import { getToken } from "@/lib/auth/auth-storage";
+import type { LogEntry } from "./log";
 import { API_BASE, renewSession } from "./client";
 import { mapBackendVisit, type BackendVisit } from "./visits";
 
 type Handlers = {
-  onVisit: (visit: VisitItem) => void;
+  onVisit?: (visit: VisitItem) => void;
+  /** Registro nuevo de la bitácora; solo lo recibe el personal. */
+  onLog?: (entry: LogEntry) => void;
   /** Se llama en cada conexión: es el momento de recuperar lo que se perdió. */
   onReady: () => void;
   onDisconnect: () => void;
@@ -14,7 +17,12 @@ const UNAUTHORIZED = 4401;
 const MAX_RETRY_MS = 15_000;
 
 /** Mantiene abierta la conexión en vivo y reintenta sola. Devuelve cómo cerrarla. */
-export function connectRealtime({ onVisit, onReady, onDisconnect }: Handlers) {
+export function connectRealtime({
+  onVisit,
+  onLog,
+  onReady,
+  onDisconnect,
+}: Handlers) {
   let socket: WebSocket;
   let retryTimer: number | undefined;
   let attempts = 0;
@@ -34,12 +42,15 @@ export function connectRealtime({ onVisit, onReady, onDisconnect }: Handlers) {
       const message = JSON.parse(event.data) as {
         type: string;
         visit?: BackendVisit;
+        entry?: LogEntry;
       };
       if (message.type === "ready") {
         attempts = 0;
         onReady();
       } else if (message.visit) {
-        onVisit(mapBackendVisit(message.visit));
+        onVisit?.(mapBackendVisit(message.visit));
+      } else if (message.entry) {
+        onLog?.(message.entry);
       }
     };
 
