@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { getErrorMessage } from "@/lib/api/client";
 import type { HouseholdMember } from "@/lib/api/household";
 import {
+  deleteAccount,
   fetchAccounts,
   resetMemberPin,
   resetPassword,
@@ -83,6 +84,12 @@ function UsersManager() {
       );
     });
 
+  const handleDelete = (account: Account) =>
+    run(async () => {
+      await deleteAccount(account.id);
+      setAccounts((list) => (list ?? []).filter(({ id }) => id !== account.id));
+    });
+
   const term = search.trim().toLowerCase();
   const visible = (accounts ?? []).filter((account) =>
     [
@@ -157,6 +164,7 @@ function UsersManager() {
                 onResetPassword={() => handleResetPassword(account)}
                 onSetActive={(active) => handleSetActive(account, active)}
                 onResetPin={(member) => handleResetPin(account, member)}
+                onDelete={() => handleDelete(account)}
               />
             ))}
           </ul>

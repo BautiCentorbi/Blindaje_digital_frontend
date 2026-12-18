@@ -24,6 +24,8 @@ const fieldClass =
 type ManualEntryModalProps = {
   /** Lo que ya se leyó del DNI. */
   initial?: ScannedDocument;
+  /** Puesto de la entrada donde está la persona, si se leyó ahí. */
+  stationId?: number;
   /** Si esa persona ya vino antes. */
   history?: string;
   onClose: () => void;
@@ -43,6 +45,7 @@ const emptyCompanions = [
 
 export function ManualEntryModal({
   initial,
+  stationId,
   history,
   onClose,
   onSubmit,
@@ -59,6 +62,10 @@ export function ManualEntryModal({
   const [firstName, setFirstName] = useState(initial?.firstName ?? "");
   const [lastName, setLastName] = useState(initial?.lastName ?? "");
   const [documentId, setDocumentId] = useState(initial?.documentId ?? "");
+  /** Último DNI leído de la visita, con su foto. */
+  const [scanned, setScanned] = useState(initial);
+  /** Si leyeron otro DNI, esa persona está en la garita y no en el puesto. */
+  const isSamePerson = scanned?.documentId === initial?.documentId;
   const [residentId, setResidentId] = useState("");
   const [companionsCount, setCompanionsCount] = useState(0);
   const [companions, setCompanions] = useState(emptyCompanions);
@@ -103,6 +110,11 @@ export function ManualEntryModal({
       setFirstName(data.firstName);
       setLastName(data.lastName);
       setDocumentId(data.documentId);
+      setScanned(data);
+      // El carnet que ya estaba era de la persona anterior.
+      if (data.documentId !== scanned?.documentId) {
+        setVehicle(({ plate }) => ({ plate }));
+      }
     } else if (scanTarget !== null) {
       const fullName = `${data.firstName} ${data.lastName}`.trim();
       handleChangeCompanion(scanTarget, "fullName", fullName);
@@ -170,7 +182,7 @@ export function ManualEntryModal({
               </h3>
               <p className="mt-2 text-sm leading-6 text-[#666670]">
                 Elegí a quién visita. La casa recibe el pedido y responde.{" "}
-                {history}
+                {isSamePerson ? history : null}
               </p>
             </div>
 
@@ -279,6 +291,7 @@ export function ManualEntryModal({
 
               {isVehicleEntry ? (
                 <VehicleFields
+                  key={scanned?.documentId}
                   people={[
                     {
                       name: `${firstName} ${lastName}`.trim(),
@@ -289,7 +302,8 @@ export function ManualEntryModal({
                       document: onlyDigits(companion.documentId),
                     })),
                   ]}
-                  documentPhoto={initial?.image}
+                  documentPhoto={scanned?.image}
+                  stationId={isSamePerson ? stationId : undefined}
                   value={vehicle}
                   onChange={setVehicle}
                 />

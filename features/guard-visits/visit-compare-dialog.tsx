@@ -18,6 +18,8 @@ type VisitCompareDialogProps = {
   visit: VisitItem;
   /** Lo leído del DNI, si se escaneó. */
   scanned?: ScannedDocument;
+  /** Puesto de la entrada donde está la persona, si se leyó ahí. */
+  stationId?: number;
   onConfirm: (vehicle: VehicleEntry | null) => Promise<boolean>;
   /** Si algo no coincide, la visita queda rechazada aunque la casa la haya autorizado. */
   onReject: (note: string) => Promise<void>;
@@ -32,6 +34,7 @@ const formatDocument = (document: string) =>
 export function VisitCompareDialog({
   visit,
   scanned,
+  stationId,
   onConfirm,
   onReject,
   onClose,
@@ -138,6 +141,8 @@ export function VisitCompareDialog({
                 ...(visit.companions ?? []),
               ]}
               documentPhoto={scanned?.image}
+              stationId={stationId}
+              hasStoredLicense={visit.hasLicensePhoto}
               value={vehicle}
               onChange={setVehicle}
             />

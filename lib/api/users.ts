@@ -38,6 +38,8 @@ export const setAccountActive = (id: number, active: boolean) =>
   post<{ status: Account["status"] }>(
     `${USERS}/${id}/${active ? "activate" : "suspend"}`,
   );
+export const deleteAccount = (id: number) =>
+  apiFetch<{ id: number }>(`${USERS}/${id}`, { method: "DELETE" });
 export const resetMemberPin = (id: number, memberId: number) =>
   post<{ pin: string }>(`${USERS}/${id}/members/${memberId}/pin`);
 

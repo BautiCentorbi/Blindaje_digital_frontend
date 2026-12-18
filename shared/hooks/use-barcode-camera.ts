@@ -60,7 +60,7 @@ export function useBarcodeCamera({ isActive, includeFront, onRead }: Options) {
         const found = await readBarcode(canvas);
         if (stopped || !found) continue;
         navigator.vibrate?.(80);
-        rememberCamera(opened.cameraId);
+        rememberCamera(opened.cameraId, includeFront);
         await onReadRef.current(found, canvas);
       }
     }

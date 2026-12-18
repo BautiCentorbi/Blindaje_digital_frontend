@@ -2,10 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { getErrorMessage } from "@/lib/api/client";
-import { sendReading } from "@/lib/api/station";
+import { connectRealtime } from "@/lib/api/realtime";
+import { sendLicense, sendReading } from "@/lib/api/station";
 import { useAuth } from "@/lib/auth/auth-context";
 import { playChime, prepareChime } from "@/lib/chime";
 import type { ScannedDocument } from "@/lib/documents/parse";
+import { toCanvas, toPhoto } from "@/lib/documents/read";
 import { useBarcodeCamera } from "@/shared/hooks/use-barcode-camera";
 import { useWakeLock } from "@/shared/hooks/use-wake-lock";
 import { ZoomSlider } from "@/shared/ui/zoom-slider";
@@ -14,6 +16,9 @@ const RESULT_MS = 8_000;
 /** Si dejan el DNI apoyado, no se manda una y otra vez. */
 const REPEAT_MS = 20_000;
 const CAMERA_RETRY_MS = 5_000;
+/** Tiempo para buscar el carnet y acercarlo. */
+const LICENSE_SECONDS = 8;
+const LICENSE_RESULT_MS = 4_000;
 
 type Status = { tone: "ready" | "done" | "problem"; title: string; detail: string };
 
@@ -43,6 +48,23 @@ const NO_CAMERA: Status = {
   detail: "Acercate a la garita. Estamos probando de nuevo.",
 };
 
+const getLicenseStatus = (secondsLeft: number): Status => ({
+  tone: "ready",
+  title: `Mostrá tu carnet: ${secondsLeft}`,
+  detail:
+    "El frente, de conducir, quieto y cerca de la cámara. La foto la ve la guardia y se borra cuando salís.",
+});
+const LICENSE_SENT: Status = {
+  tone: "done",
+  title: "Listo, gracias",
+  detail: "Esperá acá. La guardia lo está revisando.",
+};
+const LICENSE_FAILED: Status = {
+  tone: "problem",
+  title: "No salió la foto",
+  detail: "Esperá acá. La guardia te la va a pedir de nuevo.",
+};
+
 const tones = {
   ready: "bg-[#18181b]",
   done: "bg-emerald-800",
@@ -55,6 +77,9 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export function EntryStationView() {
   const { user, logout } = useAuth();
   const [status, setStatus] = useState(READY);
+  const [licenseRequest, setLicenseRequest] = useState<string | null>(null);
+  /** Tapa lo demás mientras se pide el carnet. */
+  const [licenseStatus, setLicenseStatus] = useState<Status | null>(null);
   const lastSent = useRef({ document: "", at: 0 });
   useWakeLock();
 
@@ -64,6 +89,8 @@ export function EntryStationView() {
   }, []);
 
   async function handleRead(document: ScannedDocument) {
+    // El dorso del carnet también puede traer un código.
+    if (licenseRequest) return;
     const isRepeated =
       lastSent.current.document === document.documentId &&
       Date.now() - lastSent.current.at < REPEAT_MS;
@@ -92,13 +119,58 @@ export function EntryStationView() {
   const { videoRef, camera, hasCamera, retry, showNextCamera, changeZoom } =
     useBarcodeCamera({ isActive: true, includeFront: true, onRead: handleRead });
 
+  useEffect(
+    () =>
+      connectRealtime({
+        onLicenseRequest: setLicenseRequest,
+        onReady: () => {},
+        onDisconnect: () => {},
+      }),
+    [],
+  );
+
+  useEffect(() => {
+    if (!licenseRequest) return;
+    let active = true;
+
+    async function capture(requestId: string) {
+      playChime(true);
+      for (let left = LICENSE_SECONDS; left > 0; left--) {
+        setLicenseStatus(getLicenseStatus(left));
+        await wait(1_000);
+        if (!active) return;
+      }
+      try {
+        const video = videoRef.current;
+        if (!video?.videoWidth) throw new Error("La cámara no está lista");
+        const photo = toPhoto(
+          toCanvas(video, video.videoWidth, video.videoHeight),
+        );
+        const { delivered } = await sendLicense(requestId, photo);
+        if (active) setLicenseStatus(delivered ? LICENSE_SENT : LICENSE_FAILED);
+      } catch (cause) {
+        console.error(cause);
+        if (active) setLicenseStatus(LICENSE_FAILED);
+      }
+      await wait(LICENSE_RESULT_MS);
+      if (!active) return;
+      setLicenseStatus(null);
+      setLicenseRequest(null);
+    }
+
+    capture(licenseRequest);
+    return () => {
+      active = false;
+    };
+  }, [licenseRequest, videoRef]);
+
   useEffect(() => {
     if (hasCamera) return;
     const timer = setTimeout(retry, CAMERA_RETRY_MS);
     return () => clearTimeout(timer);
   }, [hasCamera, retry]);
 
-  const shown = hasCamera ? status : NO_CAMERA;
+  const shown = hasCamera ? (licenseStatus ?? status) : NO_CAMERA;
   // De frente, la persona se mueve como ante un espejo.
   const isMirrored =
     camera?.stream.getVideoTracks()[0].getSettings().facingMode === "user";

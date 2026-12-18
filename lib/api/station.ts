@@ -1,9 +1,11 @@
 import type { ScannedDocument } from "@/lib/documents/parse";
 import { apiFetch } from "./client";
+import { JPEG_PREFIX } from "./visits";
 
 /** Un DNI que alguien acercó al puesto de la entrada. */
 export type StationReading = {
   id: string;
+  stationId: number;
   /** Nombre del puesto. */
   station: string;
   readAt: string;
@@ -12,7 +14,13 @@ export type StationReading = {
   lastName: string;
 };
 
-/** Manda solo los datos, nunca la imagen. `delivered` es falso si no hay ningún guardia conectado. */
+export type StationLicense = {
+  requestId: string;
+  /** JPEG en base64, sin el prefijo de data URL. */
+  photo: string;
+};
+
+/** Manda solo los datos, nunca la imagen del DNI. `delivered` es falso si no hay ningún guardia conectado. */
 export const sendReading = ({
   documentId,
   firstName,
@@ -21,4 +29,20 @@ export const sendReading = ({
   apiFetch<{ delivered: boolean }>("/api/station/readings", {
     method: "POST",
     body: JSON.stringify({ document: documentId, firstName, lastName }),
+  });
+
+/** El puesto le pide el carnet a quien está en la entrada; la foto llega después, en vivo. */
+export const requestLicense = (stationId: number) =>
+  apiFetch<{ requestId: string }>(
+    `/api/station/${stationId}/license-requests`,
+    { method: "POST" },
+  );
+
+export const sendLicense = (requestId: string, photo: string) =>
+  apiFetch<{ delivered: boolean }>("/api/station/licenses", {
+    method: "POST",
+    body: JSON.stringify({
+      requestId,
+      photo: photo.replace(JPEG_PREFIX, ""),
+    }),
   });

@@ -46,7 +46,7 @@ type Step =
 
 type AccessFlowProps = {
   /** Si ya se leyó en el puesto de la entrada, no hace falta escanear. */
-  arrival?: { station: string; document: ScannedDocument };
+  arrival?: { stationId: number; station: string; document: ScannedDocument };
   onClose: () => void;
 };
 
@@ -58,7 +58,13 @@ export function AccessFlow({ arrival, onClose }: AccessFlowProps) {
   const { visits, rejectVisit, checkInVisit, checkOutVisit, addManualVisit } =
     useGuardVisits();
   const [step, setStep] = useState<Step>(
-    arrival ? { type: "arrival", ...arrival } : { type: "scan" },
+    arrival
+      ? {
+          type: "arrival",
+          station: arrival.station,
+          document: arrival.document,
+        }
+      : { type: "scan" },
   );
 
   function findArrival(
@@ -170,6 +176,7 @@ export function AccessFlow({ arrival, onClose }: AccessFlowProps) {
         <VisitCompareDialog
           visit={step.visit}
           scanned={step.document}
+          stationId={arrival?.stationId}
           onConfirm={(vehicle) => checkInVisit(step.visit.id, vehicle)}
           onReject={async (note) => {
             // Si falló, el motivo aparece arriba en la pantalla.
@@ -261,6 +268,7 @@ export function AccessFlow({ arrival, onClose }: AccessFlowProps) {
       return (
         <ManualEntryModal
           initial={step.document}
+          stationId={arrival?.stationId}
           history={describeHistory(step.history)}
           onClose={onClose}
           onSubmit={addManualVisit}

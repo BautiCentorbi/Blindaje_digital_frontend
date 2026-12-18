@@ -166,7 +166,7 @@ export const fetchVisitorHistory = (document: string) =>
 export const fetchResidents = () =>
   apiFetch<ResidentOption[]>("/api/residents");
 
-const JPEG_PREFIX = "data:image/jpeg;base64,";
+export const JPEG_PREFIX = "data:image/jpeg;base64,";
 const toPayload = ({ plate, licensePhoto }: VehicleEntry) => ({
   plate,
   licensePhoto: licensePhoto.replace(JPEG_PREFIX, ""),

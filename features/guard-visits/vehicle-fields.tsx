@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { JPEG_PREFIX } from "@/lib/api/visits";
 import { fileToCanvas, findLicenseOwner, toPhoto } from "@/lib/documents/read";
+import { useStationLicense } from "@/shared/hooks/use-station-license";
 import { PhotoPreview } from "./photo-preview";
 
 export type VehicleDraft = {
@@ -22,8 +24,13 @@ type VehicleFieldsProps = {
   people: Person[];
   /** Foto del DNI tomada al leerlo. Nunca sale de este dispositivo. */
   documentPhoto?: string;
+  /** Si la persona está en el puesto de la entrada, la foto del carnet la saca el puesto. */
+  stationId?: number;
+  /** El carnet ya se registró al pedir la autorización y se está cargando. */
+  hasStoredLicense?: boolean;
   value: VehicleDraft;
-  onChange: (value: VehicleDraft) => void;
+  /** Recibe el cambio y no el valor final: la foto puede llegar mientras se escribe la patente. */
+  onChange: (update: (current: VehicleDraft) => VehicleDraft) => void;
 };
 
 export const isValidPlate = (plate: string) =>
@@ -33,18 +40,28 @@ export const isValidPlate = (plate: string) =>
 export function VehicleFields({
   people,
   documentPhoto,
+  stationId,
+  hasStoredLicense = false,
   value,
   onChange,
 }: VehicleFieldsProps) {
-  const [ownDocumentPhoto, setOwnDocumentPhoto] = useState(documentPhoto);
+  const [ownDocumentPhoto, setOwnDocumentPhoto] = useState<string>();
   const [check, setCheck] = useState<Check | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function handleLicense(file: File) {
+  const station = useStationLicense(
+    stationId,
+    !hasStoredLicense && !value.licensePhoto,
+    async (photo) =>
+      handleLicense(await (await fetch(JPEG_PREFIX + photo)).blob()),
+  );
+
+  async function handleLicense(file: Blob) {
     setError(null);
     try {
       const canvas = await fileToCanvas(file);
-      onChange({ ...value, licensePhoto: toPhoto(canvas) });
+      const licensePhoto = toPhoto(canvas);
+      onChange((current) => ({ ...current, licensePhoto }));
       setCheck({ state: "reading" });
       // El número de carnet es el DNI.
       const owner = await findLicenseOwner(
@@ -79,19 +96,48 @@ export function VehicleFields({
           autoComplete="off"
           maxLength={12}
           value={value.plate}
-          onChange={(event) =>
-            onChange({ ...value, plate: event.target.value.toUpperCase() })
-          }
+          onChange={(event) => {
+            const plate = event.target.value.toUpperCase();
+            onChange((current) => ({ ...current, plate }));
+          }}
           className="h-12 w-full rounded-2xl border border-[#dddde6] bg-white px-4 text-base font-normal text-[#1f1f24] outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10"
         />
       </label>
 
-      <div className="grid grid-cols-2 items-end gap-3">
-        <PhotoSlot
-          label="DNI"
-          photo={ownDocumentPhoto}
-          onSelect={handleDocument}
-        />
+      {stationId === undefined ? null : (
+        <div className="rounded-2xl bg-violet-50 p-4">
+          <p role="status" className="text-sm leading-6 text-violet-950">
+            {station.isWaiting
+              ? "El puesto le está pidiendo el carnet. La foto aparece acá sola."
+              : "Si la foto no se ve bien, pedile al puesto que saque otra."}
+          </p>
+          {station.error ? (
+            <p role="alert" className="mt-1 text-sm font-medium text-red-700">
+              {station.error}
+            </p>
+          ) : null}
+          <button
+            type="button"
+            disabled={station.isWaiting}
+            onClick={station.ask}
+            className="mt-3 min-h-12 w-full rounded-2xl border border-violet-300 bg-white px-4 text-sm font-medium text-[#6D28D9] transition hover:bg-violet-100 disabled:opacity-60"
+          >
+            {station.isWaiting ? "Esperando la foto..." : "Pedir el carnet en el puesto"}
+          </button>
+        </div>
+      )}
+
+      <div
+        className={`grid items-end gap-3 ${stationId === undefined ? "grid-cols-2" : ""}`}
+      >
+        {/* Desde la garita no se puede fotografiar, y la del DNI no sale del puesto. */}
+        {stationId === undefined ? (
+          <PhotoSlot
+            label="DNI"
+            photo={ownDocumentPhoto ?? documentPhoto}
+            onSelect={handleDocument}
+          />
+        ) : null}
         <PhotoSlot
           label="Carnet de conducir"
           photo={value.licensePhoto}

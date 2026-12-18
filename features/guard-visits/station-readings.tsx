@@ -99,6 +99,7 @@ function Readings() {
         <AccessFlow
           key={current.id}
           arrival={{
+            stationId: current.stationId,
             station: current.station,
             document: {
               documentId: current.document,

@@ -1,4 +1,6 @@
-const STORAGE_KEY = "blindaje-digital-camera";
+// El puesto puede usar la frontal; la guardia, en el mismo teléfono, necesita la trasera.
+const getStorageKey = (includeFront: boolean) =>
+  includeFront ? "blindaje-digital-station-camera" : "blindaje-digital-camera";
 // Con algo de zoom el DNI se lee desde más lejos, donde el teléfono sí enfoca.
 const INITIAL_ZOOM = 1.5;
 
@@ -24,6 +26,9 @@ const getTrack = (stream: MediaStream) => stream.getVideoTracks()[0];
 
 const getCapabilities = (stream: MediaStream): CameraCapabilities =>
   getTrack(stream).getCapabilities?.() ?? {};
+
+const isFront = (stream: MediaStream) =>
+  getTrack(stream).getSettings().facingMode === "user";
 
 const canFocus = (stream: MediaStream) =>
   getCapabilities(stream).focusMode?.includes("continuous") ?? false;
@@ -64,8 +69,8 @@ export const setZoom = (stream: MediaStream, zoom: number) =>
   apply(stream, { zoom });
 
 /** Recuerda la cámara que funcionó mejor en este dispositivo. */
-export const rememberCamera = (id: string) =>
-  localStorage.setItem(STORAGE_KEY, id);
+export const rememberCamera = (id: string, includeFront = false) =>
+  localStorage.setItem(getStorageKey(includeFront), id);
 
 /** El navegador puede entregar la gran angular, que no enfoca de cerca: busca otra que sí. */
 async function findFocusingCamera() {
@@ -90,10 +95,15 @@ export async function openCamera(
   requestedId?: string,
   includeFront = false,
 ): Promise<OpenCamera> {
-  const id = requestedId ?? localStorage.getItem(STORAGE_KEY);
-  const stream = id
+  const id = requestedId ?? localStorage.getItem(getStorageKey(includeFront));
+  let stream = id
     ? await requestById(id).catch(findFocusingCamera)
     : await findFocusingCamera();
+  // Una frontal recordada de antes: solo vale si la acaban de elegir.
+  if (id && !requestedId && !includeFront && isFront(stream)) {
+    stopCamera(stream);
+    stream = await findFocusingCamera();
+  }
 
   if (canFocus(stream)) await apply(stream, { focusMode: "continuous" });
 

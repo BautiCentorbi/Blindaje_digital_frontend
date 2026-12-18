@@ -20,9 +20,18 @@ function getType({ role, unit }: Account) {
 export const getAccountName = ({ fullName, members }: Account) =>
   members.find(({ isOwner }) => isOwner)?.fullName ?? fullName;
 
+const CANNOT_UNDO =
+  "No se puede deshacer. El historial de visitas y la Bitácora se conservan.";
+
+const getDeleteMessage = (account: Account) =>
+  account.role === "RESIDENT"
+    ? `Se elimina ${getType(account)}, de ${getAccountName(account)}, con todas sus personas. Nadie de la casa puede volver a entrar a la app y se cancelan sus visitas pendientes. ${CANNOT_UNDO}`
+    : `Se elimina la cuenta de ${getAccountName(account)} y pierde el acceso ahora mismo. ${CANNOT_UNDO}`;
+
 type Confirmation = {
   message: string;
   label: string;
+  isDanger?: boolean;
   action: () => Promise<void>;
 };
 
@@ -31,6 +40,7 @@ type AccountRowProps = {
   onResetPassword: () => Promise<void>;
   onSetActive: (active: boolean) => Promise<void>;
   onResetPin: (member: HouseholdMember) => Promise<void>;
+  onDelete: () => Promise<void>;
 };
 
 export function AccountRow({
@@ -38,6 +48,7 @@ export function AccountRow({
   onResetPassword,
   onSetActive,
   onResetPin,
+  onDelete,
 }: AccountRowProps) {
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [isBusy, setIsBusy] = useState(false);
@@ -110,6 +121,19 @@ export function AccountRow({
               Reactivar
             </RowAction>
           )}
+          <RowAction
+            danger
+            onClick={() =>
+              setConfirmation({
+                message: getDeleteMessage(account),
+                label: "Eliminar para siempre",
+                isDanger: true,
+                action: onDelete,
+              })
+            }
+          >
+            Eliminar
+          </RowAction>
         </div>
       </div>
 
@@ -157,7 +181,7 @@ export function AccountRow({
               type="button"
               disabled={isBusy}
               onClick={() => run(confirmation.action)}
-              className="min-h-11 rounded-2xl bg-[#18181b] px-4 text-sm font-medium text-white disabled:opacity-60"
+              className={`min-h-11 rounded-2xl px-4 text-sm font-medium text-white disabled:opacity-60 ${confirmation.isDanger ? "bg-red-700" : "bg-[#18181b]"}`}
             >
               {confirmation.label}
             </button>

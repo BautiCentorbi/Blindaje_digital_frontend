@@ -45,7 +45,7 @@ export function toCanvas(
   return canvas;
 }
 
-export async function fileToCanvas(file: File) {
+export async function fileToCanvas(file: Blob) {
   const image = await createImageBitmap(file);
   return toCanvas(image, image.width, image.height, MAX_FILE_WIDTH);
 }

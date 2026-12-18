@@ -2,7 +2,7 @@ import type { VisitItem } from "@/lib/mocks/visits.mock";
 import { getToken } from "@/lib/auth/auth-storage";
 import type { LogEntry } from "./log";
 import { API_BASE, renewSession } from "./client";
-import type { StationReading } from "./station";
+import type { StationLicense, StationReading } from "./station";
 import { mapBackendVisit, type BackendVisit } from "./visits";
 
 type Handlers = {
@@ -11,6 +11,10 @@ type Handlers = {
   onLog?: (entry: LogEntry) => void;
   /** DNI leído en el puesto de la entrada; solo lo reciben los guardias. */
   onReading?: (reading: StationReading) => void;
+  /** Foto del carnet que pidió este guardia. */
+  onLicense?: (license: StationLicense) => void;
+  /** Un guardia pide el carnet; solo lo recibe el puesto. */
+  onLicenseRequest?: (requestId: string) => void;
   /** Se llama en cada conexión: es el momento de recuperar lo que se perdió. */
   onReady: () => void;
   onDisconnect: () => void;
@@ -24,6 +28,8 @@ export function connectRealtime({
   onVisit,
   onLog,
   onReading,
+  onLicense,
+  onLicenseRequest,
   onReady,
   onDisconnect,
 }: Handlers) {
@@ -50,6 +56,8 @@ export function connectRealtime({
         visit?: BackendVisit;
         entry?: LogEntry;
         reading?: StationReading;
+        license?: StationLicense;
+        requestId?: string;
       };
       if (message.type === "ready") {
         attempts = 0;
@@ -60,6 +68,10 @@ export function connectRealtime({
         onLog?.(message.entry);
       } else if (message.reading) {
         onReading?.(message.reading);
+      } else if (message.license) {
+        onLicense?.(message.license);
+      } else if (message.requestId) {
+        onLicenseRequest?.(message.requestId);
       }
     };
 
