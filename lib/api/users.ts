@@ -2,7 +2,12 @@ import { saveTokens, type SessionTokens } from "@/lib/auth/auth-storage";
 import type { HouseholdMember } from "./household";
 import { apiFetch } from "./client";
 
-export type AccountRole = "RESIDENT" | "GUARD" | "SUPERVISOR" | "STATION";
+export type AccountRole =
+  | "RESIDENT"
+  | "GUARD"
+  | "SUPERVISOR"
+  | "STATION"
+  | "ADMIN";
 
 export type Account = {
   id: number;

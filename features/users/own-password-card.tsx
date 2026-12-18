@@ -22,7 +22,7 @@ export function OwnPasswordCard() {
       <p role="status" className="mt-1 text-sm leading-6 text-[#666670]">
         {isChanged
           ? "Se cambió. Tus sesiones en otros dispositivos quedaron cerradas."
-          : "Guardala bien: nadie más la puede restablecer."}
+          : "Si la olvidás, otro administrador te puede generar una nueva. Si sos el único, creá otro en Cuenta nueva."}
       </p>
       <button
         type="button"

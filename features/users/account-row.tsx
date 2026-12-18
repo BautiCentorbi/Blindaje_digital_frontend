@@ -9,6 +9,7 @@ const staffNames = {
   GUARD: "Guardia",
   SUPERVISOR: "Supervisor",
   STATION: "Puesto de lectura",
+  ADMIN: "Administrador",
 };
 
 function getType({ role, unit }: Account) {

@@ -9,6 +9,7 @@ const roles: { value: AccountRole; label: string }[] = [
   { value: "GUARD", label: "Guardia" },
   { value: "SUPERVISOR", label: "Supervisor" },
   { value: "STATION", label: "Puesto de lectura" },
+  { value: "ADMIN", label: "Administrador" },
 ];
 
 const nameLabels: Record<AccountRole, string> = {
@@ -16,6 +17,7 @@ const nameLabels: Record<AccountRole, string> = {
   GUARD: "Nombre y apellido",
   SUPERVISOR: "Nombre y apellido",
   STATION: "Nombre del puesto",
+  ADMIN: "Nombre y apellido",
 };
 
 const labelClass = "block text-sm font-medium text-[#2f2f37]";
@@ -91,6 +93,14 @@ export function AccountForm({ onCreated }: AccountFormProps) {
           Un celular, tablet o PC con cámara, fijo en la entrada. Lee el DNI y
           abre el ingreso en la pantalla del guardia. No puede ver ni autorizar
           nada.
+        </p>
+      ) : null}
+
+      {role === "ADMIN" ? (
+        <p className="text-sm leading-6 text-[#4f4f59]">
+          Puede hacer todo lo que hacés vos, incluso generarte una contraseña
+          nueva si olvidás la tuya, suspenderte o eliminarte. Creala solo para
+          alguien de confianza.
         </p>
       ) : null}
 

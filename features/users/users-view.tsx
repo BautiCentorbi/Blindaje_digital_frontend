@@ -118,6 +118,10 @@ function UsersManager() {
       ),
     },
     {
+      title: "Administración",
+      accounts: visible.filter(({ role }) => role === "ADMIN"),
+    },
+    {
       title: "Puestos de lectura",
       accounts: visible.filter(({ role }) => role === "STATION"),
     },
