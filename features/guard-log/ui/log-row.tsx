@@ -7,6 +7,11 @@ import {
   LogOut,
   MessageCircleQuestion,
   NotebookPen,
+  KeyRound,
+  UserMinus,
+  UserPlus,
+  UserX,
+  UserCheck,
   X,
 } from "lucide-react";
 import { formatUnit } from "@/lib/units";
@@ -101,6 +106,50 @@ const typeInfo: Record<
     icon: NotebookPen,
     tone: "waiting",
   },
+  ACCOUNT_CREATED: {
+    label: "Cuenta creada",
+    action: "Creó",
+    icon: UserPlus,
+    tone: "positive",
+  },
+  ACCOUNT_SUSPENDED: {
+    label: "Cuenta suspendida",
+    action: "Suspendió",
+    icon: UserX,
+    tone: "negative",
+  },
+  ACCOUNT_REACTIVATED: {
+    label: "Cuenta reactivada",
+    action: "Reactivó",
+    icon: UserCheck,
+    tone: "positive",
+  },
+  ACCOUNT_DELETED: {
+    label: "Cuenta eliminada",
+    action: "Eliminó",
+    icon: UserMinus,
+    tone: "negative",
+  },
+  ACCOUNT_PASSWORD_RESET: {
+    label: "Contraseña nueva",
+    action: "Generó",
+    icon: KeyRound,
+    tone: "waiting",
+  },
+  ACCOUNT_PIN_RESET: {
+    label: "PIN nuevo",
+    action: "Generó",
+    icon: KeyRound,
+    tone: "waiting",
+  },
+};
+
+const accountTypes: Record<string, string> = {
+  RESIDENT: "Residencia",
+  GUARD: "Guardia",
+  SUPERVISOR: "Supervisor",
+  STATION: "Puesto de lectura",
+  ADMIN: "Administrador",
 };
 
 const roleNames: Record<string, string> = {
@@ -115,8 +164,13 @@ function getContext({
   unit,
   vehiclePlate,
   companionCount,
+  accountRole,
 }: LogEntry) {
+  // En las cuentas de personal no hay residencia: se dice el tipo.
+  const account =
+    accountRole && accountRole !== "RESIDENT" ? accountTypes[accountRole] : null;
   return [
+    account,
     residence,
     unit ? formatUnit(unit) : null,
     vehiclePlate ? `Patente ${vehiclePlate.toUpperCase()}` : null,

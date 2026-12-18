@@ -74,6 +74,8 @@ export function LogList({ group }: { group?: LogGroup }) {
             ? "Cargando registros..."
             : group === "notes"
               ? "Todavía no hay novedades."
+              : group === "accounts"
+                ? "Todavía no hay cambios de cuentas. Cada alta, suspensión, eliminación y clave nueva aparece acá."
               : "Todavía no hay registros. Cada pedido, respuesta, ingreso y egreso aparece acá solo."}
         </p>
       ) : null}

@@ -12,7 +12,13 @@ export type LogType =
   | "VISIT_EXITED"
   | "RESIDENT_ENTERED"
   | "RESIDENT_EXITED"
-  | "GUARD_NOTE";
+  | "GUARD_NOTE"
+  | "ACCOUNT_CREATED"
+  | "ACCOUNT_SUSPENDED"
+  | "ACCOUNT_REACTIVATED"
+  | "ACCOUNT_DELETED"
+  | "ACCOUNT_PASSWORD_RESET"
+  | "ACCOUNT_PIN_RESET";
 
 export type LogEntry = {
   id: number;
@@ -30,9 +36,12 @@ export type LogEntry = {
   /** Vacío si lo hizo el sistema. */
   actorName: string | null;
   actorRole: string | null;
+  /** En los cambios de cuentas, el tipo de la cuenta afectada. */
+  accountRole: string | null;
 };
 
-export type LogGroup = "access" | "requests" | "notes";
+/** "accounts" solo lo ve la administración. */
+export type LogGroup = "access" | "requests" | "notes" | "accounts";
 
 /** Registros por página; si llegan menos, no hay más. */
 export const LOG_PAGE_SIZE = 50;
@@ -46,6 +55,7 @@ const ACCESS: LogType[] = [
 
 function groupOf(type: LogType): LogGroup {
   if (type === "GUARD_NOTE") return "notes";
+  if (type.startsWith("ACCOUNT_")) return "accounts";
   return ACCESS.includes(type) ? "access" : "requests";
 }
 

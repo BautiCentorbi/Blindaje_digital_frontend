@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { LogGroup } from "@/lib/api/log";
+import { useAuth } from "@/lib/auth/auth-context";
 import { GuardNoteButton } from "./guard-note-button";
 import { LogList } from "./log-list";
 
@@ -11,9 +12,13 @@ const filters: { label: string; group?: LogGroup }[] = [
   { label: "Pedidos y respuestas", group: "requests" },
   { label: "Novedades", group: "notes" },
 ];
+const ACCOUNTS = { label: "Cuentas", group: "accounts" as const };
 
 export function GuardLogView() {
   const [group, setGroup] = useState<LogGroup>();
+  const { user } = useAuth();
+  const shown =
+    user?.role === "admin_global" ? [...filters, ACCOUNTS] : filters;
 
   return (
     <section className="mx-auto max-w-3xl space-y-6">
@@ -22,7 +27,7 @@ export function GuardLogView() {
       </div>
 
       <div role="group" aria-label="Filtrar registros" className="flex flex-wrap gap-2">
-        {filters.map((filter) => {
+        {shown.map((filter) => {
           const isActive = filter.group === group;
           return (
             <button
