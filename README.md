@@ -20,6 +20,14 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Screen tests
+
+```bash
+npm run test:e2e
+```
+
+Needs PostgreSQL running, Bun, Chrome, and the API repository in `../blindaje-digital-api`. The tests create their own database and never touch real accounts. Details in `AGENTS.md`.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

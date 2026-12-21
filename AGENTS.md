@@ -196,9 +196,13 @@ Run the most relevant commands after changes when possible:
 ```bash
 npm run lint
 npm run build
+npm run test:e2e
 ```
 
 Use `npm run build` for route, type, or integration-sensitive changes.
+Use `npm run test:e2e` for changes to screens or flows. It opens the installed Chrome and walks through the main flows (`e2e/`) on computer and phone sizes.
+It needs PostgreSQL running, Bun, and the API repository in `../blindaje-digital-api` (or `API_DIR`). It uses its own database, ports, and build folder, so the app can stay open.
+Run part of it with `npm run test:e2e -- visitas --project=celular`. When a flow changes, update its test in the same change.
 If a command cannot be run, state that clearly in the final report.
 
 For frontend-heavy changes, also verify:
