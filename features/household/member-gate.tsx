@@ -63,7 +63,14 @@ function MemberPicker() {
             Vas a poder sumar al resto de tu casa. Cada persona responde con su
             PIN y queda registrado quién autorizó cada ingreso.
           </p>
-          <MemberForm submitLabel="Crear y entrar" onAdded={enter} />
+          <MemberForm
+            submitLabel="Crear y entrar"
+            onAdded={enter}
+            // Si llegó a crearse, aparece en la lista y entra con su PIN.
+            onFailed={() =>
+              fetchMembers().then(setMembers).catch(console.error)
+            }
+          />
         </>
       ) : selected ? (
         <PinForm

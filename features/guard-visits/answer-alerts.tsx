@@ -10,12 +10,14 @@ const headlines: Partial<Record<VisitItem["status"], string>> = {
   approved: "Ingreso autorizado",
   rejected: "Ingreso rechazado",
   expired: "Nadie respondió",
+  cancelled: "Pedido cancelado",
 };
 
 function describe(visit: VisitItem) {
   const trip = `${visit.visitorName}, a ${visit.destination}.`;
   if (visit.status === "approved") return `${trip} Autorizó ${visit.decidedBy}.`;
   if (visit.status === "rejected") return `${trip} Rechazó ${visit.decidedBy}.`;
+  if (visit.status === "cancelled") return `${trip} No puede entrar.`;
   return `${trip} El pedido venció y no puede entrar.`;
 }
 

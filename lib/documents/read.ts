@@ -19,12 +19,21 @@ const PHOTO_QUALITY = 0.7;
 
 let barcodeReader: Promise<typeof import("zxing-wasm/reader")> | null = null;
 
+async function importBarcodeReader() {
+  const reader = await import("zxing-wasm/reader");
+  // Cada intento pasa una función nueva: con la misma, la librería repite la carga que falló.
+  await reader.prepareZXingModule({
+    overrides: { locateFile: (file: string) => `${FILES}/${file}` },
+    fireImmediately: true,
+  });
+  return reader;
+}
+
 function loadBarcodeReader() {
-  barcodeReader ??= import("zxing-wasm/reader").then((reader) => {
-    reader.prepareZXingModule({
-      overrides: { locateFile: (file: string) => `${FILES}/${file}` },
-    });
-    return reader;
+  barcodeReader ??= importBarcodeReader().catch((cause) => {
+    // Pudo ser la conexión: la próxima vez se carga de nuevo.
+    barcodeReader = null;
+    throw cause;
   });
   return barcodeReader;
 }

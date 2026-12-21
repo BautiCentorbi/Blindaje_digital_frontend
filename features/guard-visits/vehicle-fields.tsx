@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { JPEG_PREFIX } from "@/lib/api/visits";
 import { fileToCanvas, findLicenseOwner, toPhoto } from "@/lib/documents/read";
 import { useStationLicense } from "@/shared/hooks/use-station-license";
@@ -48,6 +48,8 @@ export function VehicleFields({
   const [ownDocumentPhoto, setOwnDocumentPhoto] = useState<string>();
   const [check, setCheck] = useState<Check | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** Leer el carnet tarda: si ya hay otra foto, el resultado de la anterior no vale. */
+  const lastPhoto = useRef(0);
 
   const station = useStationLicense(
     stationId,
@@ -57,9 +59,12 @@ export function VehicleFields({
   );
 
   async function handleLicense(file: Blob) {
+    const photo = ++lastPhoto.current;
+    const isCurrent = () => photo === lastPhoto.current;
     setError(null);
     try {
       const canvas = await fileToCanvas(file);
+      if (!isCurrent()) return;
       const licensePhoto = toPhoto(canvas);
       onChange((current) => ({ ...current, licensePhoto }));
       setCheck({ state: "reading" });
@@ -68,10 +73,12 @@ export function VehicleFields({
         canvas,
         people.map(({ document }) => document).filter(Boolean),
       );
+      if (!isCurrent()) return;
       const person = people.find(({ document }) => document === owner);
       setCheck(person ? { state: "match", person } : { state: "unknown" });
     } catch (cause) {
       console.error(cause);
+      if (!isCurrent()) return;
       setCheck({ state: "unknown" });
       setError("No se pudo procesar la foto. Probá sacarla de nuevo.");
     }

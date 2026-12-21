@@ -14,9 +14,11 @@ type MemberFormProps = {
   submitLabel: string;
   /** Recibe también el PIN, para poder entrar directo después del alta. */
   onAdded: (member: HouseholdMember, pin: string) => void | Promise<void>;
+  /** Falló el alta o lo que sigue: la persona pudo quedar creada igual. */
+  onFailed?: () => void;
 };
 
-export function MemberForm({ submitLabel, onAdded }: MemberFormProps) {
+export function MemberForm({ submitLabel, onAdded, onFailed }: MemberFormProps) {
   const [fullName, setFullName] = useState("");
   const [relationship, setRelationship] = useState("");
   const [documentId, setDocumentId] = useState("");
@@ -48,6 +50,7 @@ export function MemberForm({ submitLabel, onAdded }: MemberFormProps) {
       await onAdded(member, pin);
     } catch (cause) {
       setError(getErrorMessage(cause));
+      onFailed?.();
     } finally {
       setIsSaving(false);
     }

@@ -53,10 +53,22 @@ type AccessFlowProps = {
 const secondaryButton =
   "min-h-12 w-full rounded-2xl border border-[#e4e4ea] bg-white px-4 text-sm font-medium text-[#4f4f59]";
 
+const closedReasons: Partial<Record<VisitItem["status"], string>> = {
+  expired:
+    "Nadie de la casa respondió a tiempo. Para insistir, leé el DNI de nuevo.",
+  cancelled: "El pedido se canceló.",
+};
+
 /** Con el DNI en la mano: decide si es un residente, una visita ya autorizada o alguien nuevo. */
 export function AccessFlow({ arrival, onClose }: AccessFlowProps) {
-  const { visits, rejectVisit, checkInVisit, checkOutVisit, addManualVisit } =
-    useGuardVisits();
+  const {
+    visits,
+    getLatest,
+    rejectVisit,
+    checkInVisit,
+    checkOutVisit,
+    addManualVisit,
+  } = useGuardVisits();
   const [step, setStep] = useState<Step>(
     arrival
       ? {
@@ -70,8 +82,9 @@ export function AccessFlow({ arrival, onClose }: AccessFlowProps) {
   function findArrival(
     document: ScannedDocument,
     history: VisitorHistory,
+    list: VisitItem[],
   ): Step {
-    const own = visits.filter(
+    const own = list.filter(
       (visit) => visit.documentId === document.documentId,
     );
     const authorized = own
@@ -86,6 +99,9 @@ export function AccessFlow({ arrival, onClose }: AccessFlowProps) {
   }
 
   async function handleRead(scanned: ScannedDocument) {
+    const latest = getLatest();
+    // Para un residente no hace falta: si falla, se avisa recién al usarla.
+    latest.catch(() => {});
     const [residents, history] = await Promise.all([
       identifyResident(scanned.documentId),
       fetchVisitorHistory(scanned.documentId),
@@ -96,7 +112,8 @@ export function AccessFlow({ arrival, onClose }: AccessFlowProps) {
       setStep({ type: "resident", residents, document });
       return;
     }
-    const inside = visits.find(
+    const list = await latest;
+    const inside = list.find(
       (visit) =>
         visit.status === "checked_in" &&
         visit.documentId === document.documentId,
@@ -104,7 +121,7 @@ export function AccessFlow({ arrival, onClose }: AccessFlowProps) {
     setStep(
       inside
         ? { type: "inside", visit: inside, document, history }
-        : findArrival(document, history),
+        : findArrival(document, history, list),
     );
   }
 
@@ -162,7 +179,7 @@ export function AccessFlow({ arrival, onClose }: AccessFlowProps) {
             </ActionButton>
             <button
               type="button"
-              onClick={() => setStep(findArrival(step.document, step.history))}
+              onClick={() => setStep(findArrival(step.document, step.history, visits))}
               className={secondaryButton}
             >
               Está entrando de nuevo
@@ -219,9 +236,7 @@ export function AccessFlow({ arrival, onClose }: AccessFlowProps) {
         return (
           <StepDialog title="No puede entrar" onClose={onClose}>
             <p className="mt-2 text-sm leading-6 text-[#666670]">
-              {current.status === "expired"
-                ? "Nadie de la casa respondió a tiempo. Para insistir, leé el DNI de nuevo."
-                : "El ingreso fue rechazado."}
+              {closedReasons[current.status] ?? "El ingreso fue rechazado."}
             </p>
             <button
               type="button"

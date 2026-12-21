@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { SidebarContent } from "./sidebar";
 
@@ -8,6 +8,16 @@ import { SidebarContent } from "./sidebar";
 export function MobileNavigation() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [isOpen, setIsOpen] = useState(false);
+
+  // En pantallas grandes el panel no se ve, pero abierto seguiría bloqueando la página.
+  useEffect(() => {
+    const isLarge = window.matchMedia("(min-width: 64rem)");
+    const handleChange = () => {
+      if (isLarge.matches) dialogRef.current?.close();
+    };
+    isLarge.addEventListener("change", handleChange);
+    return () => isLarge.removeEventListener("change", handleChange);
+  }, []);
 
   function open() {
     setIsOpen(true);

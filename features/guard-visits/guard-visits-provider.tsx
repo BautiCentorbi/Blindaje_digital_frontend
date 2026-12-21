@@ -29,6 +29,8 @@ const RECENT_MS = 60 * 60_000;
 type GuardVisitsContextValue = {
   /** Todas las abiertas y las cerradas recientes; para las demás está la búsqueda. */
   visits: VisitItem[];
+  /** Pide la lista al servidor: la de pantalla puede no haber cargado todavía. */
+  getLatest: () => Promise<VisitItem[]>;
   hasMore: boolean;
   isLoadingMore: boolean;
   loadMore: () => void;
@@ -82,6 +84,7 @@ export function GuardVisitsProvider({ children }: { children: ReactNode }) {
     isLive,
     error,
     clearError,
+    getLatest,
     runAction,
     hasMore,
     isLoadingMore,
@@ -90,15 +93,19 @@ export function GuardVisitsProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({
       visits,
+      getLatest,
       hasMore,
       isLoadingMore,
       loadMore,
       isLive,
       answeredIds,
       dismissAnswer,
-      rejectVisit: (visitId: string, note: string) => {
+      rejectVisit: async (visitId: string, note: string) => {
         rejectedHere.current.add(visitId);
-        return runAction(() => rejectVisit(visitId, note));
+        const done = await runAction(() => rejectVisit(visitId, note));
+        // Si falló, todavía puede rechazarla la casa: de eso sí hay que avisar.
+        if (!done) rejectedHere.current.delete(visitId);
+        return done;
       },
       checkInVisit: (visitId: string, vehicle?: VehicleEntry | null) =>
         runAction(() => registerEntry(visitId, vehicle)),
@@ -111,6 +118,7 @@ export function GuardVisitsProvider({ children }: { children: ReactNode }) {
     [
       error,
       visits,
+      getLatest,
       hasMore,
       isLoadingMore,
       loadMore,
