@@ -9,7 +9,10 @@ import {
   resetMemberPin,
   resetPassword,
   setAccountActive,
+  setOwner,
+  updateAccount,
   type Account,
+  type AccountChanges,
 } from "@/lib/api/users";
 import { useAuth } from "@/lib/auth/auth-context";
 import { formatUnit } from "@/lib/units";
@@ -80,6 +83,35 @@ function UsersManager() {
       setAccounts((list) =>
         (list ?? []).map((item) =>
           item.id === account.id ? { ...item, status } : item,
+        ),
+      );
+    });
+
+  // Sin run: el error se muestra junto al formulario, que queda abierto.
+  async function handleEdit(account: Account, changes: AccountChanges) {
+    const updated = await updateAccount(account.id, changes);
+    setAccounts((list) =>
+      (list ?? []).map((item) =>
+        item.id === account.id ? { ...item, ...updated } : item,
+      ),
+    );
+  }
+
+  const handleSetOwner = (account: Account, member: HouseholdMember) =>
+    run(async () => {
+      await setOwner(account.id, member.id);
+      setAccounts((list) =>
+        (list ?? []).map((item) =>
+          item.id === account.id
+            ? {
+                ...item,
+                fullName: member.fullName,
+                members: item.members.map((other) => ({
+                  ...other,
+                  isOwner: other.id === member.id,
+                })),
+              }
+            : item,
         ),
       );
     });
@@ -169,6 +201,8 @@ function UsersManager() {
                 onSetActive={(active) => handleSetActive(account, active)}
                 onResetPin={(member) => handleResetPin(account, member)}
                 onDelete={() => handleDelete(account)}
+                onEdit={(changes) => handleEdit(account, changes)}
+                onSetOwner={(member) => handleSetOwner(account, member)}
               />
             ))}
           </ul>

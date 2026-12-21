@@ -26,6 +26,9 @@ export type NewAccountInput = {
   unit?: string;
 };
 
+/** Solo lo que cambió: lo que no se manda queda como está. */
+export type AccountChanges = { fullName?: string; unit?: string };
+
 const USERS = "/api/users";
 
 const post = <T>(path: string, body?: unknown) =>
@@ -45,6 +48,13 @@ export const setAccountActive = (id: number, active: boolean) =>
   );
 export const deleteAccount = (id: number) =>
   apiFetch<{ id: number }>(`${USERS}/${id}`, { method: "DELETE" });
+export const updateAccount = (id: number, changes: AccountChanges) =>
+  apiFetch<Omit<Account, "members">>(`${USERS}/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(changes),
+  });
+export const setOwner = (id: number, memberId: number) =>
+  post<{ ownerId: number }>(`${USERS}/${id}/members/${memberId}/owner`);
 export const resetMemberPin = (id: number, memberId: number) =>
   post<{ pin: string }>(`${USERS}/${id}/members/${memberId}/pin`);
 

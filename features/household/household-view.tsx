@@ -19,8 +19,10 @@ import { isValidPin, PinInput } from "./pin-input";
 
 export function HouseholdView() {
   const { user } = useAuth();
-  const current = user?.member;
   const [members, setMembers] = useState<HouseholdMember[]>([]);
+  // La administración puede cambiar al titular: vale lo que dice la lista, no lo guardado al ingresar.
+  const current =
+    members.find(({ id }) => id === user?.member?.id) ?? user?.member;
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 

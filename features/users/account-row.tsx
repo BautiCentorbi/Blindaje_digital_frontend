@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import type { HouseholdMember } from "@/lib/api/household";
-import type { Account } from "@/lib/api/users";
+import type { Account, AccountChanges } from "@/lib/api/users";
 import { formatUnit } from "@/lib/units";
+import { AccountEditForm } from "./account-edit-form";
 
 const staffNames = {
   GUARD: "Guardia",
@@ -42,6 +43,8 @@ type AccountRowProps = {
   onSetActive: (active: boolean) => Promise<void>;
   onResetPin: (member: HouseholdMember) => Promise<void>;
   onDelete: () => Promise<void>;
+  onEdit: (changes: AccountChanges) => Promise<void>;
+  onSetOwner: (member: HouseholdMember) => Promise<void>;
 };
 
 export function AccountRow({
@@ -50,8 +53,11 @@ export function AccountRow({
   onSetActive,
   onResetPin,
   onDelete,
+  onEdit,
+  onSetOwner,
 }: AccountRowProps) {
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const isActive = account.status === "ACTIVE";
 
@@ -91,6 +97,14 @@ export function AccountRow({
         </div>
 
         <div className="flex flex-wrap gap-x-5">
+          <RowAction
+            onClick={() => {
+              setConfirmation(null);
+              setIsEditing(true);
+            }}
+          >
+            Editar
+          </RowAction>
           <RowAction
             onClick={() =>
               setConfirmation({
@@ -156,20 +170,46 @@ export function AccountRow({
                 {member.fullName}
                 {member.isOwner ? " (titular)" : ""}
               </span>
-              <RowAction
-                onClick={() =>
-                  setConfirmation({
-                    message: `Se genera un PIN nuevo para ${member.fullName}. Su casa recibe un aviso del cambio.`,
-                    label: "Generar PIN",
-                    action: () => onResetPin(member),
-                  })
-                }
-              >
-                Restablecer PIN
-              </RowAction>
+              <span className="flex flex-wrap gap-x-5">
+                {member.isOwner ? null : (
+                  <RowAction
+                    onClick={() =>
+                      setConfirmation({
+                        message: `${member.fullName} pasa a ser titular: carga los DNI y agrega o da de baja personas. ${getAccountName(account)} sigue en la casa hasta que el nuevo titular lo dé de baja.`,
+                        label: "Cambiar titular",
+                        action: () => onSetOwner(member),
+                      })
+                    }
+                  >
+                    Hacer titular
+                  </RowAction>
+                )}
+                <RowAction
+                  onClick={() =>
+                    setConfirmation({
+                      message: `Se genera un PIN nuevo para ${member.fullName}. Su casa recibe un aviso del cambio.`,
+                      label: "Generar PIN",
+                      action: () => onResetPin(member),
+                    })
+                  }
+                >
+                  Restablecer PIN
+                </RowAction>
+              </span>
             </li>
           ))}
         </ul>
+      ) : null}
+
+      {isEditing ? (
+        <AccountEditForm
+          account={account}
+          onSave={async (changes) => {
+            await onEdit(changes);
+            setIsEditing(false);
+          }}
+          onCancel={() => setIsEditing(false)}
+        />
       ) : null}
 
       {confirmation ? (

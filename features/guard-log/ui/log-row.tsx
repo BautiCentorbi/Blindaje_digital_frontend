@@ -12,6 +12,7 @@ import {
   UserPlus,
   UserX,
   UserCheck,
+  UserPen,
   X,
 } from "lucide-react";
 import { formatUnit } from "@/lib/units";
@@ -142,6 +143,18 @@ const typeInfo: Record<
     icon: KeyRound,
     tone: "waiting",
   },
+  ACCOUNT_UPDATED: {
+    label: "Cuenta corregida",
+    action: "Corrigió",
+    icon: UserPen,
+    tone: "waiting",
+  },
+  ACCOUNT_OWNER_CHANGED: {
+    label: "Titular nuevo",
+    action: "Cambió",
+    icon: UserCheck,
+    tone: "waiting",
+  },
 };
 
 const accountTypes: Record<string, string> = {
@@ -231,7 +244,9 @@ export function LogRow({ entry }: { entry: LogEntry }) {
         ) : null}
         {entry.note && !isNote ? (
           <p className="mt-2 break-words rounded-xl bg-[#f3f3f7] px-3 py-2 text-sm text-[#1f1f24]">
-            {entry.type === "VISIT_REJECTED" ? "Motivo" : "Nota"}: {entry.note}
+            {entry.type.startsWith("ACCOUNT_")
+              ? entry.note
+              : `${entry.type === "VISIT_REJECTED" ? "Motivo" : "Nota"}: ${entry.note}`}
           </p>
         ) : null}
       </div>

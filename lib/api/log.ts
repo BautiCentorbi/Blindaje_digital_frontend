@@ -18,7 +18,9 @@ export type LogType =
   | "ACCOUNT_REACTIVATED"
   | "ACCOUNT_DELETED"
   | "ACCOUNT_PASSWORD_RESET"
-  | "ACCOUNT_PIN_RESET";
+  | "ACCOUNT_PIN_RESET"
+  | "ACCOUNT_UPDATED"
+  | "ACCOUNT_OWNER_CHANGED";
 
 export type LogEntry = {
   id: number;

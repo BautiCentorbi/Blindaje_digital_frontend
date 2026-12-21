@@ -12,7 +12,7 @@ const roles: { value: AccountRole; label: string }[] = [
   { value: "ADMIN", label: "Administrador" },
 ];
 
-const nameLabels: Record<AccountRole, string> = {
+export const nameLabels: Record<AccountRole, string> = {
   RESIDENT: "Nombre y apellido del propietario",
   GUARD: "Nombre y apellido",
   SUPERVISOR: "Nombre y apellido",
@@ -20,8 +20,8 @@ const nameLabels: Record<AccountRole, string> = {
   ADMIN: "Nombre y apellido",
 };
 
-const labelClass = "block text-sm font-medium text-[#2f2f37]";
-const fieldClass =
+export const labelClass = "block text-sm font-medium text-[#2f2f37]";
+export const fieldClass =
   "mt-2 h-12 w-full rounded-2xl border border-[#dddde6] bg-white px-4 text-base text-[#1f1f24] outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10";
 
 type AccountFormProps = {
@@ -105,24 +105,7 @@ export function AccountForm({ onCreated }: AccountFormProps) {
       ) : null}
 
       {isResidence ? (
-        <label className={labelClass}>
-          Número
-          <span className="mt-2 flex h-12 items-center rounded-2xl border border-[#dddde6] bg-white focus-within:border-violet-500 focus-within:ring-4 focus-within:ring-violet-500/10">
-            <span className="pl-4 text-base font-normal text-[#666670]">
-              Residencia
-            </span>
-            <input
-              name="unit"
-              required
-              maxLength={20}
-              autoComplete="off"
-              placeholder="12"
-              value={unit}
-              onChange={(event) => setUnit(event.target.value)}
-              className="h-full min-w-0 flex-1 rounded-r-2xl bg-transparent pl-2 pr-4 text-base text-[#1f1f24] outline-none"
-            />
-          </span>
-        </label>
+        <UnitInput value={unit} onChange={setUnit} />
       ) : null}
 
       <label className={labelClass}>
@@ -166,5 +149,35 @@ export function AccountForm({ onCreated }: AccountFormProps) {
         {isSaving ? "Creando..." : "Crear cuenta"}
       </button>
     </form>
+  );
+}
+
+/** Solo el número: "Residencia" lo agrega cada pantalla. */
+export function UnitInput({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className={labelClass}>
+      Número
+      <span className="mt-2 flex h-12 items-center rounded-2xl border border-[#dddde6] bg-white focus-within:border-violet-500 focus-within:ring-4 focus-within:ring-violet-500/10">
+        <span className="pl-4 text-base font-normal text-[#666670]">
+          Residencia
+        </span>
+        <input
+          name="unit"
+          required
+          maxLength={20}
+          autoComplete="off"
+          placeholder="12"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          className="h-full min-w-0 flex-1 rounded-r-2xl bg-transparent pl-2 pr-4 text-base text-[#1f1f24] outline-none"
+        />
+      </span>
+    </label>
   );
 }
