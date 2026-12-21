@@ -1,6 +1,6 @@
 import type { VisitorHistory } from "@/lib/api/visits";
 import { formatUnit } from "@/lib/units";
-import type { VisitItem } from "@/lib/mocks/visits.mock";
+import type { VisitItem } from "@/entities/visit/visit";
 
 /** Igual que en la API: una autorización sirve 12 horas antes y después de la hora prevista. */
 const ENTRY_WINDOW_MS = 12 * 60 * 60_000;

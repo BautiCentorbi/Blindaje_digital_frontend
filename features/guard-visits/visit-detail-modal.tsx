@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getErrorMessage } from "@/lib/api/client";
 import { fetchLicensePhoto } from "@/lib/api/visits";
-import type { VisitItem } from "@/lib/mocks/visits.mock";
+import type { VisitItem } from "@/entities/visit/visit";
 import { formatMoment, formatSchedule } from "@/lib/visits";
 import { CloseButton } from "@/shared/ui/close-button";
 import { PhotoPreview } from "./photo-preview";

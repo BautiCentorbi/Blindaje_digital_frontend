@@ -43,7 +43,7 @@ const staffNavigation = [
   },
 ];
 
-export const residentNavigation = [
+const residentNavigation = [
   {
     label: "Mis visitas",
     href: "/residentes",

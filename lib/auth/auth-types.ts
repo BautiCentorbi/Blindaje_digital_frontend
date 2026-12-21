@@ -6,17 +6,6 @@ export type UserRole =
   /** Dispositivo fijo en la entrada: solo lee DNI. */
   | "station";
 
-export interface AuthUser {
-  id: string;
-  name: string;
-  email: string;
-  password: string;
-  role: UserRole;
-  propertyId?: string;
-  shift?: string;
-  status?: "active" | "inactive";
-}
-
 /** Persona de la residencia que se identificó con su PIN. */
 export interface SessionMember {
   id: number;

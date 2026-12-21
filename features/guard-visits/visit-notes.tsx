@@ -1,4 +1,4 @@
-import type { VisitItem } from "@/lib/mocks/visits.mock";
+import type { VisitItem } from "@/entities/visit/visit";
 
 export const noteLabel = (visit: VisitItem) =>
   visit.registeredByGuard ? "Nota de la guardia" : "Nota de la casa";

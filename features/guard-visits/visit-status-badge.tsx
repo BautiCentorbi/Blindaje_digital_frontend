@@ -1,4 +1,4 @@
-import type { VisitStatus } from "@/lib/mocks/visits.mock";
+import type { VisitStatus } from "@/entities/visit/visit";
 
 export function VisitStatusBadge({ status }: { status: VisitStatus }) {
   const styles =

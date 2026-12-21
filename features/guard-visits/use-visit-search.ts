@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { getErrorMessage } from "@/lib/api/client";
 import { searchVisits } from "@/lib/api/visits";
-import type { VisitItem } from "@/lib/mocks/visits.mock";
+import type { VisitItem } from "@/entities/visit/visit";
 
 const MIN_LENGTH = 2;
 const TYPING_PAUSE_MS = 300;

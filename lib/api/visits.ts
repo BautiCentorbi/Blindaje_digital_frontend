@@ -1,4 +1,4 @@
-import type { VisitItem, VisitStatus } from "@/lib/mocks/visits.mock";
+import type { VisitItem, VisitStatus } from "@/entities/visit/visit";
 import { formatUnit } from "@/lib/units";
 import { apiFetch } from "./client";
 

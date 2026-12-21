@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronRight, LogOut } from "lucide-react";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { getNavigation } from "@/lib/navigation";
 import { useAuth } from "@/lib/auth/auth-context";
 import { getDefaultRouteByRole, roleLabels } from "@/lib/auth/auth-utils";

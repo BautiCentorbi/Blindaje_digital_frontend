@@ -12,7 +12,7 @@ import { fetchVisitorHistory, type VisitorHistory } from "@/lib/api/visits";
 import { restoreFromKnownName } from "@/lib/documents/names";
 import type { ScannedDocument } from "@/lib/documents/parse";
 import { formatUnit } from "@/lib/units";
-import type { VisitItem } from "@/lib/mocks/visits.mock";
+import type { VisitItem } from "@/entities/visit/visit";
 import {
   bySchedule,
   describeHistory,

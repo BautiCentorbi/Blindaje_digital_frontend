@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { VisitItem } from "@/lib/mocks/visits.mock";
+import type { VisitItem } from "@/entities/visit/visit";
 import { VisitNotes } from "@/features/guard-visits/visit-notes";
 import { findNoteProblem } from "@/lib/visits";
 import { NoteField } from "@/shared/ui/note-field";

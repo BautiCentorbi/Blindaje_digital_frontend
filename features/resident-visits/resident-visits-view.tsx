@@ -11,7 +11,7 @@ import {
 import { bySchedule, formatSchedule } from "@/lib/visits";
 import { VisitNotes } from "@/features/guard-visits/visit-notes";
 import { VisitStatusBadge } from "@/features/guard-visits/visit-status-badge";
-import type { VisitItem } from "@/lib/mocks/visits.mock";
+import type { VisitItem } from "@/entities/visit/visit";
 import { useLiveVisits } from "@/shared/hooks/use-live-visits";
 import { LoadMoreButton } from "@/shared/ui/load-more-button";
 import { NotificationsCard } from "@/features/household/notifications-card";

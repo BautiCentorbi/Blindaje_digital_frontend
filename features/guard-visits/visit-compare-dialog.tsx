@@ -7,7 +7,7 @@ import {
   type VehicleEntry,
 } from "@/lib/api/visits";
 import type { ScannedDocument } from "@/lib/documents/parse";
-import type { VisitItem } from "@/lib/mocks/visits.mock";
+import type { VisitItem } from "@/entities/visit/visit";
 import { describeHistory, formatSchedule } from "@/lib/visits";
 import { CloseButton } from "@/shared/ui/close-button";
 import { RejectForm } from "./reject-form";

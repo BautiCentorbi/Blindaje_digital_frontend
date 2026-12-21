@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { DoorOpen, DoorClosed, Eye, XCircle } from "lucide-react";
 import type { VehicleEntry } from "@/lib/api/visits";
-import type { VisitItem } from "@/lib/mocks/visits.mock";
+import type { VisitItem } from "@/entities/visit/visit";
 import {
   formatElapsed,
   formatMoment,

@@ -1,4 +1,4 @@
-import type { VisitItem } from "@/lib/mocks/visits.mock";
+import type { VisitItem } from "@/entities/visit/visit";
 import { getToken } from "@/lib/auth/auth-storage";
 import type { LogEntry } from "./log";
 import { API_BASE, renewSession } from "./client";

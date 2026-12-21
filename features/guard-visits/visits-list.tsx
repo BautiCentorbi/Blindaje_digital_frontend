@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import type { VehicleEntry } from "@/lib/api/visits";
-import type { VisitItem } from "@/lib/mocks/visits.mock";
+import type { VisitItem } from "@/entities/visit/visit";
 import { bySchedule, isAnnounced, isClosed } from "@/lib/visits";
 import { VisitCard } from "./visit-card";
 import type { VisitFilter } from "./visit-filters";

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { VISITS_PAGE_SIZE } from "@/lib/api/visits";
-import type { VisitItem, VisitStatus } from "@/lib/mocks/visits.mock";
+import type { VisitItem, VisitStatus } from "@/entities/visit/visit";
 import { GuardNoteButton } from "@/features/guard-log/ui/guard-note-button";
 import { AccessButton } from "./access-button";
 import { ResidentMovementsCard } from "./resident-movements-card";

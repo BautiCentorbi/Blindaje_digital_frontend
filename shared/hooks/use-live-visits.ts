@@ -5,7 +5,7 @@ import { getErrorMessage } from "@/lib/api/client";
 import { connectRealtime } from "@/lib/api/realtime";
 import { VISITS_PAGE_SIZE } from "@/lib/api/visits";
 import { isClosed } from "@/lib/visits";
-import type { VisitItem, VisitStatus } from "@/lib/mocks/visits.mock";
+import type { VisitItem, VisitStatus } from "@/entities/visit/visit";
 
 /** La última cerrada de la página, para pedir las anteriores; vacío si no hay más. */
 function getCursor(page: VisitItem[]) {

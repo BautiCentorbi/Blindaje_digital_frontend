@@ -2,7 +2,7 @@
 
 import { PanelCard } from "@/shared/ui/panel-card";
 import { useGuardVisits } from "@/features/guard-visits/guard-visits-provider";
-import type { VisitItem } from "@/lib/mocks/visits.mock";
+import type { VisitItem } from "@/entities/visit/visit";
 import { bySchedule, formatSchedule, isAnnounced } from "@/lib/visits";
 
 const MAX_VISITS = 4;

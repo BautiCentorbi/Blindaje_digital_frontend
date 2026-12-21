@@ -38,7 +38,7 @@ adding, or removing code.
 - Add a new route or route-level layout in `app/`.
 - Add domain-specific screens, cards, modals, and flows in `features/<feature-name>/`.
 - Add reusable domain UI shared across routes in `components/`.
-- Add entity-specific types or UI in `entities/<entity-name>/`.
+- Add entity-specific types or UI in `entities/<entity-name>/`. Visit types live in `entities/visit/visit.ts`.
 - Add shared utilities, hooks, constants, or generic UI in `shared/` or `lib/`, based on current patterns.
 - Add mock datasets in `lib/mocks/` and keep naming consistent with existing mock files.
 - Add repository-local skills in `.agents/skills/<skill-name>/SKILL.md`.

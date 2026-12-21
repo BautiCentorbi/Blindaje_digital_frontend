@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { prepareChime } from "@/lib/chime";
-import type { VisitItem } from "@/lib/mocks/visits.mock";
+import type { VisitItem } from "@/entities/visit/visit";
 import { useGuardVisits } from "./guard-visits-provider";
 import { VisitCompareDialog } from "./visit-compare-dialog";
 
