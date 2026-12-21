@@ -203,6 +203,8 @@ Use `npm run build` for route, type, or integration-sensitive changes.
 Use `npm run test:e2e` for changes to screens or flows. It opens the installed Chrome and walks through the main flows (`e2e/`) on computer and phone sizes.
 It needs PostgreSQL running, Bun, and the API repository in `../blindaje-digital-api` (or `API_DIR`). It uses its own database, ports, and build folder, so the app can stay open.
 Run part of it with `npm run test:e2e -- visitas --project=celular`. When a flow changes, update its test in the same change.
+
+GitHub runs lint, build and the screen tests on every push (`.github/workflows/controles.yml`). The screen tests use the API branch with the same name, or the most recent one. When both repositories change, push the API first.
 If a command cannot be run, state that clearly in the final report.
 
 For frontend-heavy changes, also verify:
