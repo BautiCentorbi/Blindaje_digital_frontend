@@ -210,7 +210,14 @@ export function LogRow({ entry }: { entry: LogEntry }) {
 
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-3">
-          <p className="text-sm font-medium text-[#4f4f59]">{label}</p>
+          <p className="text-sm font-medium text-[#4f4f59]">
+            {label}
+            {entry.important ? (
+              <span className="ml-2 rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700">
+                Importante
+              </span>
+            ) : null}
+          </p>
           <time
             dateTime={entry.occurredAt}
             className="shrink-0 text-sm tabular-nums text-[#666670]"

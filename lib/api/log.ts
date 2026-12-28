@@ -40,6 +40,8 @@ export type LogEntry = {
   actorRole: string | null;
   /** En los cambios de cuentas, el tipo de la cuenta afectada. */
   accountRole: string | null;
+  /** Novedad que avisa a la administración en el teléfono. */
+  important: boolean;
 };
 
 /** "accounts" solo lo ve la administración. */
@@ -65,10 +67,10 @@ function groupOf(type: LogType): LogGroup {
 export const isInGroup = (entry: LogEntry, group?: LogGroup) =>
   !group || groupOf(entry.type) === group;
 
-export const addGuardNote = (note: string) =>
+export const addGuardNote = (note: string, important: boolean) =>
   apiFetch<LogEntry>("/api/log/notes", {
     method: "POST",
-    body: JSON.stringify({ note }),
+    body: JSON.stringify({ note, important }),
   });
 
 /** De lo más nuevo a lo más viejo, a partir del registro `before`. */

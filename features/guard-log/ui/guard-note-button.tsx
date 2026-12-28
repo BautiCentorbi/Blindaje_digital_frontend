@@ -24,6 +24,7 @@ export function GuardNoteButton({
   const dialogRef = useRef<HTMLDialogElement>(null);
   // Vive acá y no en la ventana: si se cierra sin querer, no se pierde lo escrito.
   const [note, setNote] = useState("");
+  const [isImportant, setIsImportant] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,8 +47,9 @@ export function GuardNoteButton({
     setIsSaving(true);
     setError(null);
     try {
-      await addGuardNote(note);
+      await addGuardNote(note, isImportant);
       setNote("");
+      setIsImportant(false);
       setIsSaved(true);
       dialogRef.current?.close();
     } catch (cause) {
@@ -97,6 +99,20 @@ export function GuardNoteButton({
             value={note}
             onChange={setNote}
           />
+          <label className="mt-4 flex min-h-11 cursor-pointer items-start gap-3 text-base font-medium text-[#1f1f24]">
+            <input
+              type="checkbox"
+              checked={isImportant}
+              onChange={(event) => setIsImportant(event.target.checked)}
+              className="mt-0.5 h-5 w-5 shrink-0 accent-[#6D28D9]"
+            />
+            <span>
+              Es importante
+              <span className="block text-sm font-normal leading-6 text-[#666670]">
+                Le llega a la administración como notificación en el teléfono.
+              </span>
+            </span>
+          </label>
           <p className="mt-3 text-sm leading-6 text-[#666670]">
             Queda en la bitácora con tu nombre y la hora. No se puede editar ni
             borrar.

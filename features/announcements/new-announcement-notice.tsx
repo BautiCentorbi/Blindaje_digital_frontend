@@ -22,7 +22,9 @@ export function NewAnnouncementNotice() {
       <Megaphone aria-hidden className="h-5 w-5 shrink-0 text-[#6D28D9]" />
       <span className="min-w-0">
         <span className="block text-sm text-[#4f4f59]">
-          Comunicado de la administración
+          {latest.residentId
+            ? "Mensaje de la administración para tu residencia"
+            : "Comunicado de la administración"}
         </span>
         <span className="block break-words text-base font-medium text-[#1f1f24]">
           {latest.title}

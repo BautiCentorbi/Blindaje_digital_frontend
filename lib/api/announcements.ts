@@ -6,6 +6,10 @@ export type Announcement = {
   body: string;
   authorName: string;
   createdAt: string;
+  /** Solo para esta residencia; vacío si es para todas. */
+  residentId: number | null;
+  residence: string | null;
+  unit: string | null;
 };
 
 /** Comunicados por página; si llegan menos, no hay más. */
@@ -20,6 +24,8 @@ export const fetchAnnouncements = (before?: number) =>
 /** Con el mismo `requestId`, el servidor no lo envía dos veces. */
 export const sendAnnouncement = (input: {
   requestId: string;
+  /** Sin esto, a todas las residencias. */
+  residentId: number | null;
   title: string;
   body: string;
 }) =>

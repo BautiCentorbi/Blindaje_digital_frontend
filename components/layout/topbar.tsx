@@ -23,7 +23,7 @@ const pages: Record<string, [title: string, description: string]> = {
   ],
   "/administracion/comunicados": [
     "Comunicados",
-    "Mensajes a todas las residencias.",
+    "Mensajes a las residencias.",
   ],
   "/administracion/usuarios": [
     "Usuarios",

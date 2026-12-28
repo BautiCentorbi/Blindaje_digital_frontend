@@ -89,3 +89,22 @@ test("el aviso del teléfono abre los comunicados, y el de una visita, las visit
     opened: ["/residentes/comunicados", "/residentes"],
   });
 });
+
+test("un mensaje a una residencia le llega solo a esa casa", async ({ openAs }) => {
+  const [admin, resident] = await Promise.all([openAs("admin", PAGE), openAs("resident")]);
+  await waitUntilLive(resident);
+  await admin.getByLabel("Para").selectOption({ label: "Residencia 12 · Carla Pérez" });
+  await admin.getByLabel("Título").fill("Ruidos molestos");
+  await admin.getByLabel("Mensaje").fill("Anoche hubo quejas de ruidos.");
+  await admin.getByRole("button", { name: "Revisar y enviar" }).click();
+  await expect(admin.getByText("Le llega solo a Residencia 12 · Carla Pérez")).toBeVisible();
+  await admin.getByRole("button", { name: "Enviar a la residencia" }).click();
+  await expect(admin.getByRole("article")).toContainText("Para Residencia 12 · Carla Pérez");
+
+  const notice = resident.getByRole("link", {
+    name: /Mensaje de la administración para tu residencia/,
+  });
+  await expect(notice).toContainText("Ruidos molestos");
+  await notice.click();
+  await expect(resident.getByRole("article")).toContainText("Solo para tu residencia");
+});

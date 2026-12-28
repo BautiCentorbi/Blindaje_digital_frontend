@@ -7,7 +7,7 @@ import { disablePush, enablePush, syncPush, type PushState } from "@/lib/push";
 const ACTIVATION_ERROR =
   "No se pudieron activar los avisos en este dispositivo. Probá de nuevo.";
 
-const messages: Record<PushState, string> = {
+const residentMessages: Record<PushState, string> = {
   on: "Este dispositivo avisa cuando alguien quiere entrar o hay un comunicado, aunque la app esté cerrada.",
   off: "Enterate cuando alguien quiere entrar o hay un comunicado, aunque tengas la app cerrada. Si nadie responde en 15 minutos, el pedido vence.",
   denied:
@@ -18,12 +18,25 @@ const messages: Record<PushState, string> = {
     "Este navegador no puede recibir avisos. Mantené la app abierta para ver los pedidos.",
 };
 
+/** La administración solo recibe en el teléfono las novedades importantes. */
+export const adminPushMessages: Record<PushState, string> = {
+  ...residentMessages,
+  on: "Este dispositivo avisa cuando el personal anota una novedad importante, aunque la app esté cerrada.",
+  off: "Enterate cuando el personal anota una novedad importante, aunque tengas la app cerrada. Las demás novedades suenan solo con la app abierta.",
+  unavailable:
+    "Este navegador no puede recibir avisos. Las novedades se ven en la bitácora.",
+};
+
 type NotificationsCardProps = {
   /** Donde solo interesa avisar que falta activarlos. */
   hideWhenOn?: boolean;
+  messages?: Record<PushState, string>;
 };
 
-export function NotificationsCard({ hideWhenOn }: NotificationsCardProps) {
+export function NotificationsCard({
+  hideWhenOn,
+  messages = residentMessages,
+}: NotificationsCardProps) {
   const [state, setState] = useState<PushState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);

@@ -18,6 +18,12 @@ export function playDoorbell() {
   playNotes([880, 660, 880]);
 }
 
+/** Una nota suave: algo nuevo para leer. Dos, más fuertes, si es importante. */
+export function playNotice(isImportant: boolean) {
+  if (isImportant) navigator.vibrate?.([200, 100, 200]);
+  playNotes(isImportant ? [880, 880] : [660]);
+}
+
 function playNotes(notes: number[]) {
   if (context?.state !== "running") return;
 

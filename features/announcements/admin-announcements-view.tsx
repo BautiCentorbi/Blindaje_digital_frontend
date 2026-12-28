@@ -16,6 +16,7 @@ export function AdminAnnouncementsView() {
         </h2>
         <AnnouncementList
           source={source}
+          isAdmin
           emptyMessage="Todavía no se envió ningún comunicado."
         />
       </div>

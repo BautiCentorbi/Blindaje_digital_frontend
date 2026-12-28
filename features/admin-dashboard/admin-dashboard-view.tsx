@@ -2,6 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { GuardNoteButton } from "@/features/guard-log/ui/guard-note-button";
+import {
+  adminPushMessages,
+  NotificationsCard,
+} from "@/features/household/notifications-card";
 import { LogPreview } from "@/features/guard-log/ui/log-preview";
 import { useLiveLog } from "@/features/guard-log/use-live-log";
 import { fetchAdminSummary, type AdminSummary } from "@/lib/api/admin";
@@ -47,6 +51,8 @@ export function AdminDashboardView() {
         </h2>
         <GuardNoteButton isSecondary className="w-full sm:w-auto" />
       </div>
+
+      <NotificationsCard messages={adminPushMessages} />
 
       <LiveVisitsTiles />
 
