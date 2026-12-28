@@ -11,6 +11,7 @@ const filters: { label: string; group?: LogGroup }[] = [
   { label: "Ingresos y egresos", group: "access" },
   { label: "Pedidos y respuestas", group: "requests" },
   { label: "Novedades", group: "notes" },
+  { label: "Tareas", group: "tasks" },
 ];
 const ACCOUNTS = { label: "Cuentas", group: "accounts" as const };
 

@@ -1,5 +1,5 @@
 import { AppShell } from "@/components/layout/app-shell";
-import { NoteAlerts } from "@/features/guard-log/ui/note-alerts";
+import { StaffAlerts } from "@/features/staff-alerts/staff-alerts";
 import { AnswerAlerts } from "@/features/guard-visits/answer-alerts";
 import { GuardVisitsProvider } from "@/features/guard-visits/guard-visits-provider";
 import { StationReadings } from "@/features/guard-visits/station-readings";
@@ -16,7 +16,7 @@ export default function PlatformLayout({
         <AppShell>{children}</AppShell>
         <AnswerAlerts />
         <StationReadings />
-        <NoteAlerts />
+        <StaffAlerts />
       </GuardVisitsProvider>
     </ProtectedRoute>
   );

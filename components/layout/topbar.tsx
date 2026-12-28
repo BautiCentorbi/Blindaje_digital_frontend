@@ -8,7 +8,7 @@ import { MobileNavigation } from "./mobile-navigation";
 /** Título y descripción por pantalla; vale la ruta más específica. */
 const pages: Record<string, [title: string, description: string]> = {
   "/guardia": ["Panel", "Visitas abiertas y últimos movimientos."],
-  "/guardia/tareas": ["Tareas", "Seguimiento y gestión de tareas asignadas."],
+  "/guardia/tareas": ["Tareas", "Lo que te pidió la administración."],
   "/guardia/rondas": ["Rondas", "Control y ejecución de rondas operativas."],
   "/guardia/visitas": ["Visitas", "Validación y seguimiento de visitas."],
   "/guardia/bitacora": [
@@ -25,6 +25,7 @@ const pages: Record<string, [title: string, description: string]> = {
     "Comunicados",
     "Mensajes a las residencias.",
   ],
+  "/administracion/tareas": ["Tareas", "Pedidos al personal y cómo salieron."],
   "/administracion/usuarios": [
     "Usuarios",
     "Cuentas de residencias, guardias y supervisores.",

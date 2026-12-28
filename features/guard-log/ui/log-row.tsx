@@ -1,5 +1,7 @@
 import {
   CalendarCheck,
+  ClipboardCheck,
+  ClipboardList,
   Check,
   Clock,
   type LucideIcon,
@@ -17,6 +19,7 @@ import {
 } from "lucide-react";
 import { formatUnit } from "@/lib/units";
 import type { LogEntry, LogType } from "@/lib/api/log";
+import { CreateTaskButton } from "@/features/tasks/create-task-button";
 
 const tones = {
   positive: "bg-emerald-50 text-emerald-700",
@@ -155,6 +158,18 @@ const typeInfo: Record<
     icon: UserCheck,
     tone: "waiting",
   },
+  TASK_ASSIGNED: {
+    label: "Tarea asignada",
+    action: "Asignó",
+    icon: ClipboardList,
+    tone: "waiting",
+  },
+  TASK_DONE: {
+    label: "Tarea hecha",
+    action: "Hizo",
+    icon: ClipboardCheck,
+    tone: "positive",
+  },
 };
 
 const accountTypes: Record<string, string> = {
@@ -198,6 +213,7 @@ function getContext({
 export function LogRow({ entry }: { entry: LogEntry }) {
   const { label, action, icon: Icon, tone } = typeInfo[entry.type];
   const isNote = entry.type === "GUARD_NOTE";
+  const isTask = entry.type.startsWith("TASK_");
   const role = entry.actorRole ? roleNames[entry.actorRole] : undefined;
 
   return (
@@ -229,7 +245,7 @@ export function LogRow({ entry }: { entry: LogEntry }) {
             })}
           </time>
         </div>
-        {isNote ? (
+        {isNote || isTask ? (
           <p className="whitespace-pre-line break-words text-base text-[#18181b]">
             {entry.note}
           </p>
@@ -243,13 +259,19 @@ export function LogRow({ entry }: { entry: LogEntry }) {
             </p>
           </>
         )}
+        {entry.type === "TASK_ASSIGNED" ? (
+          <p className="mt-0.5 break-words text-sm text-[#4f4f59]">
+            Para: {entry.personName}
+          </p>
+        ) : null}
         {entry.actorName ? (
           <p className="mt-0.5 break-words text-sm text-[#4f4f59]">
             {action}: {entry.actorName}
             {role ? ` (${role})` : null}
           </p>
         ) : null}
-        {entry.note && !isNote ? (
+        {isNote ? <CreateTaskButton note={entry} /> : null}
+        {entry.note && !isNote && !isTask ? (
           <p className="mt-2 break-words rounded-xl bg-[#f3f3f7] px-3 py-2 text-sm text-[#1f1f24]">
             {entry.type.startsWith("ACCOUNT_")
               ? entry.note

@@ -1,7 +1,11 @@
 import { expect, test, type AccountKey } from "./fixtures";
 
 const SCREENS: [AccountKey, string[]][] = [
-  ["guard", ["/guardia", "/guardia/visitas", "/guardia/bitacora"]],
+  [
+    "guard",
+    ["/guardia", "/guardia/visitas", "/guardia/tareas", "/guardia/bitacora"],
+  ],
+  ["supervisor", ["/guardia/visitas", "/guardia/tareas"]],
   [
     "resident",
     [
@@ -18,6 +22,7 @@ const SCREENS: [AccountKey, string[]][] = [
       "/administracion/visitas",
       "/administracion/bitacora",
       "/administracion/comunicados",
+      "/administracion/tareas",
       "/administracion/usuarios",
     ],
   ],
@@ -25,7 +30,9 @@ const SCREENS: [AccountKey, string[]][] = [
 ];
 
 for (const [key, paths] of SCREENS) {
-  test(`las pantallas de ${key} abren y entran en el ancho`, async ({ openAs }) => {
+  test(`las pantallas de ${key} abren y entran en el ancho`, async ({
+    openAs,
+  }) => {
     const page = await openAs(key, paths[0]);
     for (const path of paths) {
       await page.goto(path);

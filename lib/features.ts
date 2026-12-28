@@ -3,7 +3,6 @@
  * se pueden abrir. Sacar cada una de la lista cuando funcione de verdad.
  */
 const HIDDEN_SECTIONS = [
-  "/guardia/tareas",
   "/guardia/rondas",
   "/ajustes",
 ];

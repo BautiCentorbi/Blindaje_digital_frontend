@@ -2,6 +2,7 @@ import type { VisitItem } from "@/entities/visit/visit";
 import { getToken } from "@/lib/auth/auth-storage";
 import type { Announcement } from "./announcements";
 import type { LogEntry } from "./log";
+import type { Task } from "./tasks";
 import { API_BASE, renewSession } from "./client";
 import type { StationLicense, StationReading } from "./station";
 import { mapBackendVisit, type BackendVisit } from "./visits";
@@ -12,6 +13,8 @@ type Handlers = {
   onLog?: (entry: LogEntry) => void;
   /** Comunicado nuevo; lo reciben las residencias y la administración. */
   onAnnouncement?: (announcement: Announcement) => void;
+  /** Tarea nueva o terminada; la reciben quien la tiene y la administración. */
+  onTask?: (task: Task) => void;
   /** DNI leído en el puesto de la entrada; solo lo reciben los guardias. */
   onReading?: (reading: StationReading) => void;
   /** Foto del carnet que pidió este guardia. */
@@ -31,6 +34,7 @@ export function connectRealtime({
   onVisit,
   onLog,
   onAnnouncement,
+  onTask,
   onReading,
   onLicense,
   onLicenseRequest,
@@ -60,6 +64,7 @@ export function connectRealtime({
         visit?: BackendVisit;
         entry?: LogEntry;
         announcement?: Announcement;
+        task?: Task;
         reading?: StationReading;
         license?: StationLicense;
         requestId?: string;
@@ -71,6 +76,8 @@ export function connectRealtime({
         onVisit?.(mapBackendVisit(message.visit));
       } else if (message.entry) {
         onLog?.(message.entry);
+      } else if (message.task) {
+        onTask?.(message.task);
       } else if (message.announcement) {
         onAnnouncement?.(message.announcement);
       } else if (message.reading) {

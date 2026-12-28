@@ -20,7 +20,9 @@ export type LogType =
   | "ACCOUNT_PASSWORD_RESET"
   | "ACCOUNT_PIN_RESET"
   | "ACCOUNT_UPDATED"
-  | "ACCOUNT_OWNER_CHANGED";
+  | "ACCOUNT_OWNER_CHANGED"
+  | "TASK_ASSIGNED"
+  | "TASK_DONE";
 
 export type LogEntry = {
   id: number;
@@ -45,7 +47,7 @@ export type LogEntry = {
 };
 
 /** "accounts" solo lo ve la administración. */
-export type LogGroup = "access" | "requests" | "notes" | "accounts";
+export type LogGroup = "access" | "requests" | "notes" | "tasks" | "accounts";
 
 /** Registros por página; si llegan menos, no hay más. */
 export const LOG_PAGE_SIZE = 50;
@@ -59,6 +61,7 @@ const ACCESS: LogType[] = [
 
 function groupOf(type: LogType): LogGroup {
   if (type === "GUARD_NOTE") return "notes";
+  if (type.startsWith("TASK_")) return "tasks";
   if (type.startsWith("ACCOUNT_")) return "accounts";
   return ACCESS.includes(type) ? "access" : "requests";
 }

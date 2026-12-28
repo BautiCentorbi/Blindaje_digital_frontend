@@ -21,10 +21,19 @@ const residentMessages: Record<PushState, string> = {
 /** La administración solo recibe en el teléfono las novedades importantes. */
 export const adminPushMessages: Record<PushState, string> = {
   ...residentMessages,
-  on: "Este dispositivo avisa cuando el personal anota una novedad importante, aunque la app esté cerrada.",
-  off: "Enterate cuando el personal anota una novedad importante, aunque tengas la app cerrada. Las demás novedades suenan solo con la app abierta.",
+  on: "Este dispositivo avisa cuando el personal anota una novedad importante o termina una tarea que asignaste, aunque la app esté cerrada.",
+  off: "Enterate cuando el personal anota una novedad importante o termina una tarea que asignaste, aunque tengas la app cerrada. Las demás novedades suenan solo con la app abierta.",
   unavailable:
     "Este navegador no puede recibir avisos. Las novedades se ven en la bitácora.",
+};
+
+/** Guardias y supervisores reciben en el teléfono las tareas que les asignan. */
+export const staffPushMessages: Record<PushState, string> = {
+  ...residentMessages,
+  on: "Este dispositivo avisa cuando te asignan una tarea, aunque la app esté cerrada.",
+  off: "Enterate cuando te asignan una tarea, aunque tengas la app cerrada.",
+  unavailable:
+    "Este navegador no puede recibir avisos. Las tareas se ven en esta sección.",
 };
 
 type NotificationsCardProps = {

@@ -1,5 +1,5 @@
-import { GuardTasksView } from "@/features/guard-tasks/guard-tasks-view";
+import { StaffTasksView } from "@/features/tasks/staff-tasks-view";
 
 export default function GuardiaTareasPage() {
-  return <GuardTasksView />;
+  return <StaffTasksView />;
 }

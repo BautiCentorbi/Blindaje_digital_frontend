@@ -75,6 +75,7 @@ const adminNavigation = [
     href: "/administracion/comunicados",
     icon: Megaphone,
   },
+  { label: "Tareas", href: "/administracion/tareas", icon: ClipboardList },
   { label: "Usuarios", href: "/administracion/usuarios", icon: Users },
 ];
 
