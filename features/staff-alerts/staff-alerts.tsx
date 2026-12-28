@@ -85,12 +85,12 @@ export function StaffAlerts() {
         ) {
           show({
             key: `task-${task.id}`,
-            heading: "Tarea nueva",
-            text: task.title,
+            heading: task.priority === "HIGH" ? "Tarea urgente" : "Tarea nueva",
+            text: task.place ? `${task.title} · ${task.place}` : task.title,
             byline: `Te la pidió ${task.createdByName}`,
             href: "/guardia/tareas",
             linkLabel: "Ver tareas",
-            isUrgent: true,
+            isUrgent: task.priority === "HIGH",
           });
         }
       },

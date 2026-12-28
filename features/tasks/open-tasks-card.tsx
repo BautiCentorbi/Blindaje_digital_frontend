@@ -1,6 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { isOverdue } from "@/lib/api/tasks";
+import { formatMoment } from "@/lib/visits";
+import { PriorityBadge } from "./priority-badge";
 import { useTasks } from "./use-tasks";
 
 const MAX_SHOWN = 3;
@@ -36,9 +39,32 @@ export function OpenTasksCard() {
           {open.slice(0, MAX_SHOWN).map((task) => (
             <li
               key={task.id}
-              className="break-words rounded-2xl border border-[#efeff4] bg-[#fafafe] p-4 text-sm font-medium text-[#1f1f24]"
+              className="rounded-2xl border border-[#efeff4] bg-[#fafafe] p-4"
             >
-              {task.title}
+              <div className="flex items-start justify-between gap-3">
+                <p className="min-w-0 break-words text-sm font-medium text-[#1f1f24]">
+                  {task.title}
+                </p>
+                <PriorityBadge priority={task.priority} />
+              </div>
+              {task.place || task.dueAt ? (
+                <p
+                  className={[
+                    "mt-1 break-words text-sm",
+                    isOverdue(task)
+                      ? "font-semibold text-red-700"
+                      : "text-[#666670]",
+                  ].join(" ")}
+                >
+                  {[
+                    task.place,
+                    task.dueAt &&
+                      `${isOverdue(task) ? "Vencida:" : "Para"} ${formatMoment(task.dueAt)}`,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              ) : null}
             </li>
           ))}
         </ul>

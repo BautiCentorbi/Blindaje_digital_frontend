@@ -3,14 +3,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getErrorMessage } from "@/lib/api/client";
 import { connectRealtime } from "@/lib/api/realtime";
-import { DONE_PAGE_SIZE, fetchTasks, type Task } from "@/lib/api/tasks";
+import {
+  compareOpen,
+  DONE_PAGE_SIZE,
+  fetchTasks,
+  type Task,
+} from "@/lib/api/tasks";
 
-const byOldest = (left: Task, right: Task) => left.id - right.id;
 const byNewest = (left: Task, right: Task) => right.id - left.id;
 
 /**
  * Tareas que puede ver esta cuenta, con las nuevas y las terminadas a medida que pasan. Las
- * pendientes, de la más vieja a la más nueva; las hechas, al revés.
+ * pendientes, urgentes y próximas a vencer primero; las hechas, de la más nueva a la más vieja.
  */
 export function useTasks({ withDone = true } = {}) {
   const done = useRef<Task[]>([]);
@@ -32,7 +36,7 @@ export function useTasks({ withDone = true } = {}) {
       setOpen((current) => {
         const others = current.filter(({ id }) => id !== task.id);
         return task.status === "OPEN"
-          ? [...others, task].sort(byOldest)
+          ? [...others, task].sort(compareOpen)
           : others;
       });
       if (task.status === "DONE") {

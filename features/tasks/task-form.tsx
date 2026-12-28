@@ -5,10 +5,21 @@ import { getErrorMessage } from "@/lib/api/client";
 import {
   createTask,
   fetchAssignees,
+  priorityLabels,
   roleName,
   type Assignee,
   type Task,
+  type TaskPriority,
 } from "@/lib/api/tasks";
+
+/** Fecha local de hoy, como la espera un campo de fecha. */
+const today = () => new Date().toLocaleDateString("en-CA");
+
+/** Con hora y sin día, es hoy; con día y sin hora, el final de ese día. */
+function toDueAt(date: string, time: string) {
+  if (!date && !time) return null;
+  return new Date(`${date || today()}T${time || "23:59"}`).toISOString();
+}
 
 const FIELD =
   "w-full rounded-2xl border border-[#dddde6] bg-white px-4 py-3 text-base text-[#1f1f24] outline-none placeholder:text-[#767680] focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10 disabled:bg-[#f7f7fa]";
@@ -28,6 +39,10 @@ export function TaskForm({ onSaved, note }: TaskFormProps) {
   const [assigneeId, setAssigneeId] = useState("");
   const [title, setTitle] = useState("");
   const [details, setDetails] = useState("");
+  const [priority, setPriority] = useState<TaskPriority>("MEDIUM");
+  const [place, setPlace] = useState("");
+  const [dueDate, setDueDate] = useState("");
+  const [dueTime, setDueTime] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [savedFor, setSavedFor] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -67,12 +82,19 @@ export function TaskForm({ onSaved, note }: TaskFormProps) {
         assigneeId: Number(assigneeId),
         title,
         details: details.trim() || null,
+        priority,
+        place: place.trim() || null,
+        dueAt: toDueAt(dueDate, dueTime),
         noteId: note?.id ?? null,
       });
       requestId.current = null;
       setAssigneeId("");
       setTitle("");
       setDetails("");
+      setPriority("MEDIUM");
+      setPlace("");
+      setDueDate("");
+      setDueTime("");
       setSavedFor(task.assigneeName);
       onSaved(task);
     } catch (cause) {
@@ -131,6 +153,74 @@ export function TaskForm({ onSaved, note }: TaskFormProps) {
           className={FIELD}
         />
       </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <label
+            htmlFor={`${formId}-priority`}
+            className="block text-sm font-medium text-[#2f2f37]"
+          >
+            Prioridad
+          </label>
+          <select
+            id={`${formId}-priority`}
+            value={priority}
+            onChange={change((value) => setPriority(value as TaskPriority))}
+            disabled={isSaving}
+            className={FIELD}
+          >
+            {(Object.keys(priorityLabels) as TaskPriority[]).map((value) => (
+              <option key={value} value={value}>
+                {priorityLabels[value]}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="space-y-2">
+          <label
+            htmlFor={`${formId}-place`}
+            className="block text-sm font-medium text-[#2f2f37]"
+          >
+            Lugar (opcional)
+          </label>
+          <input
+            id={`${formId}-place`}
+            value={place}
+            onChange={change(setPlace)}
+            disabled={isSaving}
+            maxLength={120}
+            placeholder="Por ejemplo: portón norte"
+            className={FIELD}
+          />
+        </div>
+      </div>
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium text-[#2f2f37]">
+          Para cuándo (opcional)
+        </legend>
+        <div className="grid grid-cols-2 gap-3">
+          <input
+            type="date"
+            aria-label="Día"
+            value={dueDate}
+            min={today()}
+            onChange={change(setDueDate)}
+            disabled={isSaving}
+            className={FIELD}
+          />
+          <input
+            type="time"
+            aria-label="Hora"
+            value={dueTime}
+            onChange={change(setDueTime)}
+            disabled={isSaving}
+            className={FIELD}
+          />
+        </div>
+        <p className="text-sm text-[#666670]">
+          Con la hora sola, es para hoy. Con el día solo, hasta el final de ese
+          día.
+        </p>
+      </fieldset>
       <div className="space-y-2">
         <label
           htmlFor={`${formId}-details`}

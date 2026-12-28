@@ -2,7 +2,9 @@
 
 import { useId, useState } from "react";
 import { getErrorMessage } from "@/lib/api/client";
-import { completeTask, roleName, type Task } from "@/lib/api/tasks";
+import { CalendarClock, MapPin } from "lucide-react";
+import { completeTask, isOverdue, roleName, type Task } from "@/lib/api/tasks";
+import { PriorityBadge } from "./priority-badge";
 import { formatMoment } from "@/lib/visits";
 
 type TaskCardProps = {
@@ -19,6 +21,7 @@ export function TaskCard({ task, isAdmin, onSaved }: TaskCardProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isOpen = task.status === "OPEN";
+  const isLate = isOverdue(task);
 
   async function handleFinish(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -35,10 +38,42 @@ export function TaskCard({ task, isAdmin, onSaved }: TaskCardProps) {
   }
 
   return (
-    <article className="rounded-[24px] border border-[#e7e7ee] bg-white p-5">
-      <h3 className="break-words text-lg font-semibold tracking-[-0.02em] text-[#18181b]">
+    <article
+      className={[
+        "rounded-[24px] border bg-white p-5",
+        isOpen && task.priority === "HIGH"
+          ? "border-red-300"
+          : "border-[#e7e7ee]",
+      ].join(" ")}
+    >
+      <PriorityBadge priority={task.priority} />
+      <h3 className="mt-2 break-words text-lg font-semibold tracking-[-0.02em] text-[#18181b]">
         {task.title}
       </h3>
+      {task.place || task.dueAt ? (
+        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          {task.place ? (
+            <span className="inline-flex min-w-0 items-center gap-1.5 break-words text-[#4f4f59]">
+              <MapPin aria-hidden className="h-4 w-4 shrink-0" />
+              {task.place}
+            </span>
+          ) : null}
+          {task.dueAt ? (
+            <span
+              className={[
+                "inline-flex items-center gap-1.5",
+                isLate ? "font-semibold text-red-700" : "text-[#4f4f59]",
+              ].join(" ")}
+            >
+              <CalendarClock aria-hidden className="h-4 w-4 shrink-0" />
+              <span>
+                {isLate ? "Vencida:" : "Para"}{" "}
+                <time dateTime={task.dueAt}>{formatMoment(task.dueAt)}</time>
+              </span>
+            </span>
+          ) : null}
+        </div>
+      ) : null}
       {task.details ? (
         <p className="mt-1 whitespace-pre-line break-words text-base text-[#1f1f24]">
           {task.details}
