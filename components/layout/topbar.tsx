@@ -17,6 +17,7 @@ const pages: Record<string, [title: string, description: string]> = {
   ],
   "/administracion": ["Panel", "Cómo está el barrio y qué pasó hoy."],
   "/administracion/visitas": ["Visitas", "Consulta de todas las visitas."],
+  "/administracion/reportes": ["Reportes", "Cuánto se entra y quiénes vienen seguido."],
   "/administracion/bitacora": [
     "Bitácora",
     "Qué pasó en la puerta, quién lo hizo y cuándo.",

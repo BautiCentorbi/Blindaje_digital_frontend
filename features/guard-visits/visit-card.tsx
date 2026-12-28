@@ -60,7 +60,7 @@ export function VisitCard({
     <article className="rounded-[24px] border border-[#e7e7ee] bg-white p-4 shadow-[0_18px_50px_-30px_rgba(0,0,0,0.18)]">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-[15px] font-semibold tracking-[-0.02em] text-[#18181b]">
+          <h3 className="wrap-anywhere text-[15px] font-semibold tracking-[-0.02em] text-[#18181b]">
             {visit.visitorName}
           </h3>
           <p className="mt-1 text-sm text-[#666670]">

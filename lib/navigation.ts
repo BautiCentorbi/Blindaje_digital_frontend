@@ -8,6 +8,7 @@ import {
   UserRound,
   Users,
   BookText,
+  ChartColumn,
   Settings,
 } from "lucide-react";
 
@@ -69,6 +70,7 @@ const visibleStaffNavigation = staffNavigation.filter(
 const adminNavigation = [
   { label: "Panel", href: "/administracion", icon: LayoutDashboard },
   { label: "Visitas", href: "/administracion/visitas", icon: UserRound },
+  { label: "Reportes", href: "/administracion/reportes", icon: ChartColumn },
   { label: "Bitácora", href: "/administracion/bitacora", icon: BookText },
   {
     label: "Comunicados",

@@ -20,6 +20,7 @@ const SCREENS: [AccountKey, string[]][] = [
     [
       "/administracion",
       "/administracion/visitas",
+      "/administracion/reportes",
       "/administracion/bitacora",
       "/administracion/comunicados",
       "/administracion/tareas",

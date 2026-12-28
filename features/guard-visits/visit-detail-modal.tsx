@@ -34,7 +34,7 @@ export function VisitDetailModal({ visit, onClose }: VisitDetailModalProps) {
             <p className="text-sm font-medium text-[#6D28D9]">Detalle de visita</p>
             <h3
               id="visit-detail-title"
-              className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-[#18181b]">
+              className="mt-2 wrap-anywhere text-2xl font-semibold tracking-[-0.03em] text-[#18181b]">
               {visit.visitorName}
             </h3>
           </div>
@@ -142,7 +142,7 @@ function DetailRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-2xl border border-[#efeff4] bg-[#fafafe] p-4">
       <dt className="text-sm text-[#666670]">{label}</dt>
-      <dd className="mt-1 break-words text-base font-medium text-[#1f1f24]">
+      <dd className="mt-1 wrap-anywhere text-base font-medium text-[#1f1f24]">
         {value}
       </dd>
     </div>
