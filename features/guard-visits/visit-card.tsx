@@ -63,7 +63,7 @@ export function VisitCard({
           <h3 className="wrap-anywhere text-[15px] font-semibold tracking-[-0.02em] text-[#18181b]">
             {visit.visitorName}
           </h3>
-          <p className="mt-1 text-sm text-[#666670]">
+          <p className="mt-1 wrap-anywhere text-sm text-[#666670]">
             {visit.residentName} · {visit.destination}
           </p>
         </div>

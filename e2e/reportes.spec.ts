@@ -60,9 +60,14 @@ test("la administración ve quién viene seguido y abre sus visitas", async ({
   await expect(frequent).toContainText("DNI terminado en 222");
   await expect(frequent).toContainText("3 entradas");
   await expect(frequent).not.toContainText(VISITOR.document);
+  // Si la carga falla, se puede reintentar sin cerrar la ventana.
+  const history = "**/backend/api/admin/visits-report/visitor";
+  await admin.route(history, (route) => route.abort(), { times: 1 });
   await frequent.click();
 
   const visits = admin.getByRole("dialog", { name: VISITOR_NAME });
+  await expect(visits.getByRole("alert")).toContainText("No se pudo conectar");
+  await visits.getByRole("button", { name: "Reintentar" }).click();
   await expect(visits.getByRole("article")).toHaveCount(3);
   await admin.keyboard.press("Escape");
   await expect(visits).toBeHidden();

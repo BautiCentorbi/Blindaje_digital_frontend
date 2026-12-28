@@ -27,6 +27,7 @@ export function VisitorVisitsDialog({ visitor, days, onClose }: VisitorVisitsDia
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const selected = visits?.find(({ id }) => id === selectedId) ?? null;
 
   useEffect(() => {
@@ -47,7 +48,7 @@ export function VisitorVisitsDialog({ visitor, days, onClose }: VisitorVisitsDia
     return () => {
       active = false;
     };
-  }, [visitor.document, days]);
+  }, [visitor.document, days, attempt]);
 
   return (
     <>
@@ -74,9 +75,21 @@ export function VisitorVisitsDialog({ visitor, days, onClose }: VisitorVisitsDia
         </div>
 
         {error ? (
-          <p role="alert" className="mt-4 text-sm font-medium text-red-700">
-            {error}
-          </p>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <p role="alert" className="text-sm font-medium text-red-700">
+              {error}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setError(null);
+                setAttempt((value) => value + 1);
+              }}
+              className="min-h-11 rounded-2xl border border-[#e4e4ea] bg-white px-4 text-sm font-medium text-[#4f4f59] transition hover:border-violet-200 hover:text-[#6D28D9]"
+            >
+              Reintentar
+            </button>
+          </div>
         ) : visits === null ? (
           <p role="status" className="mt-4 text-sm text-[#666670]">
             Cargando visitas...

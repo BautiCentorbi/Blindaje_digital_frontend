@@ -18,7 +18,7 @@ export function VisitNotes({ visit }: { visit: VisitItem }) {
       {notes.map(({ label, text }) => (
         <div key={label}>
           <dt className="text-sm text-[#666670]">{label}</dt>
-          <dd className="break-words text-base font-medium text-[#1f1f24]">
+          <dd className="wrap-anywhere text-base font-medium text-[#1f1f24]">
             {text}
           </dd>
         </div>

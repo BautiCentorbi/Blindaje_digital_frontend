@@ -100,7 +100,7 @@ export function VisitCompareDialog({
         </h3>
         <CloseButton onClick={onClose} />
       </div>
-      <p className="mt-1 text-sm leading-6 text-[#666670]">
+      <p className="mt-1 wrap-anywhere text-sm leading-6 text-[#666670]">
         Va a {visit.destination}, {visit.residentName}. Autorizada por{" "}
         {visit.decidedBy ?? "la residencia"} para {formatSchedule(visit)}.{" "}
         {history}
@@ -181,7 +181,7 @@ function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div className="grid grid-cols-[7.5rem_1fr] items-baseline gap-3 py-3">
       <dt className="text-sm text-[#666670]">{label}</dt>
-      <dd className="text-lg font-semibold tracking-[-0.01em] text-[#18181b]">
+      <dd className="min-w-0 wrap-anywhere text-lg font-semibold tracking-[-0.01em] text-[#18181b]">
         {value}
       </dd>
     </div>
