@@ -21,12 +21,20 @@ const pages: Record<string, [title: string, description: string]> = {
     "Bitácora",
     "Qué pasó en la puerta, quién lo hizo y cuándo.",
   ],
+  "/administracion/comunicados": [
+    "Comunicados",
+    "Mensajes a todas las residencias.",
+  ],
   "/administracion/usuarios": [
     "Usuarios",
     "Cuentas de residencias, guardias y supervisores.",
   ],
   "/residentes": ["Mis visitas", "Autorizá quién entra a tu casa."],
   "/residentes/anunciar": ["Anunciar visita", "Autorizá quién entra a tu casa."],
+  "/residentes/comunicados": [
+    "Comunicados",
+    "Mensajes de la administración.",
+  ],
   "/residentes/residencia": [
     "Mi residencia",
     "Quiénes pueden autorizar en tu casa.",

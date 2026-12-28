@@ -3,6 +3,7 @@ import { isSectionHidden } from "@/lib/features";
 import {
   LayoutDashboard,
   ClipboardList,
+  Megaphone,
   ShieldCheck,
   UserRound,
   Users,
@@ -50,6 +51,11 @@ const residentNavigation = [
     icon: UserRound,
   },
   {
+    label: "Comunicados",
+    href: "/residentes/comunicados",
+    icon: Megaphone,
+  },
+  {
     label: "Mi residencia",
     href: "/residentes/residencia",
     icon: Users,
@@ -64,6 +70,11 @@ const adminNavigation = [
   { label: "Panel", href: "/administracion", icon: LayoutDashboard },
   { label: "Visitas", href: "/administracion/visitas", icon: UserRound },
   { label: "Bitácora", href: "/administracion/bitacora", icon: BookText },
+  {
+    label: "Comunicados",
+    href: "/administracion/comunicados",
+    icon: Megaphone,
+  },
   { label: "Usuarios", href: "/administracion/usuarios", icon: Users },
 ];
 

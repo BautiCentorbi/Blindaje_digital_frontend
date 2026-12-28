@@ -8,8 +8,8 @@ const ACTIVATION_ERROR =
   "No se pudieron activar los avisos en este dispositivo. Probá de nuevo.";
 
 const messages: Record<PushState, string> = {
-  on: "Este dispositivo avisa cuando alguien quiere entrar, aunque la app esté cerrada.",
-  off: "Enterate cuando alguien quiere entrar, aunque tengas la app cerrada. Si nadie responde en 15 minutos, el pedido vence.",
+  on: "Este dispositivo avisa cuando alguien quiere entrar o hay un comunicado, aunque la app esté cerrada.",
+  off: "Enterate cuando alguien quiere entrar o hay un comunicado, aunque tengas la app cerrada. Si nadie responde en 15 minutos, el pedido vence.",
   denied:
     "Los avisos están bloqueados. Permitilos para este sitio desde la configuración del navegador y volvé a entrar.",
   install:

@@ -1,4 +1,4 @@
-// Muestra los avisos de ingreso aunque la app esté cerrada.
+// Muestra los avisos de ingreso y los comunicados aunque la app esté cerrada.
 // El contenido lo arma la API en src/modules/notifications.
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -7,7 +7,7 @@ self.addEventListener("activate", (event) =>
 );
 
 self.addEventListener("push", (event) => {
-  const { tag, title, body, expiresAt } = event.data.json();
+  const { tag, title, body, expiresAt, path, sound } = event.data.json();
   const needsAnswer = Boolean(expiresAt);
   const deadline =
     needsAnswer &&
@@ -27,21 +27,22 @@ self.addEventListener("push", (event) => {
       // El pedido insiste; el resultado solo reemplaza al aviso anterior.
       requireInteraction: needsAnswer,
       renotify: needsAnswer,
-      silent: !needsAnswer,
+      silent: !needsAnswer && !sound,
+      data: { path: path ?? "/residentes" },
     }),
   );
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  event.waitUntil(openVisits());
+  event.waitUntil(openPath(event.notification.data?.path ?? "/residentes"));
 });
 
-async function openVisits() {
+async function openPath(path) {
   const windows = await self.clients.matchAll({ type: "window" });
   const open = windows.find(
-    (client) => new URL(client.url).pathname === "/residentes",
+    (client) => new URL(client.url).pathname === path,
   );
   if (open) return open.focus();
-  return self.clients.openWindow("/residentes");
+  return self.clients.openWindow(path);
 }

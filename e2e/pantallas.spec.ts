@@ -2,13 +2,22 @@ import { expect, test, type AccountKey } from "./fixtures";
 
 const SCREENS: [AccountKey, string[]][] = [
   ["guard", ["/guardia", "/guardia/visitas", "/guardia/bitacora"]],
-  ["resident", ["/residentes", "/residentes/anunciar", "/residentes/residencia"]],
+  [
+    "resident",
+    [
+      "/residentes",
+      "/residentes/anunciar",
+      "/residentes/comunicados",
+      "/residentes/residencia",
+    ],
+  ],
   [
     "admin",
     [
       "/administracion",
       "/administracion/visitas",
       "/administracion/bitacora",
+      "/administracion/comunicados",
       "/administracion/usuarios",
     ],
   ],

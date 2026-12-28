@@ -14,6 +14,7 @@ import { VisitStatusBadge } from "@/features/guard-visits/visit-status-badge";
 import type { VisitItem } from "@/entities/visit/visit";
 import { useLiveVisits } from "@/shared/hooks/use-live-visits";
 import { LoadMoreButton } from "@/shared/ui/load-more-button";
+import { NewAnnouncementNotice } from "@/features/announcements/new-announcement-notice";
 import { NotificationsCard } from "@/features/household/notifications-card";
 import { dismissVisitNotification } from "@/lib/push";
 import { VisitRequestCard } from "./visit-request-card";
@@ -52,6 +53,8 @@ export function ResidentVisitsView() {
 
   return (
     <section className="mx-auto max-w-3xl space-y-8">
+      <NewAnnouncementNotice />
+
       {!isLive ? (
         <p
           role="status"

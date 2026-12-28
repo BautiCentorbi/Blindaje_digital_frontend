@@ -1,5 +1,6 @@
 import type { VisitItem } from "@/entities/visit/visit";
 import { getToken } from "@/lib/auth/auth-storage";
+import type { Announcement } from "./announcements";
 import type { LogEntry } from "./log";
 import { API_BASE, renewSession } from "./client";
 import type { StationLicense, StationReading } from "./station";
@@ -9,6 +10,8 @@ type Handlers = {
   onVisit?: (visit: VisitItem) => void;
   /** Registro nuevo de la bitácora; solo lo recibe el personal. */
   onLog?: (entry: LogEntry) => void;
+  /** Comunicado nuevo; lo reciben las residencias y la administración. */
+  onAnnouncement?: (announcement: Announcement) => void;
   /** DNI leído en el puesto de la entrada; solo lo reciben los guardias. */
   onReading?: (reading: StationReading) => void;
   /** Foto del carnet que pidió este guardia. */
@@ -27,6 +30,7 @@ const MAX_RETRY_MS = 15_000;
 export function connectRealtime({
   onVisit,
   onLog,
+  onAnnouncement,
   onReading,
   onLicense,
   onLicenseRequest,
@@ -55,6 +59,7 @@ export function connectRealtime({
         type: string;
         visit?: BackendVisit;
         entry?: LogEntry;
+        announcement?: Announcement;
         reading?: StationReading;
         license?: StationLicense;
         requestId?: string;
@@ -66,6 +71,8 @@ export function connectRealtime({
         onVisit?.(mapBackendVisit(message.visit));
       } else if (message.entry) {
         onLog?.(message.entry);
+      } else if (message.announcement) {
+        onAnnouncement?.(message.announcement);
       } else if (message.reading) {
         onReading?.(message.reading);
       } else if (message.license) {
