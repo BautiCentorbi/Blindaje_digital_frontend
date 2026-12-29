@@ -16,15 +16,20 @@ import type { VisitItem } from "@/entities/visit/visit";
 import {
   bySchedule,
   describeHistory,
+  findRelatedAnnounced,
   formatMoment,
+  formatSchedule,
+  isSameName,
   isTooEarly,
+  type Relation,
+  type RelatedVisit,
 } from "@/lib/visits";
 import { buttonClass } from "@/shared/ui/button-class";
 import { dialogClass, DialogHeader } from "@/shared/ui/dialog";
 import { DocumentScanner } from "./document-scanner";
 import { useGuardVisits } from "./guard-visits-provider";
 import { ManualEntryModal } from "./manual-entry-modal";
-import { VisitCompareDialog } from "./visit-compare-dialog";
+import { formatDocument, VisitCompareDialog } from "./visit-compare-dialog";
 
 type Step =
   | { type: "scan" }
@@ -43,7 +48,19 @@ type Step =
   | { type: "authorized"; visit: VisitItem; document: ScannedDocument }
   | { type: "waiting"; visit: VisitItem; document: ScannedDocument }
   | { type: "rejected"; title?: string; detail: string }
-  | { type: "new"; document: ScannedDocument; history: VisitorHistory };
+  | {
+      type: "related";
+      matches: RelatedVisit[];
+      document: ScannedDocument;
+      history: VisitorHistory;
+    }
+  | {
+      type: "new";
+      document: ScannedDocument;
+      history: VisitorHistory;
+      /** La anunciada de la que se copian los datos para pedir autorización. */
+      announced?: VisitItem;
+    };
 
 type AccessFlowProps = {
   /** Si ya se leyó en el puesto de la entrada, no hace falta escanear. */
@@ -52,6 +69,13 @@ type AccessFlowProps = {
 };
 
 const secondaryButton = buttonClass("secondary", "w-full");
+
+const relationReasons: Record<Relation, string> = {
+  "same-document": "Tiene el mismo DNI, pero está anunciada para más adelante.",
+  "similar-document":
+    "El DNI es casi igual y el nombre se parece: puede estar mal anotado.",
+  "same-name": "El nombre coincide, pero el DNI es otro.",
+};
 
 const closedReasons: Partial<Record<VisitItem["status"], string>> = {
   expired:
@@ -93,8 +117,17 @@ export function AccessFlow({ arrival, onClose }: AccessFlowProps) {
     if (authorized) return { type: "authorized", visit: authorized, document };
 
     const waiting = own.find((visit) => visit.status === "pending");
-    return waiting
-      ? { type: "waiting", visit: waiting, document }
+    if (waiting) return { type: "waiting", visit: waiting, document };
+
+    const matches = findRelatedAnnounced(
+      {
+        visitorName: `${document.firstName} ${document.lastName}`,
+        documentId: document.documentId,
+      },
+      list,
+    );
+    return matches.length > 0
+      ? { type: "related", matches, document, history }
       : { type: "new", document, history };
   }
 
@@ -279,10 +312,35 @@ export function AccessFlow({ arrival, onClose }: AccessFlowProps) {
         </StepDialog>
       );
 
+    case "related":
+      return (
+        <RelatedDialog
+          matches={step.matches}
+          document={step.document}
+          onRequest={(announced) =>
+            setStep({
+              type: "new",
+              document: step.document,
+              history: step.history,
+              announced,
+            })
+          }
+          onOtherPerson={() =>
+            setStep({
+              type: "new",
+              document: step.document,
+              history: step.history,
+            })
+          }
+          onClose={onClose}
+        />
+      );
+
     case "new":
       return (
         <ManualEntryModal
           initial={step.document}
+          announced={step.announced}
           stationId={arrival?.stationId}
           history={describeHistory(step.history)}
           onClose={onClose}
@@ -349,6 +407,140 @@ function ArrivalDialog({
         </p>
       )}
     </StepDialog>
+  );
+}
+
+/** Se parece a una visita anunciada: avisa antes de pedir autorización, sin usarla. */
+function RelatedDialog({
+  matches,
+  document,
+  onRequest,
+  onOtherPerson,
+  onClose,
+}: {
+  matches: RelatedVisit[];
+  document: ScannedDocument;
+  onRequest: (announced: VisitItem) => void;
+  onOtherPerson: () => void;
+  onClose: () => void;
+}) {
+  const [selectedId, setSelectedId] = useState(matches[0].visit.id);
+  const { visit, relation } =
+    matches.find((match) => match.visit.id === selectedId) ?? matches[0];
+  const scannedName = `${document.firstName} ${document.lastName}`.trim();
+
+  return (
+    <StepDialog title="Se parece a una visita anunciada" onClose={onClose}>
+      {matches.length > 1 ? (
+        <fieldset className="mt-2">
+          <legend className="text-sm text-muted">¿Cuál es?</legend>
+          {matches.map((match) => (
+            <label
+              key={match.visit.id}
+              className="flex min-h-11 cursor-pointer items-center gap-3 wrap-anywhere text-base text-ink"
+            >
+              <input
+                type="radio"
+                name="announced"
+                checked={match.visit.id === visit.id}
+                onChange={() => setSelectedId(match.visit.id)}
+                className="h-5 w-5 shrink-0 accent-brand"
+              />
+              <span className="min-w-0">
+                {match.visit.visitorName}, {formatSchedule(match.visit)}
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      ) : null}
+
+      <p className="mt-2 text-base font-semibold leading-6 text-ink">
+        {relationReasons[relation]}
+      </p>
+      <p className="mt-1 wrap-anywhere text-base leading-6 text-body">
+        Anunciada para {formatSchedule(visit)} en {visit.destination},{" "}
+        {visit.residentName}.
+      </p>
+
+      <dl className="mt-3 divide-y divide-line rounded-control border border-line px-4">
+        <Comparison
+          label="Nombre"
+          announced={visit.visitorName}
+          scanned={scannedName}
+          isDifferent={!isSameName(visit.visitorName, scannedName)}
+        />
+        <Comparison
+          label="DNI"
+          announced={formatDocument(visit.documentId)}
+          scanned={formatDocument(document.documentId)}
+          isDifferent={visit.documentId !== document.documentId}
+        />
+        {visit.vehiclePlate ? (
+          <div className="py-3">
+            <dt className="text-sm text-muted">Patente anunciada</dt>
+            <dd className="wrap-anywhere text-lg font-semibold text-ink">
+              {visit.vehiclePlate}
+            </dd>
+          </div>
+        ) : null}
+      </dl>
+
+      <p className="mt-3 text-sm leading-6 text-muted">
+        Para entrar ahora hace falta que la casa lo autorice. La visita
+        anunciada queda como está.
+      </p>
+      <div className="mt-4 grid gap-2">
+        <button
+          type="button"
+          onClick={() => onRequest(visit)}
+          className={buttonClass("primary", "w-full", "lg")}
+        >
+          Pedir autorización a la casa
+        </button>
+        <button
+          type="button"
+          onClick={onOtherPerson}
+          className={secondaryButton}
+        >
+          Es otra persona
+        </button>
+      </div>
+    </StepDialog>
+  );
+}
+
+function Comparison({
+  label,
+  announced,
+  scanned,
+  isDifferent,
+}: {
+  label: string;
+  announced: string;
+  scanned: string;
+  isDifferent: boolean;
+}) {
+  return (
+    <div className="py-3">
+      <dt className="flex flex-wrap items-center gap-2 text-sm text-muted">
+        {label}
+        {isDifferent ? (
+          <span className="rounded-control bg-wait-soft px-2 font-semibold text-wait">
+            No coincide
+          </span>
+        ) : (
+          <span>Coincide</span>
+        )}
+      </dt>
+      <dd className="mt-1 wrap-anywhere text-base text-ink">
+        <p>
+          Anunciada: <span className="font-semibold">{announced}</span>
+        </p>
+        <p>
+          Dice el DNI: <span className="font-semibold">{scanned}</span>
+        </p>
+      </dd>
+    </div>
   );
 }
 

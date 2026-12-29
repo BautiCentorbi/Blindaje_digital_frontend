@@ -160,6 +160,7 @@ function MemberRow({
   const [mode, setMode] = useState<"idle" | "pin" | "document" | "remove">("idle");
   const [pin, setPin] = useState("");
   const [documentId, setDocumentId] = useState("");
+  const [isBusy, setIsBusy] = useState(false);
   const details = [
     member.relationship,
     member.isOwner ? "Titular" : null,
@@ -168,8 +169,17 @@ function MemberRow({
       : "Sin DNI cargado",
   ];
 
+  /** Un doble toque no tiene que mandar lo mismo dos veces. */
+  async function send(action: () => Promise<boolean>) {
+    if (isBusy) return false;
+    setIsBusy(true);
+    const done = await action();
+    setIsBusy(false);
+    return done;
+  }
+
   async function saveDocument(document: string | null) {
-    if (await onChangeDocument(document)) {
+    if (await send(() => onChangeDocument(document))) {
       setDocumentId("");
       setMode("idle");
     }
@@ -177,7 +187,7 @@ function MemberRow({
 
   async function handlePinSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isValidPin(pin) && (await onChangePin(pin))) {
+    if (isValidPin(pin) && (await send(() => onChangePin(pin)))) {
       setPin("");
       setMode("idle");
     }
@@ -235,6 +245,7 @@ function MemberRow({
           <ConfirmButtons
             label="Guardar PIN"
             disabled={!isValidPin(pin)}
+            isBusy={isBusy}
             onCancel={() => setMode("idle")}
           />
         </form>
@@ -269,11 +280,13 @@ function MemberRow({
           <ConfirmButtons
             label="Guardar DNI"
             disabled={!isValidDocument(documentId)}
+            isBusy={isBusy}
             onCancel={() => setMode("idle")}
           />
           {member.documentEnding ? (
             <button
               type="button"
+              disabled={isBusy}
               onClick={() => saveDocument(null)}
               className={buttonClass("danger", "", "sm")}
             >
@@ -288,7 +301,7 @@ function MemberRow({
           className="mt-4 space-y-3"
           onSubmit={(event) => {
             event.preventDefault();
-            onRemove();
+            send(onRemove);
           }}
         >
           <p className="wrap-anywhere text-base text-ink">
@@ -298,6 +311,7 @@ function MemberRow({
           <ConfirmButtons
             label="Dar de baja"
             danger
+            isBusy={isBusy}
             onCancel={() => setMode("idle")}
           />
         </form>
@@ -310,24 +324,27 @@ function ConfirmButtons({
   label,
   disabled,
   danger,
+  isBusy,
   onCancel,
 }: {
   label: string;
   disabled?: boolean;
   danger?: boolean;
+  isBusy: boolean;
   onCancel: () => void;
 }) {
   return (
     <div className="flex flex-wrap gap-2">
       <button
         type="submit"
-        disabled={disabled}
+        disabled={disabled || isBusy}
         className={buttonClass(danger ? "dangerConfirm" : "highlight")}
       >
         {label}
       </button>
       <button
         type="button"
+        disabled={isBusy}
         onClick={onCancel}
         className={buttonClass("secondary")}
       >

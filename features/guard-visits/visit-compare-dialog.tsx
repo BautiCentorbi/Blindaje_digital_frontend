@@ -28,7 +28,7 @@ type VisitCompareDialogProps = {
 };
 
 // Con puntos, como figura en el DNI: es más fácil de comparar a simple vista.
-const formatDocument = (document: string) =>
+export const formatDocument = (document: string) =>
   document.replace(/\B(?=(\d{3})+$)/g, ".");
 
 /** La guardia compara lo que autorizó la casa con quien está en la puerta. */
@@ -141,6 +141,7 @@ export function VisitCompareDialog({
               ]}
               documentPhoto={scanned?.image}
               stationId={stationId}
+              expectedPlate={visit.vehiclePlate}
               hasStoredLicense={visit.hasLicensePhoto}
               value={vehicle}
               onChange={setVehicle}

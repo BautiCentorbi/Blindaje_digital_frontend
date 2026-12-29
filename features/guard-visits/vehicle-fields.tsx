@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { JPEG_PREFIX } from "@/lib/api/visits";
 import { fileToCanvas, findLicenseOwner, toPhoto } from "@/lib/documents/read";
+import { normalizePlate } from "@/lib/visits";
 import { useStationLicense } from "@/shared/hooks/use-station-license";
 import { buttonClass } from "@/shared/ui/button-class";
 import { fieldClass, labelClass } from "@/shared/ui/field-class";
@@ -28,6 +29,8 @@ type VehicleFieldsProps = {
   documentPhoto?: string;
   /** Si la persona está en el puesto de la entrada, la foto del carnet la saca el puesto. */
   stationId?: number;
+  /** La patente que anunció o autorizó la casa: si se escribe otra, se avisa sin impedir nada. */
+  expectedPlate?: string;
   /** El carnet ya se registró al pedir la autorización y se está cargando. */
   hasStoredLicense?: boolean;
   value: VehicleDraft;
@@ -36,13 +39,14 @@ type VehicleFieldsProps = {
 };
 
 export const isValidPlate = (plate: string) =>
-  /^[A-Z0-9]{5,10}$/.test(plate.toUpperCase().replace(/[\s.-]/g, ""));
+  /^[A-Z0-9]{5,10}$/.test(normalizePlate(plate));
 
 /** Patente y carnet de quien maneja, al lado del DNI para compararlos. */
 export function VehicleFields({
   people,
   documentPhoto,
   stationId,
+  expectedPlate,
   hasStoredLicense = false,
   value,
   onChange,
@@ -52,6 +56,10 @@ export function VehicleFields({
   const [error, setError] = useState<string | null>(null);
   /** Leer el carnet tarda: si ya hay otra foto, el resultado de la anterior no vale. */
   const lastPhoto = useRef(0);
+  const isOtherPlate =
+    expectedPlate !== undefined &&
+    isValidPlate(value.plate) &&
+    normalizePlate(value.plate) !== normalizePlate(expectedPlate);
 
   const station = useStationLicense(
     stationId,
@@ -97,21 +105,30 @@ export function VehicleFields({
 
   return (
     <div className="mt-4 space-y-4">
-      <label className={`${labelClass} space-y-2`}>
-        <span>Patente</span>
-        <input
-          type="text"
-          autoCapitalize="characters"
-          autoComplete="off"
-          maxLength={12}
-          value={value.plate}
-          onChange={(event) => {
-            const plate = event.target.value.toUpperCase();
-            onChange((current) => ({ ...current, plate }));
-          }}
-          className={fieldClass}
-        />
-      </label>
+      <div>
+        <label className={`${labelClass} space-y-2`}>
+          <span>Patente</span>
+          <input
+            type="text"
+            autoCapitalize="characters"
+            autoComplete="off"
+            maxLength={12}
+            value={value.plate}
+            onChange={(event) => {
+              const plate = event.target.value.toUpperCase();
+              onChange((current) => ({ ...current, plate }));
+            }}
+            className={fieldClass}
+          />
+        </label>
+        <div aria-live="polite">
+          {isOtherPlate ? (
+            <p className="mt-3 wrap-anywhere rounded-control bg-wait-soft px-3 py-2 text-sm font-semibold text-wait">
+              La patente no coincide: la casa autorizó {expectedPlate}.
+            </p>
+          ) : null}
+        </div>
+      </div>
 
       {stationId === undefined ? null : (
         <div className="rounded-control bg-subtle p-4">

@@ -4,6 +4,8 @@ import { apiFetch, PHOTO_TIMEOUT_MS } from "./client";
 
 export type BackendVisit = {
   id: number;
+  residentId: number;
+  createdAt: string;
   visitorName: string;
   visitorDocument: string;
   vehiclePlate: string | null;
@@ -86,6 +88,8 @@ function formatDecidedBy(raw: BackendVisit): string | undefined {
 export function mapBackendVisit(raw: BackendVisit): VisitItem {
   return {
     id: String(raw.id),
+    residentId: raw.residentId,
+    createdAt: raw.createdAt,
     visitorName: raw.visitorName,
     documentId: raw.visitorDocument,
     residentName: raw.resident.fullName,

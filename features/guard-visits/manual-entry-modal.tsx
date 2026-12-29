@@ -9,6 +9,7 @@ import {
 } from "@/lib/api/visits";
 import { formatUnit } from "@/lib/units";
 import type { ScannedDocument } from "@/lib/documents/parse";
+import type { VisitItem } from "@/entities/visit/visit";
 import { ScanText } from "lucide-react";
 import { isValidPlate, VehicleFields, type VehicleDraft } from "./vehicle-fields";
 import { useGuardVisits } from "./guard-visits-provider";
@@ -23,6 +24,8 @@ import { NoteField } from "@/shared/ui/note-field";
 type ManualEntryModalProps = {
   /** Lo que ya se leyó del DNI. */
   initial?: ScannedDocument;
+  /** Visita anunciada parecida: se copian la casa, los acompañantes y la patente. */
+  announced?: VisitItem;
   /** Puesto de la entrada donde está la persona, si se leyó ahí. */
   stationId?: number;
   /** Si esa persona ya vino antes. */
@@ -44,16 +47,21 @@ const emptyCompanions = [
 
 export function ManualEntryModal({
   initial,
+  announced,
   stationId,
   history,
   onClose,
   onSubmit,
 }: ManualEntryModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  /** La anunciada cuyos datos siguen cargados; se olvida si se lee el DNI de otra persona. */
+  const [copied, setCopied] = useState(announced);
+  /** La guardia tocó "Peatonal" o "Vehicular". */
+  const [hasChosenType, setHasChosenType] = useState(false);
   const { error } = useGuardVisits();
   const [hasFailed, setHasFailed] = useState(false);
   const [entryType, setEntryType] = useState<"pedestrian" | "vehicle">(
-    "pedestrian",
+    announced?.vehiclePlate ? "vehicle" : "pedestrian",
   );
   const [residents, setResidents] = useState<ResidentOption[]>([]);
   const [residentsError, setResidentsError] = useState<string | null>(null);
@@ -65,10 +73,23 @@ export function ManualEntryModal({
   const [scanned, setScanned] = useState(initial);
   /** Si leyeron otro DNI, esa persona está en la garita y no en el puesto. */
   const isSamePerson = scanned?.documentId === initial?.documentId;
-  const [residentId, setResidentId] = useState("");
-  const [companionsCount, setCompanionsCount] = useState(0);
-  const [companions, setCompanions] = useState(emptyCompanions);
-  const [vehicle, setVehicle] = useState<VehicleDraft>({ plate: "" });
+  const [residentId, setResidentId] = useState(
+    String(announced?.residentId ?? ""),
+  );
+  const [companionsCount, setCompanionsCount] = useState(
+    Math.min(announced?.companions?.length ?? 0, emptyCompanions.length),
+  );
+  const [companions, setCompanions] = useState(() =>
+    emptyCompanions.map((empty, index) => {
+      const companion = announced?.companions?.[index];
+      return companion
+        ? { fullName: companion.name, documentId: companion.document }
+        : empty;
+    }),
+  );
+  const [vehicle, setVehicle] = useState<VehicleDraft>({
+    plate: announced?.vehiclePlate ?? "",
+  });
   const [note, setNote] = useState("");
   /** De quién es el DNI que se está leyendo: la visita o un acompañante, por posición. */
   const [scanTarget, setScanTarget] = useState<number | "visitor" | null>(null);
@@ -113,6 +134,7 @@ export function ManualEntryModal({
       // El carnet que ya estaba era de la persona anterior.
       if (data.documentId !== scanned?.documentId) {
         setVehicle(({ plate }) => ({ plate }));
+        if (copied) dropCopied(copied);
       }
     } else if (scanTarget !== null) {
       const fullName = `${data.firstName} ${data.lastName}`.trim();
@@ -120,6 +142,27 @@ export function ManualEntryModal({
       handleChangeCompanion(scanTarget, "documentId", data.documentId);
     }
     setScanTarget(null);
+  }
+
+  /** Lo copiado de la anunciada no es de otra persona; lo que se cambió a mano queda. */
+  function dropCopied(visit: VisitItem) {
+    if (residentId === String(visit.residentId ?? "")) setResidentId("");
+    if (vehicle.plate === visit.vehiclePlate) {
+      setVehicle({ plate: "" });
+      if (!hasChosenType) setEntryType("pedestrian");
+    }
+    const isCopied = (
+      { fullName, documentId: document }: (typeof companions)[number],
+      index: number,
+    ) =>
+      fullName === visit.companions?.[index]?.name &&
+      document === visit.companions[index].document;
+    const own = companions.filter((entry, index) => !isCopied(entry, index));
+    setCompanions(emptyCompanions.map((empty, index) => own[index] ?? empty));
+    setCompanionsCount(
+      activeCompanions.filter((entry, index) => !isCopied(entry, index)).length,
+    );
+    setCopied(undefined);
   }
 
   function handleChangeCompanion(
@@ -180,6 +223,12 @@ export function ManualEntryModal({
             Elegí a quién visita. La casa recibe el pedido y responde.{" "}
             {isSamePerson ? history : null}
           </p>
+          {copied ? (
+            <p className="mt-1 text-sm leading-6 text-muted">
+              La casa, los acompañantes y la patente son los de la visita
+              anunciada. Revisalos.
+            </p>
+          ) : null}
 
           {/* El pie va fuera de la grilla: adentro no podría quedar pegado abajo. */}
           <form className="mt-4" onSubmit={handleSubmit}>
@@ -189,7 +238,10 @@ export function ManualEntryModal({
                 <button
                   type="button"
                   aria-pressed={entryType === "pedestrian"}
-                  onClick={() => setEntryType("pedestrian")}
+                  onClick={() => {
+                    setEntryType("pedestrian");
+                    setHasChosenType(true);
+                  }}
                   className={[
                     "rounded-control border-2 px-4 py-3 text-left transition active:scale-[0.98]",
                     entryType === "pedestrian"
@@ -204,7 +256,10 @@ export function ManualEntryModal({
                 <button
                   type="button"
                   aria-pressed={entryType === "vehicle"}
-                  onClick={() => setEntryType("vehicle")}
+                  onClick={() => {
+                    setEntryType("vehicle");
+                    setHasChosenType(true);
+                  }}
                   className={[
                     "rounded-control border-2 px-4 py-3 text-left transition active:scale-[0.98]",
                     entryType === "vehicle"
@@ -290,6 +345,7 @@ export function ManualEntryModal({
                   ]}
                   documentPhoto={scanned?.image}
                   stationId={isSamePerson ? stationId : undefined}
+                  expectedPlate={copied?.vehiclePlate}
                   value={vehicle}
                   onChange={setVehicle}
                 />

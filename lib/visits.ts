@@ -31,6 +31,93 @@ export const isTooEarly = ({ scheduledAt }: VisitItem) =>
 export const bySchedule = (left: VisitItem, right: VisitItem) =>
   (left.scheduledAt ?? "").localeCompare(right.scheduledAt ?? "");
 
+/** "AB 123 CD", "AB-123-CD" y "ab123cd" son la misma patente. */
+export const normalizePlate = (plate: string) =>
+  plate.toUpperCase().replace(/[\s.-]/g, "");
+
+type Visitor = Pick<VisitItem, "visitorName" | "documentId">;
+
+/** Partículas que comparten muchos apellidos y no identifican a nadie. */
+const PARTICLES = new Set(["de", "del", "la", "las", "los", "y"]);
+
+/** Las palabras de un nombre, sin tildes ni mayúsculas. */
+const nameWords = (name: string) =>
+  new Set(
+    name
+      .normalize("NFD")
+      .replace(/\p{M}/gu, "")
+      .toLowerCase()
+      .split(/[^\p{L}]+/u)
+      .filter((word) => word && !PARTICLES.has(word)),
+  );
+
+const countShared = (left: Set<string>, right: Set<string>) =>
+  [...left].filter((word) => right.has(word)).length;
+
+/** El mismo nombre, sin importar tildes, mayúsculas ni orden. */
+export function isSameName(left: string, right: string) {
+  const [first, second] = [nameWords(left), nameWords(right)];
+  return first.size === second.size && countShared(first, second) === first.size;
+}
+
+/** Un solo error al escribir: un número cambiado, de más o de menos, o dos vecinos invertidos. */
+function hasOneTypo(left: string, right: string) {
+  if (left === right) return false;
+  let at = 0;
+  while (left[at] === right[at]) at++;
+  return (
+    left.slice(at + 1) === right.slice(at + 1) ||
+    left.slice(at + 1) === right.slice(at) ||
+    left.slice(at) === right.slice(at + 1) ||
+    (left[at] === right[at + 1] &&
+      left[at + 1] === right[at] &&
+      left.slice(at + 2) === right.slice(at + 2))
+  );
+}
+
+/** Por qué dos visitas pueden ser de la misma persona. */
+export type Relation = "same-document" | "similar-document" | "same-name";
+
+/** Solo sirve para avisar: con un DNI que no es idéntico no se registra ningún ingreso. */
+export function relateVisitors(
+  left: Visitor,
+  right: Visitor,
+): Relation | null {
+  if (left.documentId === right.documentId) return "same-document";
+  const shared = countShared(
+    nameWords(left.visitorName),
+    nameWords(right.visitorName),
+  );
+  if (shared > 0 && hasOneTypo(left.documentId, right.documentId)) {
+    return "similar-document";
+  }
+  // Nombre y apellido: con una sola palabra en común sería cualquiera.
+  return shared >= 2 ? "same-name" : null;
+}
+
+const RELATION_ORDER: Relation[] = [
+  "same-document",
+  "similar-document",
+  "same-name",
+];
+
+/** Las anunciadas que pueden ser de esa persona, de la más parecida a la menos. */
+export const findRelatedAnnounced = (person: Visitor, visits: VisitItem[]) =>
+  visits
+    .filter(isAnnounced)
+    .sort(bySchedule)
+    .flatMap((visit) => {
+      const relation = relateVisitors(person, visit);
+      return relation ? [{ visit, relation }] : [];
+    })
+    .sort(
+      (left, right) =>
+        RELATION_ORDER.indexOf(left.relation) -
+        RELATION_ORDER.indexOf(right.relation),
+    );
+
+export type RelatedVisit = ReturnType<typeof findRelatedAnnounced>[number];
+
 /** A partir de acá se avisa que falta registrar la salida. */
 const OVERSTAY_MS = 12 * 60 * 60_000;
 

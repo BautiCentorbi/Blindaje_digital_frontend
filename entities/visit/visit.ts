@@ -9,6 +9,10 @@ export type VisitStatus =
 
 export type VisitItem = {
   id: string;
+  /** Cuenta de la residencia visitada. */
+  residentId?: number;
+  /** Cuándo se cargó, en ISO 8601. */
+  createdAt?: string;
   visitorName: string;
   documentId: string;
   residentName: string;
