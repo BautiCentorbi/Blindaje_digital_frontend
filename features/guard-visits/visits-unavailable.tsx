@@ -9,6 +9,17 @@ import { useGuardVisits } from "./guard-visits-provider";
 /** La lista nunca llegó: no es lo mismo que no haber nadie. */
 export function VisitsUnavailable() {
   const { getLatest, clearError } = useGuardVisits();
+  return <RetryVisits getLatest={getLatest} clearError={clearError} />;
+}
+
+/** Lo mismo para quien tiene su propia lista, como la residencia. */
+export function RetryVisits({
+  getLatest,
+  clearError,
+}: {
+  getLatest: () => Promise<unknown>;
+  clearError: () => void;
+}) {
   const [isBusy, setIsBusy] = useState(false);
 
   return (

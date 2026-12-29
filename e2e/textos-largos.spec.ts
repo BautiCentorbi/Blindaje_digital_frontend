@@ -1,5 +1,12 @@
 import type { Locator, Page } from "@playwright/test";
-import { expect, test, VISITOR, VISITOR_NAME, visitCard } from "./fixtures";
+import {
+  expect,
+  test,
+  VISITOR,
+  VISITOR_NAME,
+  visitCard,
+  waitUntilLive,
+} from "./fixtures";
 
 /** Sin espacios: no tienen dónde cortarse solos. */
 const LONG_HOUSE = "Familiafernandezdelacruzyarreguietchegoyenmaximiliano";
@@ -125,4 +132,87 @@ test("una nota y un nombre de casa largos no se salen de la pantalla", async ({
   const report = office.getByRole("dialog", { name: VISITOR_NAME });
   await expect(report.getByRole("article").first()).toContainText(LONG_HOUSE);
   expect(await dialogOverflow(report)).toBeLessThanOrEqual(0);
+});
+
+test("a 320 px el aviso de error no tapa \"Atender\" y se puede cerrar", async ({
+  openAs,
+  neighborhood,
+  request,
+}) => {
+  const { guard, resident, station } = neighborhood.accounts;
+  // El máximo que acepta la API.
+  const visitorName = "Maximiliano".repeat(14).slice(0, 150);
+  const post = async (path: string, token: string, data: object) => {
+    const response = await request.fetch(`/backend/api${path}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      data,
+    });
+    expect(response.ok(), path).toBe(true);
+  };
+  await post("/visits/manual", guard.tokens.token, {
+    visitorName,
+    visitorDocument: VISITOR.document,
+    residentId: resident.id,
+  });
+
+  const page = await openAs("guard");
+  await page.setViewportSize({ width: 320, height: 640 });
+  await waitUntilLive(page);
+  const attention = page.locator("#atencion");
+  await page.route("**/reject", (route) => route.abort());
+  await attention.getByRole("button", { name: `Rechazar a ${visitorName}` }).click();
+  await attention.getByRole("button", { name: "Rechazar ingreso" }).click();
+  const failure = page.getByRole("alert").filter({ hasText: "Rechazo de" });
+  await expect(failure).toBeVisible();
+
+  // Escribiendo, la lectura del puesto espera como aviso en vez de abrir la ventana.
+  await attention.getByLabel("Motivo del rechazo (opcional)").focus();
+  await post("/station/readings", station.tokens.token, {
+    document: VISITOR.document,
+    firstName: "Ana",
+    lastName: "Peña",
+  });
+  const attend = page.getByRole("button", { name: "Atender" });
+  await expect(attend).toBeVisible();
+  // Falla si otra cosa está encima.
+  await attend.click({ trial: true });
+
+  const close = failure.getByRole("button", { name: "Cerrar" });
+  await expect(close).toBeInViewport({ ratio: 1 });
+  const box = (await close.boundingBox())!;
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  expect(box.width).toBeGreaterThanOrEqual(44);
+  expect(await dialogOverflow(failure)).toBeLessThanOrEqual(0);
+  expect(await pageOverflow(page)).toBeLessThanOrEqual(0);
+  await close.click();
+  await expect(failure).toBeHidden();
+});
+
+test("a 320 px la casa puede responder y anunciar con un nombre larguísimo", async ({
+  openAs,
+  neighborhood,
+  request,
+}) => {
+  const { guard, resident } = neighborhood.accounts;
+  // El máximo que acepta la API.
+  const visitorName = "Maximiliano".repeat(14).slice(0, 150);
+  const response = await request.fetch("/backend/api/visits/manual", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${guard.tokens.token}` },
+    data: { visitorName, visitorDocument: VISITOR.document, residentId: resident.id },
+  });
+  expect(response.ok()).toBe(true);
+
+  const page = await openAs("resident");
+  await page.setViewportSize({ width: 320, height: 640 });
+  const card = page.getByRole("article").filter({ hasText: visitorName });
+  const announce = page.getByRole("link", { name: "Anunciar visita" });
+  for (const name of ["Autorizar ingreso", "Rechazar"]) {
+    // Falla si otra cosa está encima.
+    await card.getByRole("button", { name }).click({ trial: true });
+    await expect(announce).toBeInViewport({ ratio: 1 });
+    await announce.click({ trial: true });
+  }
+  expect(await pageOverflow(page)).toBeLessThanOrEqual(0);
 });

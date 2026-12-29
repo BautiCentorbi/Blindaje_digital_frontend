@@ -40,7 +40,7 @@ export const staffPushMessages: Record<PushState, string> = {
 type NotificationsCardProps = {
   /** Donde solo interesa avisar que falta activarlos. */
   hideWhenOn?: boolean;
-  /** En las pantallas del personal no compite con la acción principal. */
+  /** Donde la pantalla ya tiene su acción principal, no compite con ella. */
   isSecondary?: boolean;
   messages?: Record<PushState, string>;
 };

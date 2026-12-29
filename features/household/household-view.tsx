@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { UserPlus, Users } from "lucide-react";
 import { getErrorMessage } from "@/lib/api/client";
 import {
   changeMemberPin,
@@ -13,6 +14,11 @@ import { useAuth } from "@/lib/auth/auth-context";
 import { saveTokens } from "@/lib/auth/auth-storage";
 import { syncPush } from "@/lib/push";
 import { isValidDocument, onlyDigits } from "@/lib/visits";
+import { buttonClass } from "@/shared/ui/button-class";
+import { fieldClass, labelClass } from "@/shared/ui/field-class";
+import { Notice } from "@/shared/ui/notice";
+import { PanelCard } from "@/shared/ui/panel-card";
+import { SkeletonRows } from "@/shared/ui/skeleton";
 import { MemberForm } from "./member-form";
 import { NotificationsCard } from "./notifications-card";
 import { isValidPin, PinInput } from "./pin-input";
@@ -55,22 +61,31 @@ export function HouseholdView() {
   }
 
   return (
-    <section className="mx-auto max-w-3xl space-y-8">
-      <div>
-        <h2 className="text-2xl font-semibold tracking-[-0.03em] text-[#18181b]">
-          Personas de tu residencia
-        </h2>
-        <p className="mt-1 text-sm text-[#666670]">
-          Cualquiera de ellas puede autorizar un ingreso. Siempre queda
-          registrado quién fue.
-        </p>
-
-        <div aria-live="polite" className="mt-3 text-sm font-medium">
-          {error ? <p className="text-red-700">{error}</p> : null}
-          {message ? <p className="text-emerald-700">{message}</p> : null}
+    <section className="mx-auto max-w-3xl space-y-4 lg:space-y-5">
+      <PanelCard
+        title="Personas de tu residencia"
+        description="Cualquiera de ellas puede autorizar un ingreso. Siempre queda registrado quién fue."
+        icon={Users}
+        count={members.length}
+      >
+        {error ? (
+          <div className="mt-3">
+            <Notice tone="error">{error}</Notice>
+          </div>
+        ) : null}
+        {/* Siempre presente, para que el lector de pantalla anuncie lo que aparezca. */}
+        <div role="status">
+          {message ? (
+            <p className="mt-3 wrap-anywhere rounded-control bg-ok-soft px-4 py-3 text-sm font-semibold text-ok-strong">
+              {message}
+            </p>
+          ) : null}
         </div>
 
-        <ul className="mt-3 divide-y divide-[#efeff4] rounded-[24px] border border-[#e7e7ee] bg-white px-4">
+        {members.length === 0 && !error ? (
+          <SkeletonRows label="Cargando personas..." />
+        ) : null}
+        <ul className="mt-2 divide-y divide-line">
           {members.map((member) => (
             <MemberRow
               key={member.id}
@@ -103,24 +118,23 @@ export function HouseholdView() {
             />
           ))}
         </ul>
-      </div>
+      </PanelCard>
 
-      <NotificationsCard />
+      <NotificationsCard isSecondary />
 
       {current?.isOwner ? (
-        <div className="rounded-[24px] border border-[#e7e7ee] bg-white p-5">
-          <h3 className="mb-4 text-lg font-semibold tracking-[-0.02em] text-[#18181b]">
-            Agregar una persona
-          </h3>
-          <MemberForm
-            submitLabel="Agregar"
-            onAdded={(member) => {
-              setError(null);
-              setMembers((list) => [...list, member]);
-              setMessage(`${member.fullName} ya puede entrar con su PIN.`);
-            }}
-          />
-        </div>
+        <PanelCard title="Agregar una persona" icon={UserPlus}>
+          <div className="mt-4">
+            <MemberForm
+              submitLabel="Agregar"
+              onAdded={(member) => {
+                setError(null);
+                setMembers((list) => [...list, member]);
+                setMessage(`${member.fullName} ya puede entrar con su PIN.`);
+              }}
+            />
+          </div>
+        </PanelCard>
       ) : null}
     </section>
   );
@@ -171,52 +185,49 @@ function MemberRow({
 
   return (
     <li className="py-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-base font-medium text-[#1f1f24]">
-            {member.fullName}
-          </p>
-          <p className="text-sm text-[#666670]">
-            {details.filter(Boolean).join(". ")}
-          </p>
-        </div>
-
-        {mode === "idle" ? (
-          <div className="flex flex-wrap gap-x-4 text-sm font-medium">
-            {canChangeDocument ? (
-              <button
-                type="button"
-                onClick={() => setMode("document")}
-                className="min-h-11 text-[#6D28D9] underline"
-              >
-                {member.documentEnding ? "Cambiar DNI" : "Cargar DNI"}
-              </button>
-            ) : null}
-            {canChangePin ? (
-              <button
-                type="button"
-                onClick={() => setMode("pin")}
-                className="min-h-11 text-[#6D28D9] underline"
-              >
-                Cambiar PIN
-              </button>
-            ) : null}
-            {canRemove ? (
-              <button
-                type="button"
-                onClick={() => setMode("remove")}
-                className="min-h-11 text-red-700 underline"
-              >
-                Dar de baja
-              </button>
-            ) : null}
-          </div>
-        ) : null}
+      <div className="wrap-anywhere">
+        <p className="text-lg font-semibold text-ink">{member.fullName}</p>
+        <p className="text-sm text-muted">
+          {details.filter(Boolean).join(". ")}
+        </p>
       </div>
+
+      {mode === "idle" && (canChangePin || canChangeDocument || canRemove) ? (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {canChangePin ? (
+            <button
+              type="button"
+              onClick={() => setMode("pin")}
+              className={buttonClass("highlight", "", "sm")}
+            >
+              Cambiar PIN
+            </button>
+          ) : null}
+          {canChangeDocument ? (
+            <button
+              type="button"
+              onClick={() => setMode("document")}
+              className={buttonClass("secondary", "", "sm")}
+            >
+              {member.documentEnding ? "Cambiar DNI" : "Cargar DNI"}
+            </button>
+          ) : null}
+          {/* Apartada de las demás: saca a alguien de la casa. */}
+          {canRemove ? (
+            <button
+              type="button"
+              onClick={() => setMode("remove")}
+              className={buttonClass("danger", "ml-auto", "sm")}
+            >
+              Dar de baja
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       {mode === "pin" ? (
         <form onSubmit={handlePinSubmit} className="mt-4 max-w-xs space-y-3">
-          <p className="text-sm leading-6 text-[#4f4f59]">
+          <p className="wrap-anywhere text-sm leading-6 text-body">
             Se cierra la sesión de {member.fullName} en los demás dispositivos.
             Sirve si perdió el celular.
           </p>
@@ -239,12 +250,12 @@ function MemberRow({
             }
           }}
         >
-          <p className="text-sm leading-6 text-[#4f4f59]">
+          <p className="wrap-anywhere text-sm leading-6 text-body">
             Con el DNI cargado, la guardia registra el ingreso de{" "}
             {member.fullName} sin pedir autorización. Cargá solo a quienes viven
             en la casa.
           </p>
-          <label className="block space-y-2 text-sm font-medium text-[#2f2f37]">
+          <label className={`${labelClass} space-y-2`}>
             <span>DNI</span>
             <input
               type="text"
@@ -252,7 +263,7 @@ function MemberRow({
               autoFocus
               value={documentId}
               onChange={(event) => setDocumentId(event.target.value)}
-              className="h-12 w-full rounded-2xl border border-[#dddde6] bg-white px-4 text-base font-normal text-[#1f1f24] outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10"
+              className={fieldClass}
             />
           </label>
           <ConfirmButtons
@@ -264,7 +275,7 @@ function MemberRow({
             <button
               type="button"
               onClick={() => saveDocument(null)}
-              className="min-h-11 text-sm font-medium text-red-700 underline"
+              className={buttonClass("danger", "", "sm")}
             >
               Quitar el DNI
             </button>
@@ -280,7 +291,7 @@ function MemberRow({
             onRemove();
           }}
         >
-          <p className="text-sm text-[#4f4f59]">
+          <p className="wrap-anywhere text-base text-ink">
             {member.fullName} pierde el acceso ahora mismo. Lo que ya autorizó
             sigue en el registro.
           </p>
@@ -307,21 +318,18 @@ function ConfirmButtons({
   onCancel: () => void;
 }) {
   return (
-    <div className="flex gap-2">
+    <div className="flex flex-wrap gap-2">
       <button
         type="submit"
         disabled={disabled}
-        className={[
-          "min-h-11 rounded-2xl px-4 text-sm font-medium text-white disabled:opacity-60",
-          danger ? "bg-red-700" : "bg-[#6D28D9]",
-        ].join(" ")}
+        className={buttonClass(danger ? "dangerConfirm" : "highlight")}
       >
         {label}
       </button>
       <button
         type="button"
         onClick={onCancel}
-        className="min-h-11 rounded-2xl border border-[#e4e4ea] bg-white px-4 text-sm font-medium text-[#4f4f59]"
+        className={buttonClass("secondary")}
       >
         Cancelar
       </button>

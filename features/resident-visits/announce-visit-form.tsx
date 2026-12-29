@@ -2,11 +2,16 @@
 
 import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
+import { CalendarClock, Car, UserRound } from "lucide-react";
 import { getErrorMessage } from "@/lib/api/client";
 import { announceVisit } from "@/lib/api/visits";
 import { findNoteProblem, isValidDocument, onlyDigits } from "@/lib/visits";
+import { buttonClass } from "@/shared/ui/button-class";
 import { CompanionsForm } from "@/shared/ui/companions-form";
+import { fieldClass, labelClass } from "@/shared/ui/field-class";
 import { NoteField } from "@/shared/ui/note-field";
+import { Notice } from "@/shared/ui/notice";
+import { PanelCard } from "@/shared/ui/panel-card";
 
 const pad = (value: number) => String(value).padStart(2, "0");
 const toDateInput = (date: Date) =>
@@ -82,30 +87,39 @@ export function AnnounceVisitForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="mx-auto max-w-xl">
-      <h2 className="text-2xl font-semibold tracking-[-0.03em] text-[#18181b]">
-        ¿Quién viene?
-      </h2>
-      <p className="mt-1 text-sm leading-6 text-[#666670]">
-        La guardia compara estos datos con el documento y la deja pasar, sin
-        pedirte autorización otra vez.
-      </p>
+    <form
+      onSubmit={handleSubmit}
+      noValidate
+      className="mx-auto max-w-xl space-y-4"
+    >
+      <PanelCard
+        title="¿Quién viene?"
+        description="La guardia compara estos datos con el documento y la deja pasar, sin pedirte autorización otra vez."
+        icon={UserRound}
+      >
+        <div className="mt-4 space-y-4">
+          <Field
+            label="Nombre y apellido"
+            value={visitorName}
+            onChange={setVisitorName}
+            maxLength={150}
+          />
+          <Field
+            label="DNI"
+            value={documentId}
+            onChange={setDocumentId}
+            inputMode="numeric"
+            maxLength={10}
+          />
+        </div>
+      </PanelCard>
 
-      <div className="mt-6 space-y-5">
-        <Field
-          label="Nombre y apellido"
-          value={visitorName}
-          onChange={setVisitorName}
-          maxLength={150}
-        />
-        <Field
-          label="DNI"
-          value={documentId}
-          onChange={setDocumentId}
-          inputMode="numeric"
-          maxLength={10}
-        />
-        <div className="grid grid-cols-2 gap-3">
+      <PanelCard
+        title="¿Cuándo?"
+        description="Puede entrar desde 12 horas antes hasta 12 horas después."
+        icon={CalendarClock}
+      >
+        <div className="mt-4 grid gap-3 @xs:grid-cols-2">
           <Field
             label="Día"
             type="date"
@@ -120,54 +134,56 @@ export function AnnounceVisitForm() {
             onChange={setTime}
           />
         </div>
-        <p className="text-sm text-[#666670]">
-          Puede entrar desde 12 horas antes hasta 12 horas después.
-        </p>
-        <Field
-          label="Patente, si viene en vehículo"
-          value={vehiclePlate}
-          onChange={setVehiclePlate}
-          autoCapitalize="characters"
-          maxLength={15}
-        />
-        <CompanionsForm
-          count={companionsCount}
-          companions={companions}
-          onChangeCount={setCompanionsCount}
-          onChangeCompanion={(index, field, value) =>
-            setCompanions((current) =>
-              current.map((person, i) =>
-                i === index ? { ...person, [field]: value } : person,
-              ),
-            )
-          }
-        />
-        <NoteField
-          label="Nota para la guardia (opcional)"
-          placeholder="Por ejemplo: viene a arreglar el aire"
-          value={note}
-          onChange={setNote}
-        />
-      </div>
+      </PanelCard>
 
-      {error ? (
-        <p role="alert" className="mt-5 text-sm font-medium text-red-700">
-          {error}
-        </p>
-      ) : null}
+      <PanelCard
+        title="Más datos"
+        description="Vehículo, acompañantes y una nota, si hace falta."
+        icon={Car}
+      >
+        <div className="mt-4 space-y-4">
+          <Field
+            label="Patente, si viene en vehículo"
+            value={vehiclePlate}
+            onChange={setVehiclePlate}
+            autoCapitalize="characters"
+            maxLength={15}
+          />
+          <CompanionsForm
+            count={companionsCount}
+            companions={companions}
+            onChangeCount={setCompanionsCount}
+            onChangeCompanion={(index, field, value) =>
+              setCompanions((current) =>
+                current.map((person, i) =>
+                  i === index ? { ...person, [field]: value } : person,
+                ),
+              )
+            }
+          />
+          <NoteField
+            label="Nota para la guardia (opcional)"
+            placeholder="Por ejemplo: viene a arreglar el aire"
+            value={note}
+            onChange={setNote}
+          />
+        </div>
+      </PanelCard>
 
-      <div className="mt-6 grid gap-2 sm:grid-cols-2">
+      {error ? <Notice tone="error">{error}</Notice> : null}
+
+      <div className="grid gap-2 sm:grid-cols-2">
         <button
           type="submit"
           disabled={isSaving}
-          className="min-h-12 rounded-2xl bg-[#6D28D9] px-4 text-sm font-medium text-white transition hover:bg-violet-700 disabled:opacity-60"
+          className={buttonClass("primary", "", "lg")}
         >
           {isSaving ? "Anunciando..." : "Anunciar visita"}
         </button>
         <button
           type="button"
           onClick={() => router.push("/residentes")}
-          className="min-h-12 rounded-2xl border border-[#e4e4ea] bg-white px-4 text-sm font-medium text-[#4f4f59]"
+          className={buttonClass("secondary", "", "lg")}
         >
           Volver
         </button>
@@ -190,14 +206,14 @@ function Field({ label, onChange, ...inputProps }: FieldProps) {
 
   return (
     <div className="min-w-0 space-y-2">
-      <label htmlFor={id} className="text-sm font-medium text-[#2f2f37]">
+      <label htmlFor={id} className={labelClass}>
         {label}
       </label>
       <input
         {...inputProps}
         id={id}
         onChange={(event) => onChange(event.target.value)}
-        className="h-12 w-full min-w-0 rounded-2xl border border-[#dddde6] bg-white px-4 text-base text-[#1f1f24] outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10"
+        className={`${fieldClass} min-w-0`}
       />
     </div>
   );

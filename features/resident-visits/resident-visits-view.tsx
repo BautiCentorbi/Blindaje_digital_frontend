@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { BellRing, CalendarClock, History, ShieldCheck } from "lucide-react";
 import {
   approveVisit,
   cancelVisit,
@@ -11,9 +12,17 @@ import {
 import { bySchedule, formatSchedule } from "@/lib/visits";
 import { VisitNotes } from "@/features/guard-visits/visit-notes";
 import { VisitStatusBadge } from "@/features/guard-visits/visit-status-badge";
+import { RetryVisits } from "@/features/guard-visits/visits-unavailable";
 import type { VisitItem } from "@/entities/visit/visit";
+import { useFreshIds } from "@/shared/hooks/use-fresh-ids";
 import { useLiveVisits } from "@/shared/hooks/use-live-visits";
+import { buttonClass } from "@/shared/ui/button-class";
+import { EmptyState } from "@/shared/ui/empty-state";
 import { LoadMoreButton } from "@/shared/ui/load-more-button";
+import { Notice } from "@/shared/ui/notice";
+import { PanelCard } from "@/shared/ui/panel-card";
+import { SkeletonRows } from "@/shared/ui/skeleton";
+import { ThumbBar } from "@/shared/ui/thumb-bar";
 import { NewAnnouncementNotice } from "@/features/announcements/new-announcement-notice";
 import { NotificationsCard } from "@/features/household/notifications-card";
 import { dismissVisitNotification } from "@/lib/push";
@@ -23,9 +32,11 @@ export function ResidentVisitsView() {
   const {
     visits,
     isLoading,
+    isLoaded,
     isLive,
     error,
     clearError,
+    getLatest,
     runAction,
     hasMore,
     isLoadingMore,
@@ -40,6 +51,10 @@ export function ResidentVisitsView() {
   const others = visits.filter(
     (visit) => visit.status !== "pending" && visit.status !== "approved",
   );
+  const freshIds = useFreshIds(
+    requests.map(({ id }) => id),
+    isLoaded,
+  );
 
   async function answer(
     id: string,
@@ -52,76 +67,84 @@ export function ResidentVisitsView() {
   }
 
   return (
-    <section className="mx-auto max-w-3xl space-y-8">
-      <NewAnnouncementNotice />
-
+    // Con `gap` y no con márgenes: la barra fija del teléfono no se corre de su lugar.
+    <section className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-4 lg:gap-5">
       {!isLive ? (
-        <p
-          role="status"
-          className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900"
-        >
+        <Notice tone="offline">
           Sin conexión en vivo. Reintentando: puede haber pedidos que todavía no
           ves.
-        </p>
+        </Notice>
       ) : null}
 
       {error ? (
-        <div
-          role="alert"
-          className="flex items-start justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
-        >
-          <span>{error}</span>
-          <button type="button" onClick={clearError} className="underline">
-            Cerrar
-          </button>
-        </div>
+        <Notice tone="error">
+          <span className="flex flex-wrap items-center justify-between gap-x-3">
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={clearError}
+              className="min-h-11 min-w-11 underline"
+            >
+              Cerrar
+            </button>
+          </span>
+        </Notice>
       ) : null}
 
-      <NotificationsCard hideWhenOn />
-
-      <div aria-live="polite">
-        <h2 className="text-2xl font-semibold tracking-[-0.03em] text-[#18181b]">
-          Esperan tu respuesta
-        </h2>
-        <p className="mt-1 text-sm text-[#666670]">
-          Nadie ingresa hasta que alguien de tu casa lo autorice. Tienen 15
-          minutos para responder.
-        </p>
-
-        <div className="mt-4 space-y-3">
-          {requests.map((visit) => (
-            <VisitRequestCard
-              key={visit.id}
-              visit={visit}
-              onApprove={(note) => answer(visit.id, approveVisit, note)}
-              onReject={(note) => answer(visit.id, rejectVisit, note)}
-            />
-          ))}
-
-          {requests.length === 0 ? (
-            <p className="rounded-[24px] border border-dashed border-[#dcdce5] bg-white p-6 text-sm text-[#666670]">
-              {isLoading
-                ? "Cargando visitas..."
-                : "No hay visitas esperando. Si la guardia registra una, aparece acá al instante."}
-            </p>
+      <div aria-live="polite" className="min-w-0">
+        <PanelCard
+          title="Esperan tu respuesta"
+          description="Nadie ingresa hasta que alguien de tu casa lo autorice. Tienen 15 minutos para responder."
+          icon={BellRing}
+          count={requests.length}
+          needsAttention={requests.length > 0}
+        >
+          {requests.length > 0 ? (
+            <div className="mt-4 space-y-3">
+              {requests.map((visit) => (
+                <VisitRequestCard
+                  key={visit.id}
+                  visit={visit}
+                  isFresh={freshIds.has(visit.id)}
+                  onApprove={(note) => answer(visit.id, approveVisit, note)}
+                  onReject={(note) => answer(visit.id, rejectVisit, note)}
+                />
+              ))}
+            </div>
+          ) : isLoaded ? (
+            <EmptyState icon={ShieldCheck} title="No hay visitas esperando">
+              Si la guardia registra una, aparece acá al instante.
+            </EmptyState>
+          ) : isLoading ? (
+            <SkeletonRows label="Cargando visitas..." />
           ) : null}
-        </div>
+          {/* También con un pedido en vivo: el resto de la lista sigue sin cargar. */}
+          {!isLoaded && !isLoading ? (
+            <RetryVisits getLatest={getLatest} clearError={clearError} />
+          ) : null}
+        </PanelCard>
       </div>
 
-      <div>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold tracking-[-0.02em] text-[#18181b]">
-            Por llegar
-          </h2>
-          <Link
-            href="/residentes/anunciar"
-            className="inline-flex min-h-12 items-center rounded-2xl bg-[#6D28D9] px-5 text-sm font-medium text-white transition hover:bg-violet-700"
-          >
-            Anunciar visita
-          </Link>
-        </div>
+      <ThumbBar className="md:w-fit">
+        <Link
+          href="/residentes/anunciar"
+          className={buttonClass("primary", "max-md:flex-1", "lg")}
+        >
+          Anunciar visita
+        </Link>
+      </ThumbBar>
+
+      <NewAnnouncementNotice />
+      <NotificationsCard hideWhenOn isSecondary />
+
+      <PanelCard
+        title="Por llegar"
+        description="Con permiso para entrar: la guardia no vuelve a preguntar."
+        icon={CalendarClock}
+        count={upcoming.length}
+      >
         {upcoming.length > 0 ? (
-          <ul className="mt-3 divide-y divide-[#efeff4] rounded-[24px] border border-[#e7e7ee] bg-white px-4">
+          <ul className="mt-2 divide-y divide-line">
             {upcoming.map((visit) => (
               <UpcomingRow
                 key={visit.id}
@@ -130,20 +153,25 @@ export function ResidentVisitsView() {
               />
             ))}
           </ul>
-        ) : (
-          <p className="mt-3 text-sm leading-6 text-[#666670]">
+        ) : isLoaded ? (
+          <EmptyState icon={CalendarClock} title="No hay visitas por llegar">
             Si esperás a alguien, anuncialo: la guardia lo deja pasar sin
             llamarte.
+          </EmptyState>
+        ) : (
+          <p className="mt-3 text-sm text-muted">
+            {isLoading ? "Cargando..." : "La lista todavía no cargó."}
           </p>
         )}
-      </div>
+      </PanelCard>
 
       {others.length > 0 ? (
-        <div>
-          <h2 className="text-lg font-semibold tracking-[-0.02em] text-[#18181b]">
-            Otras visitas
-          </h2>
-          <ul className="mt-3 divide-y divide-[#efeff4] rounded-[24px] border border-[#e7e7ee] bg-white px-4">
+        <PanelCard
+          title="Otras visitas"
+          description="Las que están adentro y las que ya terminaron."
+          icon={History}
+        >
+          <ul className="mt-2 divide-y divide-line">
             {others.map((visit) => (
               <VisitRow key={visit.id} visit={visit} />
             ))}
@@ -153,7 +181,7 @@ export function ResidentVisitsView() {
               <LoadMoreButton isLoading={isLoadingMore} onClick={loadMore} />
             </div>
           ) : null}
-        </div>
+        </PanelCard>
       ) : null}
     </section>
   );
@@ -178,15 +206,15 @@ function UpcomingRow({
 
   return (
     <li className="py-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-base font-medium text-[#1f1f24]">
+          <p className="wrap-anywhere text-lg font-semibold text-ink">
             {visit.visitorName}
           </p>
-          <p className="mt-0.5 text-sm text-[#666670]">
+          <p className="mt-0.5 text-sm text-body">
             Llega {formatSchedule(visit)}
           </p>
-          <p className="mt-0.5 text-sm text-[#4f4f59]">
+          <p className="mt-0.5 wrap-anywhere text-sm text-muted">
             Autorizó: {visit.decidedBy}
           </p>
         </div>
@@ -194,7 +222,7 @@ function UpcomingRow({
           <button
             type="button"
             onClick={() => setIsConfirming(true)}
-            className="min-h-11 text-sm font-medium text-red-700 underline"
+            className={buttonClass("danger", "", "sm")}
           >
             Cancelar
           </button>
@@ -204,22 +232,22 @@ function UpcomingRow({
 
       {isConfirming ? (
         <div className="mt-3">
-          <p className="text-sm text-[#1f1f24]">
+          <p className="wrap-anywhere text-base text-ink">
             La guardia ya no va a dejar pasar a {visit.visitorName}.
           </p>
-          <div className="mt-3 flex gap-2">
+          <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"
               disabled={isBusy}
               onClick={handleCancel}
-              className="min-h-11 rounded-2xl bg-red-700 px-4 text-sm font-medium text-white disabled:opacity-60"
+              className={buttonClass("dangerConfirm")}
             >
               Cancelar la visita
             </button>
             <button
               type="button"
               onClick={() => setIsConfirming(false)}
-              className="min-h-11 rounded-2xl border border-[#e4e4ea] bg-white px-4 text-sm font-medium text-[#4f4f59]"
+              className={buttonClass("secondary")}
             >
               Mantenerla
             </button>
@@ -240,16 +268,16 @@ function VisitRow({ visit }: { visit: VisitItem }) {
 
   return (
     <li className="py-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-[#1f1f24]">
+          <p className="wrap-anywhere text-base font-semibold text-ink">
             {visit.visitorName}
           </p>
-          <p className="mt-0.5 text-sm text-[#666670]">
+          <p className="mt-0.5 text-sm text-body">
             {[date, visit.expectedTime].filter(Boolean).join(", ")}
           </p>
           {visit.decidedBy ? (
-            <p className="mt-0.5 text-sm text-[#4f4f59]">
+            <p className="mt-0.5 wrap-anywhere text-sm text-muted">
               {visit.status === "rejected" ? "Rechazó" : "Autorizó"}:{" "}
               {visit.decidedBy}
             </p>

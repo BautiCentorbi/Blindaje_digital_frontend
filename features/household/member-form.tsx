@@ -8,6 +8,9 @@ import {
   type NewMemberInput,
 } from "@/lib/api/household";
 import { isValidDocument, onlyDigits } from "@/lib/visits";
+import { buttonClass } from "@/shared/ui/button-class";
+import { fieldClass, labelClass } from "@/shared/ui/field-class";
+import { Notice } from "@/shared/ui/notice";
 import { isValidPin, PinInput } from "./pin-input";
 
 type MemberFormProps = {
@@ -80,16 +83,12 @@ export function MemberForm({ submitLabel, onAdded, onFailed }: MemberFormProps) 
       />
       <PinInput label="PIN de 4 a 6 números" value={pin} onChange={setPin} isNew />
 
-      {error ? (
-        <p role="alert" className="text-sm font-medium text-red-700">
-          {error}
-        </p>
-      ) : null}
+      {error ? <Notice tone="error">{error}</Notice> : null}
 
       <button
         type="submit"
         disabled={!canSubmit || isSaving}
-        className="min-h-12 w-full rounded-2xl bg-[#6D28D9] px-4 text-sm font-medium text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-60"
+        className={buttonClass("primary", "w-full", "lg")}
       >
         {isSaving ? "Guardando..." : submitLabel}
       </button>
@@ -116,7 +115,7 @@ function TextField({
 
   return (
     <div className="space-y-2">
-      <label htmlFor={id} className="text-sm font-medium text-[#2f2f37]">
+      <label htmlFor={id} className={labelClass}>
         {label}
       </label>
       <input
@@ -125,11 +124,11 @@ function TextField({
         type="text"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="h-12 w-full rounded-2xl border border-[#dddde6] bg-white px-4 text-base text-[#1f1f24] outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10"
+        className={fieldClass}
         aria-describedby={hint ? `${id}-hint` : undefined}
       />
       {hint ? (
-        <p id={`${id}-hint`} className="text-sm leading-6 text-[#666670]">
+        <p id={`${id}-hint`} className="text-sm leading-6 text-muted">
           {hint}
         </p>
       ) : null}

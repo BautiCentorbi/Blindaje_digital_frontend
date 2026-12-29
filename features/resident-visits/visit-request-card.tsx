@@ -1,20 +1,25 @@
 "use client";
 
 import { useState } from "react";
+import { Clock } from "lucide-react";
 import type { VisitItem } from "@/entities/visit/visit";
 import { VisitNotes } from "@/features/guard-visits/visit-notes";
 import { findNoteProblem } from "@/lib/visits";
+import { buttonClass } from "@/shared/ui/button-class";
 import { NoteField } from "@/shared/ui/note-field";
 import { ExpiryCountdown } from "@/shared/ui/expiry-countdown";
 
 type VisitRequestCardProps = {
   visit: VisitItem;
+  /** Acaba de llegar: se resalta un momento. */
+  isFresh: boolean;
   onApprove: (note: string) => Promise<boolean>;
   onReject: (note: string) => Promise<boolean>;
 };
 
 export function VisitRequestCard({
   visit,
+  isFresh,
   onApprove,
   onReject,
 }: VisitRequestCardProps) {
@@ -29,32 +34,38 @@ export function VisitRequestCard({
   }
 
   return (
-    <article className="rounded-[24px] border border-violet-200 bg-white p-5 shadow-[0_18px_50px_-30px_rgba(0,0,0,0.18)]">
-      <h3 className="text-xl font-semibold tracking-[-0.02em] text-[#18181b]">
+    <article
+      className={`rounded-control border-2 border-wait-line p-4 ${isFresh ? "animate-new" : ""}`}
+    >
+      <p className="flex items-start gap-2 rounded-control bg-wait-soft px-3 py-2 text-base font-semibold text-wait">
+        <Clock aria-hidden className="mt-0.5 h-5 w-5 shrink-0" />
+        <span className="flex min-w-0 flex-1 flex-wrap justify-between gap-x-3">
+          <span>Esperando tu respuesta</span>
+          {visit.expiresAt ? (
+            <ExpiryCountdown expiresAt={visit.expiresAt} />
+          ) : null}
+        </span>
+      </p>
+      <h4 className="mt-3 wrap-anywhere text-2xl font-semibold tracking-[-0.02em] text-ink">
         {visit.visitorName}
-      </h3>
-      <p className="mt-1 text-sm text-[#666670]">
+      </h4>
+      <p className="mt-1 wrap-anywhere text-sm text-muted">
         Registrada a las {visit.expectedTime}
         {visit.registeredByGuard ? ` por ${visit.registeredByGuard}` : ""}
       </p>
-      {visit.expiresAt ? (
-        <p className="mt-1 text-sm font-medium text-amber-800">
-          <ExpiryCountdown expiresAt={visit.expiresAt} />
-        </p>
-      ) : null}
 
-      <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm text-[#1f1f24]">
-        <dt className="text-[#666670]">DNI</dt>
+      <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 wrap-anywhere text-base text-ink">
+        <dt className="text-muted">DNI</dt>
         <dd>{visit.documentId}</dd>
         {visit.vehiclePlate ? (
           <>
-            <dt className="text-[#666670]">Patente</dt>
+            <dt className="text-muted">Patente</dt>
             <dd>{visit.vehiclePlate}</dd>
           </>
         ) : null}
         {visit.companions?.length ? (
           <>
-            <dt className="text-[#666670]">Viene con</dt>
+            <dt className="text-muted">Viene con</dt>
             <dd>
               {visit.companions.map(({ name, document }, index) => (
                 <p key={index}>
@@ -67,7 +78,7 @@ export function VisitRequestCard({
       </dl>
       <VisitNotes visit={visit} />
 
-      <div className="mt-5">
+      <div className="mt-4">
         <NoteField
           label="Mensaje para la guardia (opcional)"
           placeholder="Por ejemplo: que lo deje en la puerta"
@@ -76,12 +87,12 @@ export function VisitRequestCard({
         />
       </div>
 
-      <div className="mt-5 grid gap-2 sm:grid-cols-2">
+      <div className="mt-4 grid gap-2 sm:grid-cols-2">
         <button
           type="button"
           disabled={isBlocked}
           onClick={() => respond(onApprove)}
-          className="min-h-12 rounded-2xl bg-[#6D28D9] px-4 text-sm font-medium text-white transition hover:bg-violet-700 disabled:opacity-60"
+          className={buttonClass("success", "", "lg")}
         >
           Autorizar ingreso
         </button>
@@ -89,7 +100,7 @@ export function VisitRequestCard({
           type="button"
           disabled={isBlocked}
           onClick={() => respond(onReject)}
-          className="min-h-12 rounded-2xl border border-red-200 bg-white px-4 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-60"
+          className={buttonClass("danger", "", "lg")}
         >
           Rechazar
         </button>

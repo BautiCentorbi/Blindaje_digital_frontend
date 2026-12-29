@@ -17,16 +17,16 @@ export function NewAnnouncementNotice() {
   return (
     <Link
       href="/residentes/comunicados"
-      className="flex items-center gap-3 rounded-[24px] border border-violet-200 bg-violet-50 p-4"
+      className="flex min-h-16 items-center gap-3 rounded-card bg-brand-soft p-4 ring-2 ring-inset ring-brand/30 transition hover:ring-brand active:scale-[0.99]"
     >
-      <Megaphone aria-hidden className="h-5 w-5 shrink-0 text-[#6D28D9]" />
+      <Megaphone aria-hidden className="h-6 w-6 shrink-0 text-brand" />
       <span className="min-w-0">
-        <span className="block text-sm text-[#4f4f59]">
+        <span className="block text-sm text-body">
           {latest.residentId
             ? "Mensaje de la administración para tu residencia"
             : "Comunicado de la administración"}
         </span>
-        <span className="block break-words text-base font-medium text-[#1f1f24]">
+        <span className="block wrap-anywhere text-lg font-semibold text-ink">
           {latest.title}
         </span>
       </span>

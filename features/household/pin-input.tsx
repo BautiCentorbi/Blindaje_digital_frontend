@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { fieldClass, labelClass } from "@/shared/ui/field-class";
 
 export const isValidPin = (pin: string) => /^\d{4,6}$/.test(pin);
 
@@ -23,7 +24,7 @@ export function PinInput({
 
   return (
     <div className="space-y-2">
-      <label htmlFor={id} className="text-sm font-medium text-[#2f2f37]">
+      <label htmlFor={id} className={labelClass}>
         {label}
       </label>
       <input
@@ -35,7 +36,7 @@ export function PinInput({
         maxLength={6}
         value={value}
         onChange={(event) => onChange(event.target.value.replace(/\D/g, ""))}
-        className="h-14 w-full rounded-2xl border border-[#dddde6] bg-white px-4 text-2xl tracking-[0.4em] text-[#1f1f24] outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10"
+        className={`${fieldClass} h-14 text-2xl! tracking-[0.4em]`}
       />
     </div>
   );

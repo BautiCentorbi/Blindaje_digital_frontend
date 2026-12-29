@@ -309,3 +309,26 @@ test("al girar una tablet con el menú abierto, la pantalla sigue respondiendo",
   await guard.getByRole("button", { name: "Leer DNI" }).first().click({ timeout: 5_000 });
   await expect(guard.getByRole("dialog", { name: "Leer DNI" })).toBeVisible();
 });
+
+test("leer un DNI sin conexión no dice que algo pudo haberse guardado", async ({ openAs }) => {
+  const guard = await openAs("guard", VISITS_PAGE);
+  await guard.route("**/access/identify", (route) => route.abort());
+  await scan(guard, VISITOR);
+  const failure = guard.getByRole("alert").filter({ hasText: "No se pudo conectar" });
+  await expect(failure).toBeVisible();
+  await expect(failure).not.toContainText("se guardó");
+});
+
+test("si no carga la lista, la casa no lee que no hay nadie esperando", async ({ openAs }) => {
+  const resident = await openAs("resident", "/login");
+  const list = "**/backend/api/visits/mis-visitas";
+  await resident.route(list, (route) => route.abort());
+  await resident.goto("/residentes");
+  await expect(resident.getByText("No pudimos cargar las visitas")).toBeVisible();
+  await expect(resident.getByText("No hay visitas esperando")).toBeHidden();
+  await expect(resident.getByText("No hay visitas por llegar")).toBeHidden();
+
+  await resident.unroute(list);
+  await resident.getByRole("button", { name: "Reintentar" }).click();
+  await expect(resident.getByText("No hay visitas esperando")).toBeVisible();
+});

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ChevronRight } from "lucide-react";
 import { getErrorMessage } from "@/lib/api/client";
 import {
   fetchMembers,
@@ -8,6 +9,9 @@ import {
   type HouseholdMember,
 } from "@/lib/api/household";
 import { useAuth } from "@/lib/auth/auth-context";
+import { buttonClass } from "@/shared/ui/button-class";
+import { Notice } from "@/shared/ui/notice";
+import { SkeletonRows } from "@/shared/ui/skeleton";
 import { MemberForm } from "./member-form";
 import { isValidPin, PinInput } from "./pin-input";
 
@@ -17,7 +21,7 @@ export function MemberGate({ children }: { children: React.ReactNode }) {
 
   if (user?.role !== "resident") {
     return (
-      <p className="text-sm text-[#666670]">
+      <p className="text-sm text-muted">
         Esta sección es para las cuentas de residencias.
       </p>
     );
@@ -49,17 +53,15 @@ function MemberPicker() {
   return (
     <section className="mx-auto max-w-md pt-4 sm:pt-10">
       {error ? (
-        <p role="alert" className="text-sm font-medium text-red-700">
-          {error}
-        </p>
+        <Notice tone="error">{error}</Notice>
       ) : members === null ? (
-        <p className="text-sm text-[#666670]">Cargando...</p>
+        <SkeletonRows label="Cargando..." />
       ) : members.length === 0 ? (
         <>
-          <h2 className="text-2xl font-semibold tracking-[-0.03em] text-[#18181b]">
+          <h2 className="wrap-anywhere text-2xl font-semibold tracking-[-0.02em] text-ink">
             Creá tu perfil de titular
           </h2>
-          <p className="mb-6 mt-2 text-sm leading-6 text-[#666670]">
+          <p className="mb-6 mt-2 text-base leading-7 text-muted">
             Vas a poder sumar al resto de tu casa. Cada persona responde con su
             PIN y queda registrado quién autorizó cada ingreso.
           </p>
@@ -81,7 +83,7 @@ function MemberPicker() {
         />
       ) : (
         <>
-          <h2 className="text-2xl font-semibold tracking-[-0.03em] text-[#18181b]">
+          <h2 className="wrap-anywhere text-2xl font-semibold tracking-[-0.02em] text-ink">
             ¿Quién sos?
           </h2>
           <ul className="mt-5 space-y-2">
@@ -90,16 +92,19 @@ function MemberPicker() {
                 <button
                   type="button"
                   onClick={() => setSelected(member)}
-                  className="min-h-16 w-full rounded-2xl border border-[#e4e4ea] bg-white px-5 py-3 text-left transition hover:border-violet-300"
+                  className="flex min-h-20 w-full items-center gap-3 rounded-card bg-surface px-5 py-3 text-left shadow-card transition hover:ring-2 hover:ring-inset hover:ring-brand/40 active:scale-[0.99]"
                 >
-                  <span className="block text-base font-medium text-[#1f1f24]">
-                    {member.fullName}
-                  </span>
-                  {member.relationship ? (
-                    <span className="block text-sm text-[#666670]">
-                      {member.relationship}
+                  <span className="min-w-0 flex-1 wrap-anywhere">
+                    <span className="block text-xl font-semibold text-ink">
+                      {member.fullName}
                     </span>
-                  ) : null}
+                    {member.relationship ? (
+                      <span className="block text-sm text-muted">
+                        {member.relationship}
+                      </span>
+                    ) : null}
+                  </span>
+                  <ChevronRight aria-hidden className="h-6 w-6 shrink-0 text-brand" />
                 </button>
               </li>
             ))}
@@ -139,26 +144,22 @@ function PinForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
-      <h2 className="text-2xl font-semibold tracking-[-0.03em] text-[#18181b]">
+      <h2 className="wrap-anywhere text-2xl font-semibold tracking-[-0.02em] text-ink">
         Hola, {member.fullName}
       </h2>
       <PinInput label="Ingresá tu PIN" value={pin} onChange={setPin} autoFocus />
-      {error ? (
-        <p role="alert" className="text-sm font-medium text-red-700">
-          {error}
-        </p>
-      ) : null}
+      {error ? <Notice tone="error">{error}</Notice> : null}
       <button
         type="submit"
         disabled={!isValidPin(pin) || isSending}
-        className="min-h-12 w-full rounded-2xl bg-[#6D28D9] px-4 text-sm font-medium text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-60"
+        className={buttonClass("primary", "w-full", "lg")}
       >
         {isSending ? "Entrando..." : "Entrar"}
       </button>
       <button
         type="button"
         onClick={onBack}
-        className="min-h-12 w-full text-sm font-medium text-[#4f4f59] underline"
+        className={buttonClass("ghost", "w-full", "lg")}
       >
         No soy yo
       </button>

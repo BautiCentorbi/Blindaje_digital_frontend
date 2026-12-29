@@ -83,7 +83,7 @@ adding, or removing code.
 
 ## Visual Style
 
-Calm and light; color is reserved for what matters. Applied so far: platform frame, guard and supervisor screens. Pending: resident, administration, login and `/puesto`.
+Calm and light; color is reserved for what matters. Applied so far: platform frame, guard, supervisor and resident screens. Pending: administration, login and `/puesto`.
 
 - **Tokens only** (`app/globals.css`): `app`/`surface`/`subtle`/`line`, text `ink`/`body`/`muted`, `edge` for field borders. No hand-written hex or Tailwind palette colors in screens you touch.
 - **Color meaning:** `brand` (violet) for actions and the current section or filter. `ok` entry, approval, done; `wait` waiting or needs attention; `info` inside the property; `no` rejection and errors, as soft background or outline. Full red is reserved for emergencies.
