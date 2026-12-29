@@ -35,6 +35,9 @@ type GuardVisitsContextValue = {
   isLoadingMore: boolean;
   loadMore: () => void;
   isLive: boolean;
+  /** Ya llegó la lista al menos una vez; hasta entonces no se sabe si hay alguien. */
+  isLoaded: boolean;
+  isLoading: boolean;
   /** Pedidos que la casa respondió, o que vencieron, y la guardia todavía no vio. */
   answeredIds: string[];
   dismissAnswer: (visitId: string) => void;
@@ -47,6 +50,7 @@ type GuardVisitsContextValue = {
   addManualVisit: (input: ManualVisitInput) => Promise<boolean>;
   /** Por qué falló la última acción; una ventana abierta tapa el aviso general. */
   error: string | null;
+  clearError: () => void;
 };
 
 const GuardVisitsContext = createContext<GuardVisitsContextValue | undefined>(
@@ -82,6 +86,8 @@ export function GuardVisitsProvider({ children }: { children: ReactNode }) {
   const {
     visits,
     isLive,
+    isLoaded,
+    isLoading,
     error,
     clearError,
     getLatest,
@@ -98,6 +104,8 @@ export function GuardVisitsProvider({ children }: { children: ReactNode }) {
       isLoadingMore,
       loadMore,
       isLive,
+      isLoaded,
+      isLoading,
       answeredIds,
       dismissAnswer,
       rejectVisit: async (visitId: string, note: string) => {
@@ -114,15 +122,19 @@ export function GuardVisitsProvider({ children }: { children: ReactNode }) {
       addManualVisit: (input: ManualVisitInput) =>
         runAction(() => registerManualVisit(input)),
       error,
+      clearError,
     }),
     [
       error,
+      clearError,
       visits,
       getLatest,
       hasMore,
       isLoadingMore,
       loadMore,
       isLive,
+      isLoaded,
+      isLoading,
       answeredIds,
       dismissAnswer,
       runAction,
@@ -136,10 +148,14 @@ export function GuardVisitsProvider({ children }: { children: ReactNode }) {
       {error ? (
         <div
           role="alert"
-          className="fixed left-1/2 top-4 z-[70] flex w-[min(520px,calc(100vw-2rem))] -translate-x-1/2 items-start justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800 shadow-lg"
+          className="fixed left-1/2 top-4 z-[70] flex w-[min(520px,calc(100vw-2rem))] -translate-x-1/2 items-center justify-between gap-3 rounded-card border border-no-line bg-no-soft px-4 py-2 text-sm font-semibold text-no shadow-raised"
         >
           <span>{error}</span>
-          <button type="button" onClick={clearError} className="underline">
+          <button
+            type="button"
+            onClick={clearError}
+            className="min-h-11 shrink-0 px-1 underline"
+          >
             Cerrar
           </button>
         </div>

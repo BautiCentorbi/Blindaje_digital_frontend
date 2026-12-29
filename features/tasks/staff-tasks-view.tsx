@@ -12,8 +12,8 @@ export function StaffTasksView() {
   const source = useTasks();
 
   return (
-    <section className="mx-auto max-w-3xl space-y-8">
-      <NotificationsCard messages={staffPushMessages} hideWhenOn />
+    <section className="mx-auto max-w-3xl space-y-6">
+      <NotificationsCard messages={staffPushMessages} hideWhenOn isSecondary />
       <TaskLists
         source={source}
         isAdmin={false}

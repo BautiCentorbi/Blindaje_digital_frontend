@@ -81,6 +81,20 @@ adding, or removing code.
 - If animation is added, keep it purposeful and restrained. It must not block interaction or reduce perceived performance.
 - Before adding new colors, spacing tokens, or font rules, check whether the same need is already covered by existing variables or classes.
 
+## Visual Style
+
+Calm and light; color is reserved for what matters. Applied so far: platform frame, guard and supervisor screens. Pending: resident, administration, login and `/puesto`.
+
+- **Tokens only** (`app/globals.css`): `app`/`surface`/`subtle`/`line`, text `ink`/`body`/`muted`, `edge` for field borders. No hand-written hex or Tailwind palette colors in screens you touch.
+- **Color meaning:** `brand` (violet) for the one primary action and the current section or filter. `ok` entry, approval, done; `wait` waiting or needs attention; `info` inside the property; `no` rejection and errors, as soft background or outline. Full red is reserved for emergencies.
+- **States** always carry text or an icon. Visit states come from `VisitStatusBadge`.
+- **Hierarchy:** what needs action goes first; names and numbers large; secondary data `muted`. No repeated titles below the top bar.
+- **Shared pieces:** `buttonClass` (primary, secondary, success, danger, dangerConfirm), `fieldClass`, `PanelCard`, `dialogClass` + `DialogHeader` + `DialogFooter` (bottom sheet on phones), `ThumbBar` (screen actions fixed at the bottom on phones), `Notice`, `EmptyState`, `SkeletonRows`, `FilterChips`.
+- **Feedback:** buttons react on press; progress and confirmation appear in place; empty states say the next step; "no data yet" is never shown as zero. Actions that cannot be undone (registering an exit) ask for confirmation in place.
+- **Motion:** under 250 ms, never delaying an action, honoring reduced motion.
+- **Access:** AA contrast, visible focus, 44 px touch targets, full keyboard use, long words without spaces wrap (`wrap-anywhere`).
+- **Avoid:** gradients, glows, frosted glass, emojis and decoration without a function.
+
 ## Component and Design System Rules
 
 - Prefer extending an existing component before creating a near-duplicate.

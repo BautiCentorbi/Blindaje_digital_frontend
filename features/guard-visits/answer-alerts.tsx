@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { CircleCheck, CircleX, TimerOff } from "lucide-react";
 import { prepareChime } from "@/lib/chime";
+import { buttonClass } from "@/shared/ui/button-class";
 import type { VisitItem } from "@/entities/visit/visit";
 import { useGuardVisits } from "./guard-visits-provider";
 import { VisitCompareDialog } from "./visit-compare-dialog";
@@ -46,27 +48,38 @@ export function AnswerAlerts() {
       >
         {answers.map((visit) => {
           const isApproved = visit.status === "approved";
+          const isRejected = visit.status === "rejected";
+          const Icon = isApproved ? CircleCheck : isRejected ? CircleX : TimerOff;
           return (
             <div
               key={visit.id}
               className={[
-                "pointer-events-auto rounded-[24px] border-2 bg-white p-4 shadow-lg",
-                isApproved ? "border-emerald-600" : "border-red-600",
+                "pointer-events-auto animate-enter rounded-card border-2 bg-surface p-4 shadow-raised",
+                isApproved
+                  ? "border-ok"
+                  : isRejected
+                    ? "border-no"
+                    : "border-edge",
               ].join(" ")}
             >
               <p
                 className={[
-                  "text-lg font-semibold tracking-[-0.02em]",
-                  isApproved ? "text-emerald-800" : "text-red-800",
+                  "flex items-center gap-2 rounded-control px-3 py-2 text-lg font-semibold tracking-[-0.02em]",
+                  isApproved
+                    ? "bg-ok-soft text-ok-strong"
+                    : isRejected
+                      ? "bg-no-soft text-no"
+                      : "bg-subtle text-body",
                 ].join(" ")}
               >
+                <Icon aria-hidden className="h-5 w-5 shrink-0" />
                 {headlines[visit.status]}
               </p>
-              <p className="mt-1 break-words text-base text-[#1f1f24]">
+              <p className="mt-2 break-words text-base text-ink">
                 {describe(visit)}
               </p>
               {visit.decisionNote ? (
-                <p className="mt-1 break-words text-base font-medium text-[#1f1f24]">
+                <p className="mt-1 break-words text-base font-semibold text-ink">
                   “{visit.decisionNote}”
                 </p>
               ) : null}
@@ -78,7 +91,7 @@ export function AnswerAlerts() {
                       setArriving(visit);
                       dismissAnswer(visit.id);
                     }}
-                    className="min-h-12 flex-1 rounded-2xl bg-emerald-700 px-4 text-sm font-medium text-white transition hover:bg-emerald-800"
+                    className={buttonClass("success", "flex-auto")}
                   >
                     Registrar ingreso
                   </button>
@@ -86,7 +99,7 @@ export function AnswerAlerts() {
                 <button
                   type="button"
                   onClick={() => dismissAnswer(visit.id)}
-                  className="min-h-12 flex-1 rounded-2xl border border-[#e4e4ea] bg-white px-4 text-sm font-medium text-[#4f4f59]"
+                  className={buttonClass("secondary", "flex-auto")}
                 >
                   {isApproved ? "Más tarde" : "Entendido"}
                 </button>

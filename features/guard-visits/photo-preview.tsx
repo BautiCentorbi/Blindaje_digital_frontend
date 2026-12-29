@@ -14,7 +14,7 @@ export function PhotoPreview({ photo, label }: { photo: string; label: string })
         type="button"
         onClick={() => setIsOpen(true)}
         aria-label={`Ampliar ${label}`}
-        className="mt-2 block w-full overflow-hidden rounded-2xl bg-[#f4f4f8] outline-none focus-visible:ring-4 focus-visible:ring-violet-500/30"
+        className="mt-2 block w-full overflow-hidden rounded-control bg-subtle outline-none focus-visible:ring-4 focus-visible:ring-brand/30"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -22,7 +22,7 @@ export function PhotoPreview({ photo, label }: { photo: string; label: string })
           alt=""
           className="aspect-[8/5] w-full object-contain transition duration-300 hover:scale-105 motion-reduce:transition-none"
         />
-        <span className="block py-2 text-sm font-medium text-[#6D28D9]">
+        <span className="block py-2 text-sm font-semibold text-brand">
           Ampliar
         </span>
       </button>

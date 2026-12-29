@@ -22,10 +22,10 @@ import type { LogEntry, LogType } from "@/lib/api/log";
 import { CreateTaskButton } from "@/features/tasks/create-task-button";
 
 const tones = {
-  positive: "bg-emerald-50 text-emerald-700",
-  neutral: "bg-[#f3f3f7] text-[#4f4f59]",
-  waiting: "bg-amber-50 text-amber-800",
-  negative: "bg-red-50 text-red-700",
+  positive: "bg-ok-soft text-ok",
+  neutral: "bg-subtle text-body",
+  waiting: "bg-wait-soft text-wait",
+  negative: "bg-no-soft text-no",
 };
 
 const typeInfo: Record<
@@ -219,24 +219,24 @@ export function LogRow({ entry }: { entry: LogEntry }) {
   return (
     <li className="flex gap-3 py-4">
       <span
-        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tones[tone]}`}
+        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-control ${tones[tone]}`}
       >
         <Icon aria-hidden className="h-5 w-5" />
       </span>
 
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-3">
-          <p className="text-sm font-medium text-[#4f4f59]">
+          <p className="text-sm font-semibold text-muted">
             {label}
             {entry.important ? (
-              <span className="ml-2 rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700">
+              <span className="ml-2 rounded-full bg-wait-soft px-2 py-0.5 text-xs font-semibold text-wait">
                 Importante
               </span>
             ) : null}
           </p>
           <time
             dateTime={entry.occurredAt}
-            className="shrink-0 text-sm tabular-nums text-[#666670]"
+            className="shrink-0 text-sm tabular-nums text-muted"
           >
             {new Date(entry.occurredAt).toLocaleTimeString("es-AR", {
               hour: "2-digit",
@@ -246,33 +246,33 @@ export function LogRow({ entry }: { entry: LogEntry }) {
           </time>
         </div>
         {isNote || isTask ? (
-          <p className="whitespace-pre-line break-words text-base text-[#18181b]">
+          <p className="whitespace-pre-line break-words text-base text-ink">
             {entry.note}
           </p>
         ) : (
           <>
-            <p className="break-words text-base font-semibold text-[#18181b]">
+            <p className="break-words text-base font-semibold text-ink">
               {entry.personName}
             </p>
-            <p className="mt-0.5 break-words text-sm text-[#666670]">
+            <p className="mt-0.5 break-words text-sm text-muted">
               {getContext(entry)}
             </p>
           </>
         )}
         {entry.type === "TASK_ASSIGNED" ? (
-          <p className="mt-0.5 break-words text-sm text-[#4f4f59]">
+          <p className="mt-0.5 break-words text-sm text-body">
             Para: {entry.personName}
           </p>
         ) : null}
         {entry.actorName ? (
-          <p className="mt-0.5 break-words text-sm text-[#4f4f59]">
+          <p className="mt-0.5 break-words text-sm text-body">
             {action}: {entry.actorName}
             {role ? ` (${role})` : null}
           </p>
         ) : null}
         {isNote ? <CreateTaskButton note={entry} /> : null}
         {entry.note && !isNote && !isTask ? (
-          <p className="mt-2 break-words rounded-xl bg-[#f3f3f7] px-3 py-2 text-sm text-[#1f1f24]">
+          <p className="mt-2 break-words rounded-control bg-subtle px-3 py-2 text-sm text-ink">
             {entry.type.startsWith("ACCOUNT_")
               ? entry.note
               : `${entry.type === "VISIT_REJECTED" ? "Motivo" : "Nota"}: ${entry.note}`}

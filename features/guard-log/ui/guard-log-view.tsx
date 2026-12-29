@@ -3,17 +3,19 @@
 import { useState } from "react";
 import type { LogGroup } from "@/lib/api/log";
 import { useAuth } from "@/lib/auth/auth-context";
+import { FilterChips } from "@/shared/ui/filter-chips";
+import { ThumbBar } from "@/shared/ui/thumb-bar";
 import { GuardNoteButton } from "./guard-note-button";
 import { LogList } from "./log-list";
 
-const filters: { label: string; group?: LogGroup }[] = [
-  { label: "Todo" },
-  { label: "Ingresos y egresos", group: "access" },
-  { label: "Pedidos y respuestas", group: "requests" },
-  { label: "Novedades", group: "notes" },
-  { label: "Tareas", group: "tasks" },
+const filters: { value: LogGroup | "all"; label: string }[] = [
+  { value: "all", label: "Todo" },
+  { value: "access", label: "Ingresos y egresos" },
+  { value: "requests", label: "Pedidos y respuestas" },
+  { value: "notes", label: "Novedades" },
+  { value: "tasks", label: "Tareas" },
 ];
-const ACCOUNTS = { label: "Cuentas", group: "accounts" as const };
+const ACCOUNTS = { value: "accounts" as const, label: "Cuentas" };
 
 export function GuardLogView() {
   const [group, setGroup] = useState<LogGroup>();
@@ -22,32 +24,17 @@ export function GuardLogView() {
     user?.role === "admin_global" ? [...filters, ACCOUNTS] : filters;
 
   return (
-    <section className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <GuardNoteButton className="w-full sm:w-auto" />
-      </div>
+    <section className="mx-auto max-w-3xl space-y-4">
+      <ThumbBar className="md:w-fit">
+        <GuardNoteButton className="min-h-14 md:min-h-12" />
+      </ThumbBar>
 
-      <div role="group" aria-label="Filtrar registros" className="flex flex-wrap gap-2">
-        {shown.map((filter) => {
-          const isActive = filter.group === group;
-          return (
-            <button
-              key={filter.label}
-              type="button"
-              aria-pressed={isActive}
-              onClick={() => setGroup(filter.group)}
-              className={[
-                "min-h-11 rounded-2xl border px-4 text-sm font-medium transition",
-                isActive
-                  ? "border-[#6D28D9] bg-[#6D28D9] text-white"
-                  : "border-[#e4e4ea] bg-white text-[#4f4f59] hover:border-violet-200 hover:text-[#6D28D9]",
-              ].join(" ")}
-            >
-              {filter.label}
-            </button>
-          );
-        })}
-      </div>
+      <FilterChips
+        label="Filtrar registros"
+        options={shown}
+        active={group ?? "all"}
+        onChange={(value) => setGroup(value === "all" ? undefined : value)}
+      />
 
       {/* Con otra clave empieza de cero: no mezcla registros de dos filtros. */}
       <LogList key={group ?? "all"} group={group} />

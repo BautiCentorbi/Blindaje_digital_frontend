@@ -1,7 +1,6 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { motion } from "motion/react";
 import { AccountMenu } from "./account-menu";
 import { MobileNavigation } from "./mobile-navigation";
 
@@ -56,28 +55,25 @@ export function Topbar() {
   const [title, description] = getPage(pathname);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#e8e8ef]/80 bg-[#f4f4f6]/85 backdrop-blur-xl">
-      <div className="mx-auto flex h-20 w-full max-w-[1600px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <div className="flex min-w-0 items-center gap-3">
+    <header className="sticky top-0 z-30 border-b border-line bg-surface">
+      <div className="mx-auto flex h-16 w-full max-w-[1440px] sm:h-[4.5rem] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <div className="flex min-w-0 items-center gap-3 max-sm:shrink-0">
           <MobileNavigation />
 
           <div className="min-w-0">
-            <motion.h1
+            <h1
               key={pathname}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2 }}
-              className="truncate text-2xl font-semibold tracking-[-0.03em] text-[#18181b]"
+              className="animate-enter truncate text-xl font-semibold tracking-[-0.02em] text-ink sm:text-2xl"
             >
               {title}
-            </motion.h1>
-            <p className="truncate text-sm text-[#666670]">
+            </h1>
+            <p className="hidden truncate text-sm text-muted sm:block">
               {description}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <AccountMenu />
         </div>
       </div>

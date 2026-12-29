@@ -22,6 +22,7 @@ test("la guardia pide, la casa acepta, y quedan la entrada y la salida", async (
   await expect(visitCard(guard)).toContainText("En sitio");
 
   await visitCard(guard).getByRole("button", { name: "Registrar salida" }).click();
+  await visitCard(guard).getByRole("button", { name: "Confirmar salida" }).click();
   await expect(visitCard(guard)).toContainText("Finalizada");
   await expect(resident.getByRole("listitem").filter({ hasText: VISITOR_NAME })).toContainText(
     "Autorizó: Carla Pérez",

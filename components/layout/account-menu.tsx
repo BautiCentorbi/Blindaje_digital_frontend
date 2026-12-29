@@ -7,7 +7,7 @@ import { useAuth } from "@/lib/auth/auth-context";
 import { roleLabels } from "@/lib/auth/auth-utils";
 
 const itemClass =
-  "flex min-h-12 w-full items-center gap-2 rounded-xl px-3 text-left text-sm font-medium text-[#1f1f24] transition hover:bg-[#f4f4f8]";
+  "flex min-h-12 w-full items-center gap-2 rounded-control px-3 text-left text-sm font-medium text-ink transition hover:bg-subtle";
 
 /** Quién está usando la app, con cómo salir. */
 export function AccountMenu() {
@@ -17,6 +17,8 @@ export function AccountMenu() {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   const name = user?.member?.fullName ?? user?.name;
+  /** El personal comparte equipos: en el teléfono también tiene que verse con qué cuenta está. */
+  const isStaff = user?.role !== "resident";
 
   useEffect(() => {
     if (!isOpen) return;
@@ -41,36 +43,42 @@ export function AccountMenu() {
   if (!user) return null;
 
   return (
-    <div ref={menuRef} className="relative shrink-0">
+    <div ref={menuRef} className="relative min-w-0">
       <button
         ref={buttonRef}
         type="button"
         aria-expanded={isOpen}
         aria-label={`Cuenta de ${name}`}
         onClick={() => setIsOpen((open) => !open)}
-        className="inline-flex items-center gap-3 rounded-2xl border border-[#e4e4ea] bg-white px-3 py-2.5 transition hover:border-violet-200"
+        className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-control p-1 transition hover:bg-subtle active:scale-[0.97] sm:pr-3"
       >
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-100 text-sm font-semibold text-[#6D28D9]">
+        <span
+          className={`h-10 w-10 shrink-0 items-center justify-center rounded-full bg-subtle text-sm font-semibold text-body ${isStaff ? "hidden sm:flex" : "flex"}`}
+        >
           {name?.slice(0, 2).toUpperCase()}
         </span>
-        <span className="hidden text-left sm:block">
-          <span className="block text-sm font-medium text-[#212129]">
+        <span
+          className={`min-w-0 text-right sm:max-w-64 sm:text-left ${isStaff ? "block max-w-40" : "hidden sm:block"}`}
+        >
+          <span className="block truncate text-sm font-semibold text-ink">
             {name}
           </span>
-          <span className="block text-xs text-[#666670]">
+          <span className="block truncate text-xs text-muted">
             {roleLabels[user.role]}
+            {user.tenantName ? ` · ${user.tenantName}` : null}
           </span>
         </span>
         <ChevronDown
           aria-hidden
-          className="hidden h-4 w-4 text-[#8a8a95] sm:block"
+          className="hidden h-4 w-4 text-muted sm:block"
         />
       </button>
 
       {isOpen ? (
-        <div className="absolute right-0 top-full mt-2 w-60 rounded-2xl border border-[#e4e4ea] bg-white p-2 shadow-lg">
-          <p className="break-words px-3 pb-2 pt-1 text-sm text-[#666670] sm:hidden">
+        <div className="absolute right-0 top-full mt-2 w-60 animate-enter rounded-card border border-line bg-surface p-2 shadow-raised">
+          <p className="break-words px-3 pb-2 pt-1 text-sm text-muted">
             {name}, {roleLabels[user.role].toLowerCase()}
+            {user.tenantName ? ` de ${user.tenantName}` : null}
           </p>
           {user.member ? (
             <button

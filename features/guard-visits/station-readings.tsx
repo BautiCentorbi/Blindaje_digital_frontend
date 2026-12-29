@@ -5,7 +5,9 @@ import { connectRealtime } from "@/lib/api/realtime";
 import type { StationReading } from "@/lib/api/station";
 import { useAuth } from "@/lib/auth/auth-context";
 import { playDoorbell } from "@/lib/chime";
+import { BellRing } from "lucide-react";
 import { useNow } from "@/shared/hooks/use-now";
+import { buttonClass } from "@/shared/ui/button-class";
 import { AccessFlow } from "./access-flow";
 
 /** Pasado este tiempo, quien estaba en la entrada ya se fue o lo atendieron de otra forma. */
@@ -63,12 +65,13 @@ function Readings() {
         {visible.map((reading) => (
           <div
             key={reading.id}
-            className="pointer-events-auto rounded-[24px] border-2 border-[#6D28D9] bg-white p-4 shadow-lg"
+            className="pointer-events-auto animate-enter rounded-card border-2 border-brand bg-surface p-4 shadow-raised"
           >
-            <p className="text-lg font-semibold tracking-[-0.02em] text-violet-900">
+            <p className="flex items-center gap-2 text-lg font-semibold tracking-[-0.02em] text-brand-strong">
+              <BellRing aria-hidden className="h-5 w-5 shrink-0" />
               Hay alguien en la entrada
             </p>
-            <p className="mt-1 break-words text-base text-[#1f1f24]">
+            <p className="mt-1 break-words text-base text-ink">
               {getName(reading) || `DNI ${reading.document}`}, en{" "}
               {reading.station}.
             </p>
@@ -79,14 +82,14 @@ function Readings() {
                   setCurrent(reading);
                   dismiss(reading.id);
                 }}
-                className="min-h-12 flex-1 rounded-2xl bg-[#6D28D9] px-4 text-sm font-medium text-white transition hover:bg-violet-700"
+                className={buttonClass("primary", "flex-auto")}
               >
                 Atender
               </button>
               <button
                 type="button"
                 onClick={() => dismiss(reading.id)}
-                className="min-h-12 flex-1 rounded-2xl border border-[#e4e4ea] bg-white px-4 text-sm font-medium text-[#4f4f59]"
+                className={buttonClass("secondary", "flex-auto")}
               >
                 Descartar
               </button>

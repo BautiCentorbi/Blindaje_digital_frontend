@@ -35,7 +35,7 @@ export function MobileNavigation() {
         onClick={open}
         aria-haspopup="dialog"
         aria-label="Abrir navegación"
-        className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-[#e5e5ec] bg-white text-[#4e4e58] shadow-sm"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-control border border-line bg-surface text-body transition active:scale-[0.97]"
       >
         <Menu className="h-5 w-5" />
       </button>
@@ -47,7 +47,7 @@ export function MobileNavigation() {
         onClick={(event) => {
           if (event.target === event.currentTarget) close();
         }}
-        className="m-0 h-dvh max-h-none w-[min(320px,85vw)] max-w-none bg-white text-[#1f1f24] backdrop:bg-[#18181b]/40"
+        className="m-0 h-dvh max-h-none w-[min(320px,85vw)] max-w-none bg-surface text-ink backdrop:bg-ink/40 open:animate-enter"
       >
         {isOpen ? (
           <div className="relative flex h-full flex-col">
@@ -55,7 +55,7 @@ export function MobileNavigation() {
               type="button"
               onClick={close}
               aria-label="Cerrar navegación"
-              className="absolute right-3 top-[18px] z-10 inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-[#4e4e58]"
+              className="absolute right-3 top-2.5 z-10 inline-flex h-11 w-11 items-center justify-center rounded-control bg-surface text-body transition active:scale-[0.97]"
             >
               <X className="h-5 w-5" />
             </button>

@@ -9,12 +9,15 @@ export function RecentActivityCard() {
 
   return (
     <PanelCard
-      eyebrow="Bitácora"
       title="Últimos movimientos"
       link={{ href: "/guardia/bitacora", label: "Ver bitácora" }}
-      className="xl:col-span-2"
     >
-      <LogPreview entries={entries} isLoading={isLoading} error={error} />
+      <LogPreview
+        entries={entries}
+        isLoading={isLoading}
+        error={error}
+        max={3}
+      />
     </PanelCard>
   );
 }

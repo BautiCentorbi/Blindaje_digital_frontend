@@ -14,11 +14,11 @@ export function VisitNotes({ visit }: { visit: VisitItem }) {
   if (notes.length === 0) return null;
 
   return (
-    <dl className="mt-3 space-y-2 rounded-2xl bg-[#f3f3f7] px-4 py-3">
+    <dl className="mt-3 space-y-2 rounded-control bg-subtle px-4 py-3">
       {notes.map(({ label, text }) => (
         <div key={label}>
-          <dt className="text-sm text-[#666670]">{label}</dt>
-          <dd className="wrap-anywhere text-base font-medium text-[#1f1f24]">
+          <dt className="text-sm text-muted">{label}</dt>
+          <dd className="wrap-anywhere text-base font-medium text-ink">
             {text}
           </dd>
         </div>

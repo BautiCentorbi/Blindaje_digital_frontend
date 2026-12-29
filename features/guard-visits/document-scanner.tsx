@@ -13,7 +13,9 @@ import {
 } from "@/lib/documents/read";
 import { isValidDocument, onlyDigits } from "@/lib/visits";
 import { useBarcodeCamera } from "@/shared/hooks/use-barcode-camera";
-import { CloseButton } from "@/shared/ui/close-button";
+import { buttonClass } from "@/shared/ui/button-class";
+import { dialogClass, DialogHeader } from "@/shared/ui/dialog";
+import { fieldClass, labelClass } from "@/shared/ui/field-class";
 import { ZoomSlider } from "@/shared/ui/zoom-slider";
 
 type DocumentScannerProps = {
@@ -30,8 +32,7 @@ const emptyDocument: ScannedDocument = {
   lastName: "",
 };
 
-const secondaryButton =
-  "min-h-12 w-full rounded-2xl border border-[#e4e4ea] bg-white px-4 text-sm font-medium text-[#4f4f59] transition hover:border-violet-200 hover:text-[#6D28D9]";
+const secondaryButton = buttonClass("secondary", "w-full");
 
 /** Lee un DNI con la cámara, desde una foto o escribiendo el número. */
 export function DocumentScanner({ onRead, onClose }: DocumentScannerProps) {
@@ -127,20 +128,12 @@ export function DocumentScanner({ onRead, onClose }: DocumentScannerProps) {
       ref={dialogRef}
       aria-labelledby="scanner-title"
       onClose={onClose}
-      className="m-auto max-h-[94dvh] w-[min(560px,calc(100vw-1.5rem))] overflow-y-auto rounded-[28px] bg-white p-5 text-[#1f1f24] backdrop:bg-[#18181b]/50 sm:p-6"
+      className={dialogClass("md")}
     >
-      <div className="sticky -top-5 z-10 flex items-start justify-between gap-4 bg-white -mx-5 -mt-5 px-5 pb-2 pt-5 sm:-mx-6 sm:-top-6 sm:-mt-6 sm:px-6 sm:pt-6">
-        <h3
-          id="scanner-title"
-          className="text-2xl font-semibold tracking-[-0.03em] text-[#18181b]"
-        >
-          Leer DNI
-        </h3>
-        <CloseButton onClick={onClose} />
-      </div>
+      <DialogHeader titleId="scanner-title" title="Leer DNI" onClose={onClose} />
 
       {error ? (
-        <p role="alert" className="mt-3 text-sm font-medium text-red-700">
+        <p role="alert" className="mt-3 rounded-control bg-no-soft px-4 py-3 text-sm font-semibold text-no">
           {error}
         </p>
       ) : null}
@@ -149,7 +142,7 @@ export function DocumentScanner({ onRead, onClose }: DocumentScannerProps) {
         <div className="mt-3 space-y-3">
           {hasCamera ? (
             <>
-              <p className="text-sm leading-6 text-[#666670]">
+              <p className="text-base font-semibold leading-6 text-ink">
                 Apuntá al código de barras a unos 20 cm. Se lee solo.
               </p>
               <video
@@ -157,7 +150,7 @@ export function DocumentScanner({ onRead, onClose }: DocumentScannerProps) {
                 autoPlay
                 playsInline
                 muted
-                className="aspect-[4/3] w-full rounded-2xl bg-black object-contain"
+                className="aspect-[4/3] w-full rounded-control bg-black object-contain"
               />
               {camera?.zoom ? (
                 <ZoomSlider zoom={camera.zoom} onChange={changeZoom} />
@@ -181,14 +174,14 @@ export function DocumentScanner({ onRead, onClose }: DocumentScannerProps) {
               </button>
             </>
           ) : (
-            <p className="text-sm leading-6 text-[#666670]">
+            <p className="text-sm leading-6 text-body">
               No hay cámara disponible, o falta darle permiso al navegador.
             </p>
           )}
 
           <div className="grid gap-2 sm:grid-cols-2">
             <label
-              className={`${secondaryButton} flex cursor-pointer items-center justify-center focus-within:ring-4 focus-within:ring-violet-500/20`}
+              className={`${secondaryButton} flex cursor-pointer focus-within:ring-4 focus-within:ring-brand/20`}
             >
               Usar una foto
               <input
@@ -210,7 +203,7 @@ export function DocumentScanner({ onRead, onClose }: DocumentScannerProps) {
       ) : null}
 
       {phase === "reading" ? (
-        <p role="status" className="py-16 text-center text-sm text-[#4f4f59]">
+        <p role="status" className="animate-pulse py-16 text-center text-base font-semibold text-body">
           Leyendo el DNI...
         </p>
       ) : null}
@@ -225,7 +218,7 @@ export function DocumentScanner({ onRead, onClose }: DocumentScannerProps) {
           }}
         >
           {isFromText ? (
-            <p className="text-sm leading-6 text-[#666670]">
+            <p className="text-sm leading-6 text-body">
               Compará con el DNI antes de seguir: al leer el texto puede haber
               errores.
             </p>
@@ -254,7 +247,7 @@ export function DocumentScanner({ onRead, onClose }: DocumentScannerProps) {
           <button
             type="submit"
             disabled={!isValidDocument(draft.documentId) || isSending}
-            className="min-h-12 w-full rounded-2xl bg-[#6D28D9] px-4 text-sm font-medium text-white transition hover:bg-violet-700 disabled:opacity-60"
+            className={buttonClass("primary", "w-full")}
           >
             {isSending ? "Buscando..." : "Continuar"}
           </button>
@@ -264,7 +257,7 @@ export function DocumentScanner({ onRead, onClose }: DocumentScannerProps) {
         </form>
       ) : null}
 
-      <p className="mt-4 text-sm leading-6 text-[#666670]">
+      <p className="mt-4 text-sm leading-6 text-muted">
         La imagen se lee en este dispositivo. No se envía ni se guarda.
       </p>
     </dialog>
@@ -283,14 +276,14 @@ function Field({
   inputMode?: "numeric";
 }) {
   return (
-    <label className="block space-y-2 text-sm font-medium text-[#2f2f37]">
+    <label className={`${labelClass} space-y-2`}>
       <span>{label}</span>
       <input
         type="text"
         inputMode={inputMode}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="h-12 w-full rounded-2xl border border-[#dddde6] bg-white px-4 text-base font-normal text-[#1f1f24] outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10"
+        className={fieldClass}
       />
     </label>
   );

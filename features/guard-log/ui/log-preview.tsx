@@ -1,4 +1,7 @@
 import type { LogEntry } from "@/lib/api/log";
+import { NotebookPen } from "lucide-react";
+import { EmptyState } from "@/shared/ui/empty-state";
+import { SkeletonRows } from "@/shared/ui/skeleton";
 import { LogRow } from "./log-row";
 
 type LogPreviewProps = {
@@ -6,9 +9,8 @@ type LogPreviewProps = {
   isLoading: boolean;
   error: string | null;
   emptyMessage?: string;
+  max?: number;
 };
-
-const MAX_ENTRIES = 5;
 
 /** Los últimos registros, para un panel. */
 export function LogPreview({
@@ -16,17 +18,17 @@ export function LogPreview({
   isLoading,
   error,
   emptyMessage = "Todavía no hay registros.",
+  max = 5,
 }: LogPreviewProps) {
   if (entries.length === 0) {
-    return (
-      <p className="mt-5 text-sm text-[#666670]">
-        {error ?? (isLoading ? "Cargando registros..." : emptyMessage)}
-      </p>
-    );
+    if (isLoading && !error) {
+      return <SkeletonRows label="Cargando registros..." rows={3} />;
+    }
+    return <EmptyState icon={NotebookPen} title={error ?? emptyMessage} />;
   }
   return (
-    <ul className="mt-2 divide-y divide-[#efeff4]">
-      {entries.slice(0, MAX_ENTRIES).map((entry) => (
+    <ul className="mt-2 divide-y divide-line">
+      {entries.slice(0, max).map((entry) => (
         <LogRow key={entry.id} entry={entry} />
       ))}
     </ul>

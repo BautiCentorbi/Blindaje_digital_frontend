@@ -1,41 +1,40 @@
+import {
+  Ban,
+  CircleCheck,
+  CircleX,
+  Clock,
+  House,
+  LogOut,
+  TimerOff,
+  type LucideIcon,
+} from "lucide-react";
 import type { VisitStatus } from "@/entities/visit/visit";
 
-export function VisitStatusBadge({ status }: { status: VisitStatus }) {
-  const styles =
-    status === "pending"
-      ? "border-amber-200 bg-amber-50 text-amber-700"
-      : status === "approved"
-      ? "border-violet-200 bg-violet-50 text-violet-700"
-      : status === "checked_in"
-      ? "border-sky-200 bg-sky-50 text-sky-700"
-      : status === "checked_out"
-      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-      : status === "expired" || status === "cancelled"
-      ? "border-slate-200 bg-slate-100 text-slate-700"
-      : "border-red-200 bg-red-50 text-red-700";
+const statuses: Record<
+  VisitStatus,
+  { label: string; icon: LucideIcon; style: string }
+> = {
+  pending: { label: "Pendiente", icon: Clock, style: "bg-wait-soft text-wait" },
+  approved: {
+    label: "Autorizada",
+    icon: CircleCheck,
+    style: "bg-ok-soft text-ok-strong",
+  },
+  checked_in: { label: "En sitio", icon: House, style: "bg-info-soft text-info" },
+  checked_out: { label: "Finalizada", icon: LogOut, style: "bg-subtle text-body" },
+  expired: { label: "Vencida", icon: TimerOff, style: "bg-subtle text-body" },
+  cancelled: { label: "Cancelada", icon: Ban, style: "bg-subtle text-body" },
+  rejected: { label: "Rechazada", icon: CircleX, style: "bg-no-soft text-no" },
+};
 
-  const label =
-    status === "pending"
-      ? "Pendiente"
-      : status === "approved"
-      ? "Autorizada"
-      : status === "checked_in"
-      ? "En sitio"
-      : status === "checked_out"
-      ? "Finalizada"
-      : status === "expired"
-      ? "Vencida"
-      : status === "cancelled"
-      ? "Cancelada"
-      : "Rechazada";
+export function VisitStatusBadge({ status }: { status: VisitStatus }) {
+  const { label, icon: Icon, style } = statuses[status];
 
   return (
     <span
-      className={[
-        "inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium",
-        styles,
-      ].join(" ")}
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold ${style}`}
     >
+      <Icon aria-hidden className="h-4 w-4" />
       {label}
     </span>
   );

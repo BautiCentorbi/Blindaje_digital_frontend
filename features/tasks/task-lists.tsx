@@ -1,4 +1,8 @@
 import { LoadMoreButton } from "@/shared/ui/load-more-button";
+import { ClipboardCheck } from "lucide-react";
+import { EmptyState } from "@/shared/ui/empty-state";
+import { Notice } from "@/shared/ui/notice";
+import { SkeletonRows } from "@/shared/ui/skeleton";
 import { TaskCard } from "./task-card";
 import type { useTasks } from "./use-tasks";
 
@@ -24,26 +28,16 @@ export function TaskLists({ source, isAdmin, emptyOpen }: TaskListsProps) {
   return (
     <div className="space-y-8">
       {!isLive ? (
-        <p
-          role="status"
-          className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900"
-        >
+        <Notice tone="offline">
           Sin conexión en vivo. Reintentando: puede haber tareas que todavía no
           ves.
-        </p>
+        </Notice>
       ) : null}
-      {error ? (
-        <p
-          role="alert"
-          className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
-        >
-          {error}
-        </p>
-      ) : null}
+      {error ? <Notice tone="error">{error}</Notice> : null}
 
       <div className="space-y-3">
-        <h2 className="text-lg font-semibold tracking-[-0.02em] text-[#18181b]">
-          Pendientes
+        <h2 className="text-lg font-semibold tracking-[-0.02em] text-ink">
+          Pendientes{open.length > 0 ? ` (${open.length})` : null}
         </h2>
         {open.map((task) => (
           <TaskCard
@@ -53,16 +47,20 @@ export function TaskLists({ source, isAdmin, emptyOpen }: TaskListsProps) {
             onSaved={save}
           />
         ))}
-        {open.length === 0 ? (
-          <p className="rounded-[24px] border border-dashed border-[#dcdce5] bg-white p-6 text-sm text-[#666670]">
-            {isLoading ? "Cargando tareas..." : emptyOpen}
-          </p>
+        {open.length === 0 && !error ? (
+          <div className="flow-root rounded-card bg-surface px-4 pb-4 shadow-card">
+            {isLoading ? (
+              <SkeletonRows label="Cargando tareas..." />
+            ) : (
+              <EmptyState icon={ClipboardCheck} title={emptyOpen} />
+            )}
+          </div>
         ) : null}
       </div>
 
       {done.length > 0 ? (
         <div className="space-y-3">
-          <h2 className="text-lg font-semibold tracking-[-0.02em] text-[#18181b]">
+          <h2 className="text-lg font-semibold tracking-[-0.02em] text-ink">
             Hechas
           </h2>
           {done.map((task) => (

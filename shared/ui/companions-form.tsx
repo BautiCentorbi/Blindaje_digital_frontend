@@ -1,3 +1,5 @@
+import { fieldClass, labelClass } from "./field-class";
+
 type Companion = {
   fullName: string;
   documentId: string;
@@ -28,7 +30,7 @@ export function CompanionsForm({
       <div className="space-y-2">
         <label
           htmlFor="companions-count"
-          className="text-sm font-medium text-[#2f2f37]"
+          className={labelClass}
         >
           Cantidad de acompañantes
         </label>
@@ -37,7 +39,7 @@ export function CompanionsForm({
           id="companions-count"
           value={count}
           onChange={(e) => onChangeCount(Number(e.target.value))}
-          className="h-12 w-full rounded-2xl border border-[#dddde6] bg-white px-4 text-base text-[#1f1f24] outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10"
+          className={fieldClass}
         >
           <option value={0}>0</option>
           <option value={1}>1</option>
@@ -52,17 +54,17 @@ export function CompanionsForm({
           {companions.slice(0, count).map((companion, index) => (
             <div
               key={index}
-              className="rounded-2xl border border-[#efeff4] bg-[#fafafe] p-4"
+              className="rounded-control bg-subtle p-4"
             >
               <div className="flex items-center justify-between gap-3">
-                <p className="text-sm font-medium text-[#1f1f24]">
+                <p className="text-sm font-semibold text-ink">
                   Acompañante {index + 1}
                 </p>
                 {onScan ? (
                   <button
                     type="button"
                     onClick={() => onScan(index)}
-                    className="min-h-11 text-sm font-medium text-[#6D28D9] underline"
+                    className="min-h-11 text-sm font-semibold text-brand underline"
                   >
                     Leer DNI
                   </button>
@@ -78,7 +80,7 @@ export function CompanionsForm({
                   }
                   aria-label={`Nombre completo del acompañante ${index + 1}`}
                   placeholder="Nombre completo"
-                  className="h-12 w-full rounded-2xl border border-[#dddde6] bg-white px-4 text-base text-[#1f1f24] outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10"
+                  className={fieldClass}
                 />
 
                 <input
@@ -89,7 +91,7 @@ export function CompanionsForm({
                   }
                   aria-label={`DNI del acompañante ${index + 1}`}
                   placeholder="DNI"
-                  className="h-12 w-full rounded-2xl border border-[#dddde6] bg-white px-4 text-base text-[#1f1f24] outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10"
+                  className={fieldClass}
                 />
               </div>
             </div>

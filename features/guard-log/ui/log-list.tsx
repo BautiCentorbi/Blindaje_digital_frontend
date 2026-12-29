@@ -1,7 +1,11 @@
 "use client";
 
 import type { LogEntry, LogGroup } from "@/lib/api/log";
+import { NotebookPen } from "lucide-react";
+import { EmptyState } from "@/shared/ui/empty-state";
 import { LoadMoreButton } from "@/shared/ui/load-more-button";
+import { Notice } from "@/shared/ui/notice";
+import { SkeletonRows } from "@/shared/ui/skeleton";
 import { useLiveLog } from "../use-live-log";
 import { LogRow } from "./log-row";
 
@@ -37,21 +41,18 @@ export function LogList({ group }: { group?: LogGroup }) {
   return (
     <div className="space-y-6">
       {!isLive ? (
-        <p
-          role="status"
-          className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900"
-        >
+        <Notice tone="offline">
           Sin conexión en vivo. Reintentando: puede haber registros que todavía
           no ves.
-        </p>
+        </Notice>
       ) : null}
 
       {groupByDay(entries).map((day) => (
         <div key={day.label}>
-          <h2 className="text-lg font-semibold tracking-[-0.02em] text-[#18181b] first-letter:uppercase">
+          <h2 className="text-lg font-semibold tracking-[-0.02em] text-ink first-letter:uppercase">
             {day.label}
           </h2>
-          <ul className="mt-3 divide-y divide-[#efeff4] rounded-[24px] border border-[#e7e7ee] bg-white px-4">
+          <ul className="mt-2 divide-y divide-line rounded-card bg-surface px-4 shadow-card">
             {day.entries.map((entry) => (
               <LogRow key={entry.id} entry={entry} />
             ))}
@@ -59,25 +60,25 @@ export function LogList({ group }: { group?: LogGroup }) {
         </div>
       ))}
 
-      {error ? (
-        <p
-          role="alert"
-          className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
-        >
-          {error}
-        </p>
-      ) : null}
+      {error ? <Notice tone="error">{error}</Notice> : null}
 
       {entries.length === 0 && !error ? (
-        <p className="rounded-[24px] border border-dashed border-[#dcdce5] bg-white p-6 text-sm text-[#666670]">
-          {isLoading
-            ? "Cargando registros..."
-            : group === "notes"
-              ? "Todavía no hay novedades."
-              : group === "accounts"
-                ? "Todavía no hay cambios de cuentas. Cada alta, suspensión, eliminación y clave nueva aparece acá."
-              : "Todavía no hay registros. Cada pedido, respuesta, ingreso y egreso aparece acá solo."}
-        </p>
+        <div className="flow-root rounded-card bg-surface px-4 pb-4 shadow-card">
+          {isLoading ? (
+            <SkeletonRows label="Cargando registros..." rows={4} />
+          ) : (
+            <EmptyState
+              icon={NotebookPen}
+              title={
+                group === "notes"
+                  ? "Todavía no hay novedades."
+                  : group === "accounts"
+                    ? "Todavía no hay cambios de cuentas. Cada alta, suspensión, eliminación y clave nueva aparece acá."
+                    : "Todavía no hay registros. Cada pedido, respuesta, ingreso y egreso aparece acá solo."
+              }
+            />
+          )}
+        </div>
       ) : null}
 
       {hasMore ? (

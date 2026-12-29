@@ -1,25 +1,97 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* Base visual: fondo sereno, tarjetas blancas y color solo donde dice algo. */
+@theme {
+  /* Superficies */
+  --color-app: #f5f5f8;
+  --color-surface: #ffffff;
+  --color-subtle: #f4f4f7;
+  --color-line: #e6e6ec;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-outfit);
-}
+  /* Texto: los tres cumplen contraste AA sobre blanco y sobre el fondo. */
+  --color-ink: #17171c;
+  --color-body: #3f3f4a;
+  --color-muted: #5c5c69;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  /* Marca: acción principal y sección activa. */
+  --color-brand: #6d28d9;
+  --color-brand-strong: #5b21b6;
+  --color-brand-soft: #f3eefe;
+
+  /* Estados. El rojo pleno queda para emergencias. */
+  --color-ok: #047857;
+  --color-ok-strong: #065f46;
+  --color-ok-soft: #e7f7ef;
+  --color-wait: #92400e;
+  --color-wait-soft: #fef3d8;
+  --color-wait-line: #f2d48a;
+  --color-info: #075985;
+  --color-info-soft: #e6f3fb;
+  /* Rechazos y errores: texto y fondo suave, nunca un bloque rojo pleno. */
+  --color-no: #a32116;
+  --color-no-soft: #fdf0ee;
+  --color-no-line: #efc1bb;
+  /* Borde de campos: se distingue del fondo (3:1). */
+  --color-edge: #85858f;
+
+  --radius-card: 1.25rem;
+  --radius-control: 0.75rem;
+
+  --shadow-card: 0 1px 2px rgb(23 23 28 / 0.05), 0 8px 24px -16px rgb(23 23 28 / 0.18);
+  --shadow-raised: 0 2px 4px rgb(23 23 28 / 0.06), 0 16px 32px -16px rgb(23 23 28 / 0.28);
+
+  /* Movimiento: corto, sin demorar ninguna acción. */
+  --default-transition-duration: 150ms;
+  --animate-enter: enter 200ms ease-out;
+  /* El resalte de lo nuevo se queda un instante y después se apaga. */
+  --animate-new: enter 200ms ease-out, highlight 200ms ease-out 1.6s backwards;
+
+  @keyframes enter {
+    from {
+      opacity: 0;
+      translate: 0 0.5rem;
+    }
+  }
+
+  @keyframes highlight {
+    from {
+      background-color: var(--color-brand-soft);
+    }
   }
 }
 
+@theme inline {
+  --font-sans: var(--font-outfit);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-app);
+  color: var(--color-ink);
+  font-family: var(--font-outfit), Arial, Helvetica, sans-serif;
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+}
+
+/* La barra de acciones del teléfono no tapa lo que se enfoca con teclado. */
+@media (width < 48rem) {
+  html:has([data-thumb-bar]) {
+    scroll-padding-bottom: 6rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    /* Sin esto las que no terminan parpadean en vez de quedarse quietas. */
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
 }

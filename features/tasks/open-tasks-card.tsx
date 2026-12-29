@@ -1,8 +1,12 @@
 "use client";
 
-import Link from "next/link";
+import { ClipboardCheck } from "lucide-react";
 import { isOverdue } from "@/lib/api/tasks";
 import { formatMoment } from "@/lib/visits";
+import { useFreshIds } from "@/shared/hooks/use-fresh-ids";
+import { EmptyState } from "@/shared/ui/empty-state";
+import { PanelCard } from "@/shared/ui/panel-card";
+import { SkeletonRows } from "@/shared/ui/skeleton";
 import { PriorityBadge } from "./priority-badge";
 import { useTasks } from "./use-tasks";
 
@@ -11,38 +15,37 @@ const MAX_SHOWN = 3;
 /** En el panel de la guardia: lo que le falta hacer. */
 export function OpenTasksCard() {
   const { open, isLoading, error } = useTasks({ withDone: false });
+  const freshIds = useFreshIds(
+    open.map(({ id }) => id),
+    !isLoading,
+  );
 
   return (
-    <article className="rounded-[28px] border border-[#e7e7ee] bg-white p-6 shadow-[0_18px_50px_-30px_rgba(0,0,0,0.18)]">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-sm font-medium text-[#6D28D9]">Tareas</p>
-          <h3 className="mt-2 text-xl font-semibold tracking-[-0.03em] text-[#18181b]">
-            Pendientes
-          </h3>
-        </div>
-        <Link
-          href="/guardia/tareas"
-          className="inline-flex min-h-11 items-center text-sm font-medium text-[#6D28D9] transition hover:text-violet-800"
-        >
-          Ver todas
-        </Link>
-      </div>
-
+    <PanelCard
+      title="Tareas pendientes"
+      count={open.length}
+      link={{ href: "/guardia/tareas", label: "Ver todas" }}
+    >
       {open.length === 0 ? (
-        <p className="mt-5 text-sm text-[#666670]">
-          {error ??
-            (isLoading ? "Cargando tareas..." : "No tenés tareas pendientes.")}
-        </p>
+        isLoading && !error ? (
+          <SkeletonRows label="Cargando tareas..." />
+        ) : (
+          <EmptyState
+            icon={ClipboardCheck}
+            title={error ?? "No tenés tareas pendientes."}
+          >
+            {error ? null : "Cuando la administración te pida algo, aparece acá."}
+          </EmptyState>
+        )
       ) : (
-        <ul className="mt-5 space-y-3">
+        <ul className="mt-2 divide-y divide-line">
           {open.slice(0, MAX_SHOWN).map((task) => (
             <li
               key={task.id}
-              className="rounded-2xl border border-[#efeff4] bg-[#fafafe] p-4"
+              className={`py-3 ${freshIds.has(task.id) ? "animate-new" : ""}`}
             >
-              <div className="flex items-start justify-between gap-3">
-                <p className="min-w-0 break-words text-sm font-medium text-[#1f1f24]">
+              <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+                <p className="min-w-0 break-words text-base font-semibold text-ink">
                   {task.title}
                 </p>
                 <PriorityBadge priority={task.priority} />
@@ -50,10 +53,8 @@ export function OpenTasksCard() {
               {task.place || task.dueAt ? (
                 <p
                   className={[
-                    "mt-1 break-words text-sm",
-                    isOverdue(task)
-                      ? "font-semibold text-red-700"
-                      : "text-[#666670]",
+                    "mt-0.5 break-words text-sm",
+                    isOverdue(task) ? "font-semibold text-no" : "text-muted",
                   ].join(" ")}
                 >
                   {[
@@ -70,10 +71,10 @@ export function OpenTasksCard() {
         </ul>
       )}
       {open.length > MAX_SHOWN ? (
-        <p className="mt-3 text-sm text-[#666670]">
+        <p className="mt-2 text-sm text-muted">
           Y {open.length - MAX_SHOWN} más.
         </p>
       ) : null}
-    </article>
+    </PanelCard>
   );
 }

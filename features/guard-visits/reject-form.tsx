@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { findNoteProblem } from "@/lib/visits";
+import { buttonClass } from "@/shared/ui/button-class";
 import { NoteField } from "@/shared/ui/note-field";
 
 type RejectFormProps = {
@@ -28,7 +29,7 @@ export function RejectForm({ onReject, onBack }: RejectFormProps) {
         value={note}
         onChange={setNote}
       />
-      <p className="mt-2 text-sm leading-6 text-[#666670]">
+      <p className="mt-2 text-sm leading-6 text-muted">
         No va a poder entrar. Le avisamos a la casa con este motivo.
       </p>
       <div className="mt-4 grid gap-2 sm:grid-cols-2">
@@ -36,7 +37,7 @@ export function RejectForm({ onReject, onBack }: RejectFormProps) {
           type="button"
           disabled={isSaving || findNoteProblem(note) !== null}
           onClick={handleReject}
-          className="min-h-12 rounded-2xl bg-red-700 px-4 text-sm font-medium text-white transition hover:bg-red-800 disabled:opacity-60"
+          className={buttonClass("dangerConfirm")}
         >
           {isSaving ? "Rechazando..." : "Rechazar ingreso"}
         </button>
@@ -44,7 +45,7 @@ export function RejectForm({ onReject, onBack }: RejectFormProps) {
           type="button"
           disabled={isSaving}
           onClick={onBack}
-          className="min-h-12 rounded-2xl border border-[#e4e4ea] bg-white px-4 text-sm font-medium text-[#4f4f59]"
+          className={buttonClass("secondary")}
         >
           Volver
         </button>

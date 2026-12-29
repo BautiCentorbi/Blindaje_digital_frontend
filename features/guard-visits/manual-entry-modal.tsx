@@ -14,12 +14,11 @@ import { isValidPlate, VehicleFields, type VehicleDraft } from "./vehicle-fields
 import { useGuardVisits } from "./guard-visits-provider";
 import { DocumentScanner } from "./document-scanner";
 import { findNoteProblem, isValidDocument, onlyDigits } from "@/lib/visits";
-import { CloseButton } from "@/shared/ui/close-button";
+import { buttonClass } from "@/shared/ui/button-class";
+import { dialogClass, DialogFooter, DialogHeader } from "@/shared/ui/dialog";
+import { fieldClass, labelClass } from "@/shared/ui/field-class";
 import { CompanionsForm } from "@/shared/ui/companions-form";
 import { NoteField } from "@/shared/ui/note-field";
-
-const fieldClass =
-  "h-12 w-full rounded-2xl border border-[#dddde6] bg-white px-4 text-base font-normal text-[#1f1f24] outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10";
 
 type ManualEntryModalProps = {
   /** Lo que ya se leyó del DNI. */
@@ -170,44 +169,36 @@ export function ManualEntryModal({
         ref={dialogRef}
         aria-labelledby="manual-entry-title"
         onClose={onClose}
-        className="m-auto max-h-[92dvh] w-[min(896px,calc(100vw-2rem))] overflow-y-auto rounded-[28px] bg-white p-6 text-[#1f1f24] backdrop:bg-[#18181b]/40"
+        className={dialogClass("lg")}
       >
-          <div className="sticky -top-6 z-10 -mx-6 -mt-6 flex items-start justify-between gap-4 bg-white px-6 pb-2 pt-6">
-            <div>
-              <p className="text-sm font-medium text-[#6D28D9]">Nuevo ingreso</p>
-              <h3
-                id="manual-entry-title"
-                className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-[#18181b]">
-                Pedir autorización
-              </h3>
-              <p className="mt-2 text-sm leading-6 text-[#666670]">
-                Elegí a quién visita. La casa recibe el pedido y responde.{" "}
-                {isSamePerson ? history : null}
-              </p>
-            </div>
+          <DialogHeader
+            titleId="manual-entry-title"
+            title="Pedir autorización"
+            onClose={() => dialogRef.current?.close()}
+          />
+          <p className="text-sm leading-6 text-muted">
+            Elegí a quién visita. La casa recibe el pedido y responde.{" "}
+            {isSamePerson ? history : null}
+          </p>
 
-            <CloseButton onClick={() => dialogRef.current?.close()} />
-          </div>
-
-          <form
-            className="mt-6 grid gap-6 xl:grid-cols-[1fr_0.9fr]"
-            onSubmit={handleSubmit}
-          >
+          {/* El pie va fuera de la grilla: adentro no podría quedar pegado abajo. */}
+          <form className="mt-4" onSubmit={handleSubmit}>
+            <div className="grid gap-6 xl:grid-cols-[1fr_0.9fr]">
             <div className="space-y-5">
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   aria-pressed={entryType === "pedestrian"}
                   onClick={() => setEntryType("pedestrian")}
                   className={[
-                    "rounded-2xl border px-4 py-4 text-left transition",
+                    "rounded-control border-2 px-4 py-3 text-left transition active:scale-[0.98]",
                     entryType === "pedestrian"
-                      ? "border-violet-200 bg-violet-50"
-                      : "border-[#e4e4ea] bg-white",
+                      ? "border-brand bg-brand-soft"
+                      : "border-line bg-surface",
                   ].join(" ")}
                 >
-                  <p className="text-sm font-medium text-[#1f1f24]">Peatonal</p>
-                  <p className="mt-1 text-sm text-[#666670]">Ingreso sin vehículo</p>
+                  <p className="text-base font-semibold text-ink">Peatonal</p>
+                  <p className="text-sm text-muted">Ingreso sin vehículo</p>
                 </button>
 
                 <button
@@ -215,30 +206,25 @@ export function ManualEntryModal({
                   aria-pressed={entryType === "vehicle"}
                   onClick={() => setEntryType("vehicle")}
                   className={[
-                    "rounded-2xl border px-4 py-4 text-left transition",
+                    "rounded-control border-2 px-4 py-3 text-left transition active:scale-[0.98]",
                     entryType === "vehicle"
-                      ? "border-violet-200 bg-violet-50"
-                      : "border-[#e4e4ea] bg-white",
+                      ? "border-brand bg-brand-soft"
+                      : "border-line bg-surface",
                   ].join(" ")}
                 >
-                  <p className="text-sm font-medium text-[#1f1f24]">Vehicular</p>
-                  <p className="mt-1 text-sm text-[#666670]">Con patente y carnet</p>
+                  <p className="text-base font-semibold text-ink">Vehicular</p>
+                  <p className="text-sm text-muted">Con patente y carnet</p>
                 </button>
               </div>
 
-              <div className="rounded-[24px] border border-[#efeff4] bg-[#fafafe] p-4">
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setScanTarget("visitor")}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-2xl bg-[#6D28D9] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-violet-700"
-                  >
-                    <ScanText className="h-4 w-4" />
-                    Leer DNI
-                  </button>
-
-                </div>
-              </div>
+              <button
+                type="button"
+                onClick={() => setScanTarget("visitor")}
+                className={buttonClass("secondary", "w-full")}
+              >
+                <ScanText aria-hidden className="h-5 w-5" />
+                Leer DNI
+              </button>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <InputField
@@ -263,7 +249,7 @@ export function ManualEntryModal({
                 <div className="space-y-2">
                   <label
                     htmlFor="manual-entry-resident"
-                    className="text-sm font-medium text-[#2f2f37]"
+                    className={labelClass}
                   >
                     A quién visita
                   </label>
@@ -282,7 +268,7 @@ export function ManualEntryModal({
                     ))}
                   </select>
                   {residentsError ? (
-                    <p role="alert" className="text-sm text-red-700">
+                    <p role="alert" className="text-sm text-no">
                       No se pudieron cargar los residentes. {residentsError}
                     </p>
                   ) : null}
@@ -325,45 +311,44 @@ export function ManualEntryModal({
               />
             </div>
 
-            <div className="space-y-4">
-              <div className="rounded-[24px] border border-[#efeff4] bg-[#fafafe] p-5">
-                <p className="text-sm font-medium text-[#6D28D9]">Resumen</p>
-                <div className="mt-4 space-y-3 text-sm text-[#4f4f59]">
+            <div>
+              {/* En pantallas angostas repetiría lo que se acaba de escribir. */}
+              <div className="hidden rounded-control bg-subtle p-5 xl:block">
+                <p className="text-base font-semibold text-ink">Resumen</p>
+                <div className="mt-3 space-y-2 wrap-anywhere text-sm text-body">
                   <p>
-                    <span className="font-medium">Tipo:</span>{" "}
+                    <span className="font-semibold">Tipo:</span>{" "}
                     {isVehicleEntry ? "Vehicular" : "Peatonal"}
                   </p>
                   <p>
-                    <span className="font-medium">Principal:</span>{" "}
+                    <span className="font-semibold">Principal:</span>{" "}
                     {[firstName, lastName].filter(Boolean).join(" ") || "Sin datos"}
                   </p>
                   <p>
-                    <span className="font-medium">DNI:</span>{" "}
+                    <span className="font-semibold">DNI:</span>{" "}
                     {documentId || "Sin dato"}
                   </p>
                   <p>
-                    <span className="font-medium">Residente:</span>{" "}
+                    <span className="font-semibold">Residente:</span>{" "}
                     {selectedResident
                       ? residentLabel(selectedResident)
                       : "Sin seleccionar"}
                   </p>
                   {isVehicleEntry ? (
-                    <>
-                      <p>
-                        <span className="font-medium">Patente:</span>{" "}
-                        {vehicle.plate || "Sin dato"}
-                      </p>
-                    </>
+                    <p>
+                      <span className="font-semibold">Patente:</span>{" "}
+                      {vehicle.plate || "Sin dato"}
+                    </p>
                   ) : null}
                   <p>
-                    <span className="font-medium">Acompañantes:</span>{" "}
+                    <span className="font-semibold">Acompañantes:</span>{" "}
                     {companionsCount}
                   </p>
                 </div>
               </div>
 
               {!canSubmit ? (
-                <p className="text-sm text-[#666670]">
+                <p className="text-sm text-muted xl:mt-4">
                   Completá nombre, apellido, DNI (7 u 8 dígitos) y residente para
                   registrar la visita.
                   {hasValidCompanions
@@ -374,21 +359,25 @@ export function ManualEntryModal({
                     : ""}
                 </p>
               ) : null}
-
-              {hasFailed && error && !isSubmitting ? (
-                <p role="alert" className="text-sm font-medium text-red-700">
-                  {error}
-                </p>
-              ) : null}
-
-              <button
-                type="submit"
-                disabled={!canSubmit || isSubmitting}
-                className="w-full rounded-2xl bg-[#6D28D9] px-4 py-3 text-sm font-medium text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {isSubmitting ? "Registrando..." : "Registrar y pedir autorización"}
-              </button>
             </div>
+
+            </div>
+
+              <DialogFooter>
+                {hasFailed && error && !isSubmitting ? (
+                  <p role="alert" className="mb-2 text-sm font-semibold text-no">
+                    {error}
+                  </p>
+                ) : null}
+
+                <button
+                  type="submit"
+                  disabled={!canSubmit || isSubmitting}
+                  className={buttonClass("primary", "min-h-14 w-full text-base")}
+                >
+                  {isSubmitting ? "Registrando..." : "Registrar y pedir autorización"}
+                </button>
+              </DialogFooter>
           </form>
       </dialog>
 
@@ -415,7 +404,7 @@ function InputField({
   required?: boolean;
 }) {
   return (
-    <label className="block text-sm font-medium text-[#2f2f37]">
+    <label className={labelClass}>
       {label}
       <input
         type="text"

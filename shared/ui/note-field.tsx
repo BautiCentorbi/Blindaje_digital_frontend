@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { findNoteProblem, MAX_NOTE_LENGTH } from "@/lib/visits";
+import { fieldClass, labelClass } from "./field-class";
 
 type NoteFieldProps = {
   label: string;
@@ -24,7 +25,7 @@ export function NoteField({
 
   return (
     <div className="space-y-2">
-      <label htmlFor={id} className="block text-sm font-medium text-[#2f2f37]">
+      <label htmlFor={id} className={labelClass}>
         {label}
       </label>
       <textarea
@@ -36,13 +37,13 @@ export function NoteField({
         onChange={(event) => onChange(event.target.value)}
         aria-invalid={problem !== null}
         aria-describedby={problem ? `${id}-problem` : undefined}
-        className="w-full resize-none rounded-2xl border border-[#dddde6] bg-white px-4 py-3 text-base text-[#1f1f24] outline-none placeholder:text-[#767680] focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10"
+        className={`${fieldClass} resize-none`}
       />
       {problem ? (
         <p
           id={`${id}-problem`}
           role="alert"
-          className="text-sm font-medium text-red-700"
+          className="text-sm font-medium text-no"
         >
           {problem}
         </p>

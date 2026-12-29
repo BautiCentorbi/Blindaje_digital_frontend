@@ -9,6 +9,11 @@ import { ResidentMovementsCard } from "./resident-movements-card";
 import { bySchedule, isAnnounced, isOverstayed } from "@/lib/visits";
 import { useNow } from "@/shared/hooks/use-now";
 import { LoadMoreButton } from "@/shared/ui/load-more-button";
+import { Notice } from "@/shared/ui/notice";
+import { buttonClass } from "@/shared/ui/button-class";
+import { SkeletonRows } from "@/shared/ui/skeleton";
+import { ThumbBar } from "@/shared/ui/thumb-bar";
+import { VisitsUnavailable } from "./visits-unavailable";
 import { useVisitSearch } from "./use-visit-search";
 import type { VisitFilter } from "./visit-filters";
 import { VisitsToolbar } from "./visits-toolbar";
@@ -47,6 +52,8 @@ export function GuardVisitsView({
     isLoadingMore,
     loadMore,
     isLive,
+    isLoaded,
+    isLoading,
     rejectVisit,
     checkInVisit,
     checkOutVisit,
@@ -95,46 +102,35 @@ export function GuardVisitsView({
 
   return (
     <>
-      <section className="space-y-6">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div className="space-y-2">
-            <p className="text-sm font-medium text-[#6D28D9]">
-              {isReadOnly ? "Consulta" : "Módulo operativo"}
-            </p>
-            <h2 className="text-3xl font-semibold tracking-[-0.03em] text-[#18181b]">
-              Visitas y accesos
-            </h2>
-            <p className="max-w-3xl text-sm leading-6 text-[#666670]">
-              {isReadOnly
-                ? "Quién está adentro, quién viene y quién autorizó cada ingreso."
-                : "Leé el DNI de quien llega o se va. Si hace falta, se pide la autorización de la casa."}
-            </p>
-          </div>
+      <section className="space-y-4 lg:space-y-5">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <p className="max-w-2xl text-sm text-muted">
+            {isReadOnly
+              ? "Quién está adentro, quién viene y quién autorizó cada ingreso."
+              : "Leé el DNI de quien llega o se va. Si hace falta, se pide la autorización de la casa."}
+          </p>
 
           {isReadOnly ? null : (
-          <div className="flex flex-wrap gap-2">
-            <AccessButton />
-            <GuardNoteButton isSecondary />
-          </div>
+            <ThumbBar className="shrink-0">
+              <AccessButton className="min-h-14 px-8 text-base" />
+              <GuardNoteButton isSecondary className="min-h-14" />
+            </ThumbBar>
           )}
         </div>
 
         {!isLive ? (
-          <p
-            role="status"
-            className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900"
-          >
+          <Notice tone="offline">
             Sin conexión en vivo. Reintentando: los datos pueden estar
             desactualizados.
-          </p>
+          </Notice>
         ) : null}
 
         {counts.overstayed > 0 && activeFilter !== "overstayed" ? (
           <div
             role="status"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-wait-soft px-4 py-3 text-sm text-wait"
           >
-            <p className="font-medium">
+            <p className="font-semibold">
               {counts.overstayed === 1
                 ? "Una visita lleva más de 12 horas adentro."
                 : `${counts.overstayed} visitas llevan más de 12 horas adentro.`}{" "}
@@ -146,49 +142,56 @@ export function GuardVisitsView({
                 setSearchTerm("");
                 setActiveFilter("overstayed");
               }}
-              className="min-h-11 rounded-2xl border border-amber-300 bg-white px-4 font-medium transition hover:bg-amber-100"
+              className={buttonClass("secondary", "min-h-11")}
             >
               Revisar
             </button>
           </div>
         ) : null}
 
-        <div className="grid gap-6 xl:grid-cols-[1fr_300px]">
-          <div className="space-y-4">
+        <div className="grid items-start gap-4 lg:gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="min-w-0 space-y-4">
             <VisitsToolbar
               activeFilter={activeFilter}
               searchTerm={searchTerm}
               onChangeFilter={setActiveFilter}
               onChangeSearch={setSearchTerm}
-              counts={counts}
+              // Sin la lista no se sabe cuántas hay: no se muestran ceros.
+              counts={isLoaded || visits.length > 0 ? counts : {}}
             />
 
             {search.error ? (
-              <p role="alert" className="text-sm font-medium text-red-700">
-                {search.error}
-              </p>
+              <Notice tone="error">{search.error}</Notice>
             ) : null}
             {search.found.length === VISITS_PAGE_SIZE ? (
-              <p className="text-sm text-[#666670]">
+              <p className="text-sm text-muted">
                 Hay muchas coincidencias: estas son las más recientes. Escribí
                 algo más para encontrar otra.
               </p>
             ) : null}
 
             {search.isSearching ? (
-              <p role="status" className="text-sm text-[#666670]">
+              <p role="status" className="text-sm text-muted">
                 Buscando...
               </p>
+            ) : !isLoaded && !search.isActive && visits.length === 0 ? (
+              <div className="flow-root rounded-card bg-surface px-4 pb-4 shadow-card">
+                {isLoading ? (
+                  <SkeletonRows label="Cargando visitas..." rows={3} />
+                ) : (
+                  <VisitsUnavailable />
+                )}
+              </div>
             ) : (
-            <VisitsList
-              visits={filteredVisits}
-              isReadOnly={isReadOnly}
-              activeFilter={activeFilter}
-              onReject={rejectVisit}
-              onCheckIn={checkInVisit}
-              onCheckOut={checkOutVisit}
-              onView={setSelectedVisitId}
-            />
+              <VisitsList
+                visits={filteredVisits}
+                isReadOnly={isReadOnly}
+                activeFilter={activeFilter}
+                onReject={rejectVisit}
+                onCheckIn={checkInVisit}
+                onCheckOut={checkOutVisit}
+                onView={setSelectedVisitId}
+              />
             )}
 
             {hasMore && !search.isActive ? (
@@ -196,33 +199,7 @@ export function GuardVisitsView({
             ) : null}
           </div>
 
-          <div className="space-y-4">
-            <ResidentMovementsCard />
-
-            <div className="rounded-[28px] border border-[#e7e7ee] bg-white p-5 shadow-[0_18px_50px_-30px_rgba(0,0,0,0.18)]">
-              <p className="text-sm font-medium text-[#6D28D9]">Resumen</p>
-              <h3 className="mt-2 text-xl font-semibold tracking-[-0.03em] text-[#18181b]">
-                Estado operativo
-              </h3>
-
-              <div className="mt-5 grid gap-3">
-                <SummaryItem label="Anunciadas" value={counts.announced} />
-                <SummaryItem label="Pendientes" value={counts.pending} />
-                <SummaryItem label="Activas" value={counts.active} />
-              </div>
-            </div>
-
-            {isReadOnly ? null : (
-            <div className="rounded-[28px] border border-[#e7e7ee] bg-white p-5 shadow-[0_18px_50px_-30px_rgba(0,0,0,0.18)]">
-              <p className="text-sm font-medium text-[#6D28D9]">Cómo se ingresa</p>
-              <p className="mt-3 text-sm leading-6 text-[#666670]">
-                Las visitas anunciadas ya tienen la autorización de la casa:
-                compará los datos y registrá el ingreso. A las demás las tiene
-                que autorizar la residencia en el momento.
-              </p>
-            </div>
-            )}
-          </div>
+          <ResidentMovementsCard />
         </div>
       </section>
 
@@ -237,15 +214,3 @@ export function GuardVisitsView({
   );
 }
 
-function SummaryItem({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="rounded-2xl border border-[#efeff4] bg-[#fafafe] p-4">
-      <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#8b8b97]">
-        {label}
-      </p>
-      <p className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-[#18181b]">
-        {value}
-      </p>
-    </div>
-  );
-}

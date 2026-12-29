@@ -2,7 +2,9 @@
 
 import { useId, useState } from "react";
 import { getErrorMessage } from "@/lib/api/client";
-import { CalendarClock, MapPin } from "lucide-react";
+import { CalendarClock, Check, CircleCheck, MapPin } from "lucide-react";
+import { buttonClass } from "@/shared/ui/button-class";
+import { fieldClass, labelClass } from "@/shared/ui/field-class";
 import { completeTask, isOverdue, roleName, type Task } from "@/lib/api/tasks";
 import { PriorityBadge } from "./priority-badge";
 import { formatMoment } from "@/lib/visits";
@@ -40,20 +42,18 @@ export function TaskCard({ task, isAdmin, onSaved }: TaskCardProps) {
   return (
     <article
       className={[
-        "rounded-[24px] border bg-white p-5",
-        isOpen && task.priority === "HIGH"
-          ? "border-red-300"
-          : "border-[#e7e7ee]",
+        "rounded-card bg-surface p-4 shadow-card sm:p-5",
+        isOpen && task.priority === "HIGH" ? "ring-2 ring-inset ring-no-line" : "",
       ].join(" ")}
     >
       <PriorityBadge priority={task.priority} />
-      <h3 className="mt-2 break-words text-lg font-semibold tracking-[-0.02em] text-[#18181b]">
+      <h3 className="mt-2 break-words text-xl font-semibold tracking-[-0.02em] text-ink">
         {task.title}
       </h3>
       {task.place || task.dueAt ? (
-        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-base">
           {task.place ? (
-            <span className="inline-flex min-w-0 items-center gap-1.5 break-words text-[#4f4f59]">
+            <span className="inline-flex min-w-0 items-center gap-1.5 break-words text-body">
               <MapPin aria-hidden className="h-4 w-4 shrink-0" />
               {task.place}
             </span>
@@ -62,7 +62,7 @@ export function TaskCard({ task, isAdmin, onSaved }: TaskCardProps) {
             <span
               className={[
                 "inline-flex items-center gap-1.5",
-                isLate ? "font-semibold text-red-700" : "text-[#4f4f59]",
+                isLate ? "font-semibold text-no" : "text-body",
               ].join(" ")}
             >
               <CalendarClock aria-hidden className="h-4 w-4 shrink-0" />
@@ -75,19 +75,19 @@ export function TaskCard({ task, isAdmin, onSaved }: TaskCardProps) {
         </div>
       ) : null}
       {task.details ? (
-        <p className="mt-1 whitespace-pre-line break-words text-base text-[#1f1f24]">
+        <p className="mt-1 whitespace-pre-line break-words text-base text-ink">
           {task.details}
         </p>
       ) : null}
       {task.note ? (
-        <blockquote className="mt-3 whitespace-pre-line break-words rounded-xl bg-[#f3f3f7] px-3 py-2 text-sm text-[#1f1f24]">
-          <span className="block text-xs font-medium text-[#4f4f59]">
+        <blockquote className="mt-3 whitespace-pre-line break-words rounded-control bg-subtle px-3 py-2 text-sm text-ink">
+          <span className="block text-xs font-semibold text-muted">
             Novedad
           </span>
           {task.note}
         </blockquote>
       ) : null}
-      <p className="mt-3 break-words text-sm text-[#666670]">
+      <p className="mt-3 break-words text-sm text-muted">
         {isAdmin
           ? `Para ${task.assigneeName} (${roleName(task.assigneeRole)})`
           : `Te la pidió ${task.createdByName}`}
@@ -95,12 +95,13 @@ export function TaskCard({ task, isAdmin, onSaved }: TaskCardProps) {
       </p>
 
       {task.result ? (
-        <div className="mt-3 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+        <div className="mt-3 rounded-control bg-ok-soft px-3 py-2 text-sm text-ok-strong">
           <p className="whitespace-pre-line break-words">
+            <CircleCheck aria-hidden className="mr-1.5 inline h-4 w-4 align-text-bottom" />
             <span className="font-medium">Cómo salió:</span> {task.result}
           </p>
           {task.doneAt ? (
-            <p className="mt-1 text-emerald-800">
+            <p className="mt-1">
               Hecha por {task.assigneeName},{" "}
               <time dateTime={task.doneAt}>{formatMoment(task.doneAt)}</time>
             </p>
@@ -113,7 +114,7 @@ export function TaskCard({ task, isAdmin, onSaved }: TaskCardProps) {
           <form onSubmit={handleFinish} className="mt-4 space-y-3">
             <label
               htmlFor={fieldId}
-              className="block text-sm font-medium text-[#2f2f37]"
+              className={labelClass}
             >
               ¿Cómo te fue?
             </label>
@@ -124,10 +125,10 @@ export function TaskCard({ task, isAdmin, onSaved }: TaskCardProps) {
               maxLength={500}
               rows={3}
               placeholder="Por ejemplo: hablé con el titular y bajaron la música"
-              className="w-full resize-none rounded-2xl border border-[#dddde6] bg-white px-4 py-3 text-base text-[#1f1f24] outline-none placeholder:text-[#767680] focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10"
+              className={`${fieldClass} resize-none`}
             />
             {error ? (
-              <p role="alert" className="text-sm font-medium text-red-700">
+              <p role="alert" className="text-sm font-semibold text-no">
                 {error}
               </p>
             ) : null}
@@ -135,7 +136,7 @@ export function TaskCard({ task, isAdmin, onSaved }: TaskCardProps) {
               <button
                 type="submit"
                 disabled={isSaving || !result.trim()}
-                className="min-h-12 flex-1 rounded-2xl bg-emerald-700 px-5 text-sm font-medium text-white transition hover:bg-emerald-800 disabled:opacity-60 sm:flex-none"
+                className={buttonClass("success", "flex-1 sm:flex-none")}
               >
                 {isSaving ? "Guardando..." : "Guardar"}
               </button>
@@ -143,7 +144,7 @@ export function TaskCard({ task, isAdmin, onSaved }: TaskCardProps) {
                 type="button"
                 onClick={() => setIsFinishing(false)}
                 disabled={isSaving}
-                className="min-h-12 flex-1 rounded-2xl border border-[#e4e4ea] bg-white px-5 text-sm font-medium text-[#4f4f59] disabled:opacity-60 sm:flex-none"
+                className={buttonClass("secondary", "flex-1 sm:flex-none")}
               >
                 Volver
               </button>
@@ -153,8 +154,9 @@ export function TaskCard({ task, isAdmin, onSaved }: TaskCardProps) {
           <button
             type="button"
             onClick={() => setIsFinishing(true)}
-            className="mt-4 min-h-12 w-full rounded-2xl bg-[#6D28D9] px-5 text-sm font-medium text-white transition hover:bg-violet-700 sm:w-auto"
+            className={buttonClass("success", "mt-4 w-full sm:w-auto")}
           >
+            <Check aria-hidden className="h-5 w-5" />
             Marcar como hecha
           </button>
         )

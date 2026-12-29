@@ -4,6 +4,8 @@ import { useRef, useState } from "react";
 import { JPEG_PREFIX } from "@/lib/api/visits";
 import { fileToCanvas, findLicenseOwner, toPhoto } from "@/lib/documents/read";
 import { useStationLicense } from "@/shared/hooks/use-station-license";
+import { buttonClass } from "@/shared/ui/button-class";
+import { fieldClass, labelClass } from "@/shared/ui/field-class";
 import { PhotoPreview } from "./photo-preview";
 
 export type VehicleDraft = {
@@ -95,7 +97,7 @@ export function VehicleFields({
 
   return (
     <div className="mt-4 space-y-4">
-      <label className="block space-y-2 text-sm font-medium text-[#2f2f37]">
+      <label className={`${labelClass} space-y-2`}>
         <span>Patente</span>
         <input
           type="text"
@@ -107,19 +109,19 @@ export function VehicleFields({
             const plate = event.target.value.toUpperCase();
             onChange((current) => ({ ...current, plate }));
           }}
-          className="h-12 w-full rounded-2xl border border-[#dddde6] bg-white px-4 text-base font-normal text-[#1f1f24] outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10"
+          className={fieldClass}
         />
       </label>
 
       {stationId === undefined ? null : (
-        <div className="rounded-2xl bg-violet-50 p-4">
-          <p role="status" className="text-sm leading-6 text-violet-950">
+        <div className="rounded-control bg-subtle p-4">
+          <p role="status" className="text-sm leading-6 text-ink">
             {station.isWaiting
               ? "El puesto le está pidiendo el carnet. La foto aparece acá sola."
               : "Si la foto no se ve bien, pedile al puesto que saque otra."}
           </p>
           {station.error ? (
-            <p role="alert" className="mt-1 text-sm font-medium text-red-700">
+            <p role="alert" className="mt-1 text-sm font-medium text-no">
               {station.error}
             </p>
           ) : null}
@@ -127,7 +129,7 @@ export function VehicleFields({
             type="button"
             disabled={station.isWaiting}
             onClick={station.ask}
-            className="mt-3 min-h-12 w-full rounded-2xl border border-violet-300 bg-white px-4 text-sm font-medium text-[#6D28D9] transition hover:bg-violet-100 disabled:opacity-60"
+            className={buttonClass("secondary", "mt-3 w-full")}
           >
             {station.isWaiting ? "Esperando la foto..." : "Pedir el carnet en el puesto"}
           </button>
@@ -153,25 +155,25 @@ export function VehicleFields({
       </div>
 
       <div aria-live="polite" className="text-sm leading-6">
-        {error ? <p className="font-medium text-red-700">{error}</p> : null}
+        {error ? <p className="font-medium text-no">{error}</p> : null}
         {check?.state === "reading" ? (
-          <p className="text-[#666670]">Buscando el DNI en el carnet...</p>
+          <p className="text-muted">Buscando el DNI en el carnet...</p>
         ) : null}
         {check?.state === "match" ? (
-          <p className="font-medium text-emerald-800">
+          <p className="rounded-control bg-ok-soft px-3 py-2 font-semibold text-ok-strong">
             El carnet tiene el DNI de {check.person.name || "la visita"}. Compará las fotos con
             la persona y fijate que no esté vencido.
           </p>
         ) : null}
         {check?.state === "unknown" ? (
-          <p className="font-medium text-amber-800">
+          <p className="rounded-control bg-wait-soft px-3 py-2 font-semibold text-wait">
             No se pudo leer el DNI en el carnet. Ampliá la foto y compará el
             número y la cara. Si coinciden, podés seguir.
           </p>
         ) : null}
       </div>
 
-      <p className="text-sm leading-6 text-[#666670]">
+      <p className="text-sm leading-6 text-muted">
         La foto del carnet se borra con la salida, o si la visita no ingresa. La
         del DNI no se guarda.
       </p>
@@ -190,11 +192,11 @@ function PhotoSlot({
 }) {
   return (
     <div>
-      <p className="text-sm font-medium text-[#2f2f37]">{label}</p>
+      <p className="text-sm font-semibold text-body">{label}</p>
       {photo ? (
         <PhotoPreview key={photo} photo={photo} label={label} />
       ) : null}
-      <label className="mt-2 flex min-h-12 cursor-pointer items-center justify-center rounded-2xl border border-[#d4d4de] bg-white px-4 text-sm font-medium text-[#4f4f59] transition focus-within:ring-4 focus-within:ring-violet-500/20 hover:border-violet-200 hover:text-[#6D28D9]">
+      <label className="mt-2 flex min-h-12 cursor-pointer items-center justify-center rounded-control border border-edge bg-surface px-4 text-sm font-semibold text-body transition focus-within:ring-4 focus-within:ring-brand/20 hover:border-brand hover:text-brand">
         {photo ? "Sacar de nuevo" : "Sacar foto"}
         {/* Abre la cámara propia del teléfono, que enfoca mejor. */}
         <input

@@ -3,6 +3,8 @@
 import type { VehicleEntry } from "@/lib/api/visits";
 import type { VisitItem } from "@/entities/visit/visit";
 import { bySchedule, isAnnounced, isClosed } from "@/lib/visits";
+import { CalendarSearch } from "lucide-react";
+import { EmptyState } from "@/shared/ui/empty-state";
 import { VisitCard } from "./visit-card";
 import type { VisitFilter } from "./visit-filters";
 
@@ -30,13 +32,10 @@ export function VisitsList({
 }: VisitsListProps) {
   if (visits.length === 0) {
     return (
-      <div className="rounded-[28px] border border-dashed border-[#dcdce5] bg-white p-10 text-center">
-        <p className="text-base font-medium text-[#1f1f24]">
-          No hay visitas para mostrar
-        </p>
-        <p className="mt-2 text-sm text-[#666670]">
+      <div className="flow-root rounded-card bg-surface px-4 pb-4 shadow-card">
+        <EmptyState icon={CalendarSearch} title="No hay visitas para mostrar">
           Probá con otro filtro o buscá por nombre, DNI, patente o casa.
-        </p>
+        </EmptyState>
       </div>
     );
   }
@@ -109,11 +108,11 @@ export function VisitsList({
 function ClosedSeparator() {
   return (
     <div className="flex items-center gap-4">
-      <div className="h-px flex-1 border-t border-dashed border-[#d9d9e3]" />
-      <span className="rounded-full border border-[#e7e7ee] bg-white px-3 py-1 text-xs font-medium uppercase tracking-[0.14em] text-[#8b8b97]">
+      <div className="h-px flex-1 bg-line" />
+      <span className="text-sm font-semibold text-muted">
         Cerradas
       </span>
-      <div className="h-px flex-1 border-t border-dashed border-[#d9d9e3]" />
+      <div className="h-px flex-1 bg-line" />
     </div>
   );
 }

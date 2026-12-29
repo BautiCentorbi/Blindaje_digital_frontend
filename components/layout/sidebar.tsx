@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronRight, LogOut } from "lucide-react";
-import { motion } from "motion/react";
+import { LogOut } from "lucide-react";
 import { getNavigation } from "@/lib/navigation";
 import { useAuth } from "@/lib/auth/auth-context";
-import { getDefaultRouteByRole, roleLabels } from "@/lib/auth/auth-utils";
+import { getDefaultRouteByRole } from "@/lib/auth/auth-utils";
 import Image from "next/image";
+import { buttonClass } from "@/shared/ui/button-class";
 
 /** Contenido del menú; en el celular se muestra dentro de MobileNavigation. */
 export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
@@ -20,7 +20,6 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
     .map((item) => item.href)
     .filter((href) => pathname === href || pathname.startsWith(`${href}/`))
     .sort((left, right) => right.length - left.length)[0];
-  const indicatorId = onNavigate ? "drawer-indicator" : "sidebar-indicator";
 
   function handleLogout() {
     logout();
@@ -29,48 +28,30 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
   return (
     <>
-      <div className="flex h-20 items-center border-b border-[#eeeeF4] px-6">
+      <div className="flex h-16 shrink-0 items-center px-5 sm:h-[4.5rem]">
         <Link
           href={user ? getDefaultRouteByRole(user.role) : "/login"}
           onClick={onNavigate}
-          className="flex items-center gap-3"
+          className="flex min-h-11 items-center gap-2 rounded-control"
         >
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, ease: "easeOut" }}
-            className="flex items-center gap-"
-          >
-            <div className="flex h-24 w-24 items-center justify-center">
-              <Image
-                src="/logos/BDigital-Logo_Symbol-Purple.webp"
-                width={540}
-                height={540}
-                alt="Logo"
-                className="w-14 h-14"
-              />
-            </div>
-
-            <div>
-              <Image
-                src="/logos/BDigital-Logo_Text.webp"
-                width={540}
-                height={540}
-                alt="Logo"
-                className="h-14 w-auto"
-              />
-            </div>
-          </motion.div>
+          <Image
+            src="/logos/BDigital-Logo_Symbol-Purple.webp"
+            width={540}
+            height={540}
+            alt="Logo"
+            className="h-10 w-10"
+          />
+          <Image
+            src="/logos/BDigital-Logo_Text.webp"
+            width={540}
+            height={540}
+            alt="Logo"
+            className="h-11 w-auto"
+          />
         </Link>
       </div>
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 py-5">
-        {" "}
-        <div className="mb-3 px-3">
-          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#8b8b97]">
-            Navegación
-          </p>
-        </div>
-        <nav className="space-y-1.5">
+      <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+        <nav aria-label="Secciones" className="space-y-1">
           {items.map((item) => {
             const isActive = item.href === activeHref;
             const Icon = item.icon;
@@ -81,92 +62,42 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                 href={item.href}
                 onClick={onNavigate}
                 aria-current={isActive ? "page" : undefined}
-                className="relative block rounded-2xl"
+                className={[
+                  "flex min-h-12 items-center gap-3 rounded-control px-3 text-base transition active:scale-[0.98]",
+                  isActive
+                    ? "bg-brand-soft font-semibold text-brand-strong"
+                    : "font-medium text-body hover:bg-subtle hover:text-ink",
+                ].join(" ")}
               >
-                <motion.div
-                  whileHover={{ x: 2 }}
-                  transition={{ duration: 0.18 }}
-                  className={[
-                    "flex items-center justify-between rounded-2xl px-3 py-3 transition",
-                    isActive
-                      ? "bg-violet-50 text-[#1f1f24]"
-                      : "text-[#5f5f69] hover:bg-[#f7f7fa] hover:text-[#1f1f24]",
-                  ].join(" ")}
-                >
-                  <div className="flex items-center gap-3">
-                    <div
-                      className={[
-                        "flex h-10 w-10 items-center justify-center rounded-xl transition",
-                        isActive
-                          ? "bg-[#6D28D9] text-white shadow-md shadow-violet-500/20"
-                          : "bg-[#f3f3f7] text-[#6a6a75]",
-                      ].join(" ")}
-                    >
-                      <Icon className="h-4 w-4" />
-                    </div>
-
-                    <span className="text-sm font-medium">{item.label}</span>
-                  </div>
-
-                  <ChevronRight
-                    className={[
-                      "h-4 w-4 transition",
-                      isActive
-                        ? "translate-x-0 text-[#6D28D9]"
-                        : "text-[#a1a1ac]",
-                    ].join(" ")}
-                  />
-                </motion.div>
-
-                {isActive ? (
-                  <motion.div
-                    layoutId={indicatorId}
-                    className="absolute left-0 top-2 h-[calc(100%-16px)] w-1 rounded-full bg-[#6D28D9]"
-                  />
-                ) : null}
+                <Icon aria-hidden className="h-5 w-5 shrink-0" />
+                {item.label}
               </Link>
             );
           })}
         </nav>
       </div>
-      <div className="border-t border-[#eeeeF4] p-4">
-        <div className="rounded-3xl bg-[#fafafe] p-4">
-          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#8d8d98]">
-            Sesión actual
-          </p>
-
-          <p className="mt-2 text-sm font-medium text-[#202028]">
-            {user?.member?.fullName ?? user?.name ?? "Usuario"}
-          </p>
-
-          {user?.role === "resident" ? (
-            user.member ? (
-              <button
-                type="button"
-                onClick={() => {
-                  onNavigate?.();
-                  leaveMember();
-                }}
-                className="mt-4 min-h-11 w-full rounded-2xl border border-[#e4e4ea] bg-white px-3 text-sm font-medium text-[#4f4f59] transition hover:border-violet-200 hover:text-[#6D28D9]"
-              >
-                Cambiar de persona
-              </button>
-            ) : null
-          ) : user ? (
-            <p className="mt-1 text-sm text-[#676772]">
-              {roleLabels[user.role]}
-            </p>
-          ) : null}
-
+      <div className="border-t border-line p-4">
+        {user?.role === "resident" && user.member ? (
           <button
             type="button"
-            onClick={handleLogout}
-            className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-[#e4e4ea] bg-white px-3 py-2.5 text-sm font-medium text-[#4f4f59] transition hover:border-violet-200 hover:text-[#6D28D9]"
+            onClick={() => {
+              onNavigate?.();
+              leaveMember();
+            }}
+            className={buttonClass("secondary", "mb-3 min-h-11 w-full")}
           >
-            <LogOut className="h-4 w-4" />
-            Cerrar sesión
+            Cambiar de persona
           </button>
-        </div>
+        ) : null}
+
+        <button
+          type="button"
+          onClick={handleLogout}
+          className={buttonClass("secondary", "min-h-11 w-full")}
+        >
+          <LogOut aria-hidden className="h-4 w-4" />
+          Cerrar sesión
+        </button>
       </div>
     </>
   );
@@ -174,7 +105,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
 export function Sidebar() {
   return (
-    <aside className="hidden h-screen overflow-hidden border-r border-[#e7e7ee] bg-white lg:sticky lg:top-0 lg:flex lg:flex-col">
+    <aside className="hidden h-screen overflow-hidden border-r border-line bg-surface lg:sticky lg:top-0 lg:flex lg:flex-col">
       <SidebarContent />
     </aside>
   );

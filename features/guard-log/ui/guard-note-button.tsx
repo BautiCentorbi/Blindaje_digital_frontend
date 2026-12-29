@@ -1,14 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { NotebookPen } from "lucide-react";
 import { getErrorMessage } from "@/lib/api/client";
 import { addGuardNote } from "@/lib/api/log";
 import { findNoteProblem } from "@/lib/visits";
-import { CloseButton } from "@/shared/ui/close-button";
+import { buttonClass } from "@/shared/ui/button-class";
+import { dialogClass, DialogFooter, DialogHeader } from "@/shared/ui/dialog";
 import { NoteField } from "@/shared/ui/note-field";
 
 const CONFIRMATION_MS = 5_000;
+
+const subscribeToNothing = () => () => {};
 
 type GuardNoteButtonProps = {
   /** Donde ya hay otra acción principal. */
@@ -28,6 +32,12 @@ export function GuardNoteButton({
   const [isSaving, setIsSaving] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** En el servidor no hay dónde colgar el aviso. */
+  const isClient = useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false,
+  );
 
   useEffect(() => {
     if (!isSaved) return;
@@ -64,13 +74,10 @@ export function GuardNoteButton({
       <button
         type="button"
         onClick={handleOpen}
-        className={[
-          "inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 text-sm font-medium transition",
-          isSecondary
-            ? "border border-[#e4e4ea] bg-white text-[#4f4f59] hover:border-violet-200 hover:text-[#6D28D9]"
-            : "bg-[#6D28D9] text-white hover:bg-violet-700",
+        className={buttonClass(
+          isSecondary ? "secondary" : "primary",
           className,
-        ].join(" ")}
+        )}
       >
         <NotebookPen aria-hidden className="h-5 w-5" />
         Escribir novedad
@@ -79,18 +86,14 @@ export function GuardNoteButton({
       <dialog
         ref={dialogRef}
         aria-labelledby="guard-note-title"
-        className="m-auto w-[min(520px,calc(100vw-2rem))] rounded-[28px] bg-white p-6 text-[#1f1f24] backdrop:bg-[#18181b]/40"
+        className={dialogClass("sm")}
       >
-        <div className="flex items-start justify-between gap-4">
-          <h3
-            id="guard-note-title"
-            className="text-2xl font-semibold tracking-[-0.03em] text-[#18181b]"
-          >
-            Escribir novedad
-          </h3>
-          <CloseButton onClick={() => dialogRef.current?.close()} />
-        </div>
-        <form onSubmit={handleSubmit} className="mt-5">
+        <DialogHeader
+          titleId="guard-note-title"
+          title="Escribir novedad"
+          onClose={() => dialogRef.current?.close()}
+        />
+        <form onSubmit={handleSubmit} className="mt-2">
           <NoteField
             label="¿Qué pasó?"
             placeholder="Por ejemplo: se cortó la luz del portón"
@@ -99,48 +102,56 @@ export function GuardNoteButton({
             value={note}
             onChange={setNote}
           />
-          <label className="mt-4 flex min-h-11 cursor-pointer items-start gap-3 text-base font-medium text-[#1f1f24]">
+          <label className="mt-4 flex min-h-11 cursor-pointer items-start gap-3 text-base font-semibold text-ink">
             <input
               type="checkbox"
               checked={isImportant}
               onChange={(event) => setIsImportant(event.target.checked)}
-              className="mt-0.5 h-5 w-5 shrink-0 accent-[#6D28D9]"
+              className="mt-0.5 h-5 w-5 shrink-0 accent-brand"
             />
             <span>
               Es importante
-              <span className="block text-sm font-normal leading-6 text-[#666670]">
+              <span className="block text-sm font-normal leading-6 text-muted">
                 Le llega a la administración como notificación en el teléfono.
               </span>
             </span>
           </label>
-          <p className="mt-3 text-sm leading-6 text-[#666670]">
+          <p className="mt-3 text-sm leading-6 text-muted">
             Queda en la bitácora con tu nombre y la hora. No se puede editar ni
             borrar.
           </p>
           {error ? (
-            <p role="alert" className="mt-3 text-sm font-medium text-red-700">
+            <p role="alert" className="mt-3 text-sm font-semibold text-no">
               {error}
             </p>
           ) : null}
-          <button
-            type="submit"
-            disabled={
-              isSaving || !note.trim() || findNoteProblem(note) !== null
-            }
-            className="mt-5 min-h-12 w-full rounded-2xl bg-[#6D28D9] px-5 text-sm font-medium text-white transition hover:bg-violet-700 disabled:opacity-60"
-          >
-            {isSaving ? "Guardando..." : "Guardar novedad"}
-          </button>
+          <DialogFooter>
+            <button
+              type="submit"
+              disabled={
+                isSaving || !note.trim() || findNoteProblem(note) !== null
+              }
+              className={buttonClass("primary", "w-full")}
+            >
+              {isSaving ? "Guardando..." : "Guardar novedad"}
+            </button>
+          </DialogFooter>
         </form>
       </dialog>
 
-      <div role="status">
-        {isSaved ? (
-          <p className="fixed left-1/2 top-4 z-[70] w-[min(420px,calc(100vw-2rem))] -translate-x-1/2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-center text-sm font-medium text-emerald-900 shadow-lg">
-            La novedad quedó guardada en la bitácora.
-          </p>
-        ) : null}
-      </div>
+      {/* En el cuerpo de la página: dentro de la barra del teléfono quedaría bajo la de arriba. */}
+      {isClient
+        ? createPortal(
+            <div role="status">
+              {isSaved ? (
+                <p className="fixed left-1/2 top-4 z-[70] w-[min(420px,calc(100vw-2rem))] -translate-x-1/2 rounded-card bg-ok-soft px-4 py-3 text-center text-sm font-semibold text-ok-strong shadow-raised">
+                  La novedad quedó guardada en la bitácora.
+                </p>
+              ) : null}
+            </div>,
+            document.body,
+          )
+        : null}
     </>
   );
 }

@@ -1,8 +1,13 @@
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 
 type PanelCardProps = {
-  eyebrow: string;
+  id?: string;
+  /** Sección a la que pertenece, cuando el título no alcanza. */
+  eyebrow?: string;
   title: string;
+  /** Cuántos elementos hay, al lado del título. */
+  count?: number;
   link?: { href: string; label: string };
   className?: string;
   children: React.ReactNode;
@@ -10,33 +15,44 @@ type PanelCardProps = {
 
 /** Sección de un panel, con acceso a su pantalla completa. */
 export function PanelCard({
+  id,
   eyebrow,
   title,
+  count,
   link,
   className = "",
   children,
 }: PanelCardProps) {
   return (
-    <article
-      className={`rounded-[28px] border border-[#e7e7ee] bg-white p-5 shadow-[0_18px_50px_-30px_rgba(0,0,0,0.18)] ${className}`}
+    <section
+      id={id}
+      className={`min-w-0 scroll-mt-24 rounded-card bg-surface p-4 shadow-card sm:p-5 ${className}`}
     >
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-sm font-medium text-[#6D28D9]">{eyebrow}</p>
-          <h3 className="mt-2 text-xl font-semibold tracking-[-0.03em] text-[#18181b]">
+      <div className="flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          {eyebrow ? (
+            <p className="text-sm text-muted">{eyebrow}</p>
+          ) : null}
+          <h3 className="flex items-center gap-2 text-xl font-semibold tracking-[-0.02em] text-ink">
             {title}
+            {count ? (
+              <span className="rounded-full bg-subtle px-2.5 py-0.5 text-sm font-semibold tabular-nums text-body">
+                {count}
+              </span>
+            ) : null}
           </h3>
         </div>
         {link ? (
           <Link
             href={link.href}
-            className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-[#6D28D9] transition hover:text-violet-800"
+            className="inline-flex min-h-11 shrink-0 items-center gap-0.5 rounded-control text-sm font-semibold text-body transition hover:text-brand"
           >
             {link.label}
+            <ChevronRight aria-hidden className="h-4 w-4" />
           </Link>
         ) : null}
       </div>
       {children}
-    </article>
+    </section>
   );
 }

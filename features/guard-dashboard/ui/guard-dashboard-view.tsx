@@ -1,30 +1,37 @@
 import { roundsMock } from "@/lib/mocks/rounds.mock";
 import { isSectionHidden } from "@/lib/features";
-import { GuardNoteButton } from "@/features/guard-log/ui/guard-note-button";
-import { AccessButton } from "@/features/guard-visits/access-button";
-import { CurrentUserCard } from "./current-user-card";
 import { OpenTasksCard } from "@/features/tasks/open-tasks-card";
-import { RoundsPreviewCard } from "./rounds-preview-card";
-import { VisitsPreviewCard } from "./visits-preview-card";
+import { AttentionCard } from "./attention-card";
+import { ConnectionNotice } from "./connection-notice";
 import { RecentActivityCard } from "./recent-activity-card";
+import { RoundsPreviewCard } from "./rounds-preview-card";
+import { PanelActions } from "./panel-actions";
+import { ArrivingCard, InsideCard } from "./visit-list-cards";
+import { VisitSummary } from "./visit-summary";
 
 export function GuardDashboardView() {
   return (
-    <section className="grid items-start gap-4 lg:gap-6 xl:grid-cols-2">
-      <div className="grid gap-2 sm:flex sm:justify-end xl:col-span-2">
-        <AccessButton />
-        <GuardNoteButton isSecondary />
+    <section className="space-y-4 lg:space-y-5">
+      <ConnectionNotice />
+      <div className="grid gap-4 lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-5">
+        <PanelActions />
+        <VisitSummary />
       </div>
-      <VisitsPreviewCard />
-      {/* En el celular va último: primero lo que hay que atender. */}
-      <div className="max-xl:order-last">
-        <CurrentUserCard />
+      {/* En pantallas angostas queda una columna, en el orden en que hay que mirar. */}
+      <div className="grid items-start gap-4 lg:gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="grid min-w-0 gap-4 lg:gap-5">
+          <AttentionCard />
+          <InsideCard />
+          <ArrivingCard />
+        </div>
+        <div className="grid min-w-0 gap-4 lg:gap-5">
+          <OpenTasksCard />
+          {isSectionHidden("/guardia/rondas") ? null : (
+            <RoundsPreviewCard rounds={roundsMock} />
+          )}
+          <RecentActivityCard />
+        </div>
       </div>
-      <OpenTasksCard />
-      {isSectionHidden("/guardia/rondas") ? null : (
-        <RoundsPreviewCard rounds={roundsMock} />
-      )}
-      <RecentActivityCard />
     </section>
   );
 }

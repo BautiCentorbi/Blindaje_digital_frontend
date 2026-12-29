@@ -19,7 +19,8 @@ import {
   formatMoment,
   isTooEarly,
 } from "@/lib/visits";
-import { CloseButton } from "@/shared/ui/close-button";
+import { buttonClass } from "@/shared/ui/button-class";
+import { dialogClass, DialogHeader } from "@/shared/ui/dialog";
 import { DocumentScanner } from "./document-scanner";
 import { useGuardVisits } from "./guard-visits-provider";
 import { ManualEntryModal } from "./manual-entry-modal";
@@ -50,8 +51,7 @@ type AccessFlowProps = {
   onClose: () => void;
 };
 
-const secondaryButton =
-  "min-h-12 w-full rounded-2xl border border-[#e4e4ea] bg-white px-4 text-sm font-medium text-[#4f4f59]";
+const secondaryButton = buttonClass("secondary", "w-full");
 
 const closedReasons: Partial<Record<VisitItem["status"], string>> = {
   expired:
@@ -161,7 +161,7 @@ export function AccessFlow({ arrival, onClose }: AccessFlowProps) {
           title={`${step.visit.visitorName} figura adentro`}
           onClose={onClose}
         >
-          <p className="mt-2 text-sm leading-6 text-[#666670]">
+          <p className="mt-2 text-base leading-6 text-body">
             Visita a {step.visit.destination}
             {step.visit.entryTime
               ? `, ingresó ${formatMoment(step.visit.entryTime)}`
@@ -213,7 +213,7 @@ export function AccessFlow({ arrival, onClose }: AccessFlowProps) {
       if (current?.status === "approved") {
         return (
           <StepDialog title="La casa autorizó el ingreso" onClose={onClose}>
-            <p className="mt-2 text-sm leading-6 text-[#666670]">
+            <p className="mt-2 text-base leading-6 text-body">
               {current.visitorName} puede entrar a {current.destination}.
             </p>
             <div className="mt-5">
@@ -235,7 +235,7 @@ export function AccessFlow({ arrival, onClose }: AccessFlowProps) {
       if (current && current.status !== "pending") {
         return (
           <StepDialog title="No puede entrar" onClose={onClose}>
-            <p className="mt-2 text-sm leading-6 text-[#666670]">
+            <p className="mt-2 text-base leading-6 text-body">
               {closedReasons[current.status] ?? "El ingreso fue rechazado."}
             </p>
             <button
@@ -250,7 +250,7 @@ export function AccessFlow({ arrival, onClose }: AccessFlowProps) {
       }
       return (
         <StepDialog title="Falta la respuesta de la casa" onClose={onClose}>
-          <p className="mt-2 text-sm leading-6 text-[#666670]">
+          <p className="mt-2 text-base leading-6 text-body">
             El ingreso de {step.visit.visitorName} a {step.visit.destination} ya
             está pedido. Todavía no puede entrar.
           </p>
@@ -268,7 +268,7 @@ export function AccessFlow({ arrival, onClose }: AccessFlowProps) {
     case "rejected":
       return (
         <StepDialog title={step.title ?? "Ingreso rechazado"} onClose={onClose}>
-          <p className="mt-2 text-sm leading-6 text-[#666670]">{step.detail}</p>
+          <p className="mt-2 text-base leading-6 text-body">{step.detail}</p>
           <button
             type="button"
             onClick={onClose}
@@ -323,13 +323,13 @@ function ArrivalDialog({
 
   return (
     <StepDialog title="Hay alguien en la entrada" onClose={onClose}>
-      <p className="mt-2 text-sm leading-6 text-[#666670]">
+      <p className="mt-2 text-base leading-6 text-body">
         {`${document.firstName} ${document.lastName}`.trim()}, DNI{" "}
         {document.documentId}. Leído en {station}.
       </p>
       {error ? (
         <>
-          <p role="alert" className="mt-3 text-sm font-medium text-red-700">
+          <p role="alert" className="mt-3 text-sm font-medium text-no">
             {error}
           </p>
           <button
@@ -344,7 +344,7 @@ function ArrivalDialog({
           </button>
         </>
       ) : (
-        <p role="status" className="mt-5 text-sm text-[#4f4f59]">
+        <p role="status" className="mt-5 text-sm text-body">
           Buscando...
         </p>
       )}
@@ -377,12 +377,12 @@ function ResidentDialog({
 
   return (
     <StepDialog title={residents[0].fullName} onClose={onClose}>
-      <p className="mt-2 text-sm leading-6 text-[#666670]">
+      <p className="mt-2 text-base leading-6 text-body">
         Vive en el barrio: no hace falta autorización. Compará la foto del DNI
         con la persona.
       </p>
       {error ? (
-        <p role="alert" className="mt-3 text-sm font-medium text-red-700">
+        <p role="alert" className="mt-3 text-sm font-medium text-no">
           {error}
         </p>
       ) : null}
@@ -397,7 +397,7 @@ function ResidentDialog({
           return (
             <div key={memberId} className="grid gap-2 pb-2">
               {lastMovement ? (
-                <p className="text-sm text-[#4f4f59]">
+                <p className="text-sm text-body">
                   {place}: {isInside ? "ingresó" : "salió"}{" "}
                   {formatMoment(lastMovement.occurredAt)}.
                 </p>
@@ -419,7 +419,7 @@ function ResidentDialog({
         <button
           type="button"
           onClick={onReject}
-          className="min-h-12 w-full rounded-2xl px-4 text-sm font-medium text-red-700 underline"
+          className={buttonClass("danger", "w-full")}
         >
           No es la persona
         </button>
@@ -450,8 +450,8 @@ function ActionButton({
       }}
       className={
         isSecondary
-          ? `${secondaryButton} disabled:opacity-60`
-          : "min-h-12 w-full rounded-2xl bg-emerald-700 px-4 text-sm font-medium text-white transition hover:bg-emerald-800 disabled:opacity-60"
+          ? secondaryButton
+          : buttonClass("success", "min-h-14 w-full text-base")
       }
     >
       {children}
@@ -479,17 +479,9 @@ function StepDialog({
       ref={dialogRef}
       aria-labelledby="access-title"
       onClose={onClose}
-      className="m-auto w-[min(460px,calc(100vw-2rem))] rounded-[28px] bg-white p-6 text-[#1f1f24] backdrop:bg-[#18181b]/40"
+      className={dialogClass("sm")}
     >
-      <div className="flex items-start justify-between gap-4">
-        <h3
-          id="access-title"
-          className="text-2xl font-semibold tracking-[-0.03em] text-[#18181b]"
-        >
-          {title}
-        </h3>
-        <CloseButton onClick={onClose} />
-      </div>
+      <DialogHeader titleId="access-title" title={title} onClose={onClose} />
       {children}
     </dialog>
   );

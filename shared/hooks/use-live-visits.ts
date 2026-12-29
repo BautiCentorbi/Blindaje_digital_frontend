@@ -39,6 +39,7 @@ export function useLiveVisits(
   const [isLoading, setIsLoading] = useState(enabled);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [isLive, setIsLive] = useState(true);
+  const [isLoaded, setIsLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const trackStatus = useCallback(
@@ -113,6 +114,7 @@ export function useLiveVisits(
           .map(({ visit }) => visit),
       );
       setIsLoading(false);
+      setIsLoaded(true);
     } catch (cause) {
       if (request === state.last) setIsLoading(false);
       throw cause;
@@ -198,6 +200,7 @@ export function useLiveVisits(
   return {
     visits,
     isLoading,
+    isLoaded,
     isLive,
     error,
     clearError,

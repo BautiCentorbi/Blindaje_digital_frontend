@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonClass } from "@/shared/ui/button-class";
 import { useEffect, useState } from "react";
 import { ApiError, getErrorMessage } from "@/lib/api/client";
 import { disablePush, enablePush, syncPush, type PushState } from "@/lib/push";
@@ -39,11 +40,14 @@ export const staffPushMessages: Record<PushState, string> = {
 type NotificationsCardProps = {
   /** Donde solo interesa avisar que falta activarlos. */
   hideWhenOn?: boolean;
+  /** En las pantallas del personal no compite con la acción principal. */
+  isSecondary?: boolean;
   messages?: Record<PushState, string>;
 };
 
 export function NotificationsCard({
   hideWhenOn,
+  isSecondary,
   messages = residentMessages,
 }: NotificationsCardProps) {
   const [state, setState] = useState<PushState | null>(null);
@@ -82,14 +86,14 @@ export function NotificationsCard({
   if (!state || (hideWhenOn && state === "on")) return null;
 
   return (
-    <div className="rounded-[24px] border border-[#e7e7ee] bg-white p-5">
-      <h2 className="text-lg font-semibold tracking-[-0.02em] text-[#18181b]">
+    <div className="rounded-card bg-surface p-4 shadow-card sm:p-5">
+      <h2 className="text-lg font-semibold tracking-[-0.02em] text-ink">
         Avisos en este dispositivo
       </h2>
-      <p className="mt-1 text-sm leading-6 text-[#666670]">{messages[state]}</p>
+      <p className="mt-1 text-sm leading-6 text-muted">{messages[state]}</p>
 
       {error ? (
-        <p role="alert" className="mt-2 text-sm font-medium text-red-700">
+        <p role="alert" className="mt-2 text-sm font-semibold text-no">
           {error}
         </p>
       ) : null}
@@ -99,7 +103,10 @@ export function NotificationsCard({
           type="button"
           disabled={isBusy}
           onClick={() => run(enablePush)}
-          className="mt-4 min-h-12 w-full rounded-2xl bg-[#6D28D9] px-5 text-sm font-medium text-white transition hover:bg-violet-700 disabled:opacity-60 sm:w-auto"
+          className={buttonClass(
+            isSecondary ? "secondary" : "primary",
+            "mt-4 w-full sm:w-auto",
+          )}
         >
           {isBusy ? "Activando..." : "Activar avisos"}
         </button>
@@ -110,7 +117,7 @@ export function NotificationsCard({
           type="button"
           disabled={isBusy}
           onClick={() => run(disablePush)}
-          className="mt-2 min-h-11 text-sm font-medium text-[#4f4f59] underline disabled:opacity-60"
+          className="mt-2 min-h-11 text-sm font-semibold text-body underline disabled:opacity-60"
         >
           Desactivar
         </button>

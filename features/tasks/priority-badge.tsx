@@ -1,9 +1,9 @@
 import { priorityLabels, type TaskPriority } from "@/lib/api/tasks";
 
 const tones: Record<TaskPriority, string> = {
-  HIGH: "bg-red-50 text-red-700",
-  MEDIUM: "bg-amber-50 text-amber-800",
-  LOW: "bg-[#f3f3f7] text-[#4f4f59]",
+  HIGH: "bg-no-soft text-no",
+  MEDIUM: "bg-wait-soft text-wait",
+  LOW: "bg-subtle text-body",
 };
 
 export function PriorityBadge({ priority }: { priority: TaskPriority }) {

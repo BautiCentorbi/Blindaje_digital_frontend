@@ -9,7 +9,7 @@ type ZoomSliderProps = {
 
 export function ZoomSlider({ zoom, onChange }: ZoomSliderProps) {
   return (
-    <label className="flex min-h-11 items-center gap-3 text-sm font-medium text-[#2f2f37]">
+    <label className="flex min-h-11 items-center gap-3 text-sm font-medium text-body">
       Zoom
       <input
         type="range"
@@ -18,7 +18,7 @@ export function ZoomSlider({ zoom, onChange }: ZoomSliderProps) {
         step={zoom.step || 0.1}
         value={zoom.value}
         onChange={(event) => onChange(Number(event.target.value))}
-        className="h-11 w-full accent-[#6D28D9]"
+        className="h-11 w-full accent-brand"
       />
     </label>
   );

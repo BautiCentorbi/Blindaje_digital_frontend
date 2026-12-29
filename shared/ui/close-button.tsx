@@ -7,7 +7,7 @@ export function CloseButton({ onClick }: { onClick: () => void }) {
       type="button"
       onClick={onClick}
       aria-label="Cerrar"
-      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#e4e4ea] bg-white text-[#4f4f59] transition hover:border-violet-200 hover:text-[#6D28D9]"
+      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-muted transition hover:bg-subtle hover:text-ink active:scale-[0.97]"
     >
       <X className="h-5 w-5" />
     </button>
