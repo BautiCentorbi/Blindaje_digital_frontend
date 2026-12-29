@@ -44,7 +44,7 @@ export function AnswerAlerts() {
     <>
       <div
         aria-live="assertive"
-        className="pointer-events-none fixed inset-x-0 top-0 z-[60] mx-auto flex max-h-dvh w-full max-w-lg flex-col gap-2 overflow-y-auto p-4"
+        className="flex w-full max-w-lg shrink-0 flex-col gap-2 self-center"
       >
         {answers.map((visit) => {
           const isApproved = visit.status === "approved";

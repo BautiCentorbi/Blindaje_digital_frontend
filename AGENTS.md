@@ -86,10 +86,11 @@ adding, or removing code.
 Calm and light; color is reserved for what matters. Applied so far: platform frame, guard and supervisor screens. Pending: resident, administration, login and `/puesto`.
 
 - **Tokens only** (`app/globals.css`): `app`/`surface`/`subtle`/`line`, text `ink`/`body`/`muted`, `edge` for field borders. No hand-written hex or Tailwind palette colors in screens you touch.
-- **Color meaning:** `brand` (violet) for the one primary action and the current section or filter. `ok` entry, approval, done; `wait` waiting or needs attention; `info` inside the property; `no` rejection and errors, as soft background or outline. Full red is reserved for emergencies.
+- **Color meaning:** `brand` (violet) for actions and the current section or filter. `ok` entry, approval, done; `wait` waiting or needs attention; `info` inside the property; `no` rejection and errors, as soft background or outline. Full red is reserved for emergencies.
 - **States** always carry text or an icon. Visit states come from `VisitStatusBadge`.
 - **Hierarchy:** what needs action goes first; names and numbers large; secondary data `muted`. No repeated titles below the top bar.
-- **Shared pieces:** `buttonClass` (primary, secondary, success, danger, dangerConfirm), `fieldClass`, `PanelCard`, `dialogClass` + `DialogHeader` + `DialogFooter` (bottom sheet on phones), `ThumbBar` (screen actions fixed at the bottom on phones), `Notice`, `EmptyState`, `SkeletonRows`, `FilterChips`.
+- **Buttons, four levels:** `primary` (solid violet) the one main action of a screen or dialog; `highlight` (soft violet) the main action of a repeated row or card; `secondary` (white, grey border) a real alternative such as cancel; `ghost` (no border) look up or expand. `success` stays for entry or done, `danger` for rejection. In a group only one button carries the most weight and goes first; actions of different importance never look alike. Change size with the `size` argument (`sm` 44 px, `md`, `lg`), not with classes.
+- **Shared pieces:** `buttonClass`, `fieldClass`, `PanelCard` (icon, one-line description and count), `dialogClass` + `DialogHeader` + `DialogFooter` (bottom sheet on phones), `ThumbBar` (screen actions fixed at the bottom on phones), `Notice`, `EmptyState`, `SkeletonRows`, `FilterChips`.
 - **Feedback:** buttons react on press; progress and confirmation appear in place; empty states say the next step; "no data yet" is never shown as zero. Actions that cannot be undone (registering an exit) ask for confirmation in place.
 - **Motion:** under 250 ms, never delaying an action, honoring reduced motion.
 - **Access:** AA contrast, visible focus, 44 px touch targets, full keyboard use, long words without spaces wrap (`wrap-anywhere`).

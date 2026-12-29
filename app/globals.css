@@ -75,6 +75,11 @@ body {
     outline: 2px solid var(--color-brand);
     outline-offset: 2px;
   }
+
+  /* Una sección que recibió el foco sola, sin teclado, no se rodea entera. */
+  [data-focus-quiet]:focus-visible {
+    outline: none;
+  }
 }
 
 /* La barra de acciones del teléfono no tapa lo que se enfoca con teclado. */

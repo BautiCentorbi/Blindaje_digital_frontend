@@ -13,6 +13,59 @@ const pageOverflow = (page: Page) =>
 const dialogOverflow = (dialog: Locator) =>
   dialog.evaluate((element) => element.scrollWidth - element.clientWidth);
 
+test("un lugar largo en una tarea no se sale de la pantalla", async ({
+  openAs,
+  neighborhood,
+  request,
+}) => {
+  const { admin, guard } = neighborhood.accounts;
+  const response = await request.fetch("/backend/api/tasks", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${admin.tokens.token}` },
+    data: {
+      requestId: crypto.randomUUID(),
+      assigneeId: guard.id,
+      title: "Revisar el portón",
+      // El máximo que acepta la API.
+      place: LONG_NOTE.slice(0, 120),
+    },
+  });
+  expect(response.ok()).toBe(true);
+
+  const page = await openAs("guard", "/guardia/tareas");
+  await page.setViewportSize({ width: 320, height: 640 });
+  await expect(page.getByRole("article")).toContainText(LONG_NOTE.slice(0, 120));
+  expect(await pageOverflow(page)).toBeLessThanOrEqual(0);
+});
+
+test("Usuarios entra en un teléfono angosto", async ({ openAs }) => {
+  const page = await openAs("admin", "/administracion/usuarios");
+  await page.setViewportSize({ width: 360, height: 740 });
+  await expect(page.getByRole("heading", { name: /Residencias/ })).toBeVisible();
+  expect(await pageOverflow(page)).toBeLessThanOrEqual(0);
+});
+
+test("a 320 px los botones de la barra quedan en una línea y se pueden tocar", async ({
+  openAs,
+}) => {
+  const page = await openAs("guard");
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const name of ["Leer DNI", "Escribir novedad"]) {
+    const button = page.locator("[data-thumb-bar]").getByRole("button", { name });
+    await expect(button).toBeVisible();
+    // Cuántos renglones ocupa el texto del botón, sin contar el ícono.
+    const lines = await button.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element.lastChild!);
+      return range.getClientRects().length;
+    });
+    expect(lines, name).toBe(1);
+    const box = (await button.boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.x + box.width).toBeLessThanOrEqual(320);
+  }
+});
+
 test("una nota y un nombre de casa largos no se salen de la pantalla", async ({
   openAs,
   neighborhood,

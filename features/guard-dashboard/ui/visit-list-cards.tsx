@@ -32,7 +32,9 @@ export function InsideCard() {
   return (
     <PanelCard
       id="adentro"
-      title="Adentro"
+      title="Visitas adentro"
+      description="Registrá la salida cuando se vayan."
+      icon={House}
       count={groupOpenVisits(visits).inside.length}
       link={VISITS_LINK}
     >
@@ -78,7 +80,9 @@ export function ArrivingCard() {
   return (
     <PanelCard
       id="por-llegar"
-      title="Por llegar"
+      title="Visitas por llegar"
+      description="Las anunció la residencia y ya están autorizadas."
+      icon={CalendarClock}
       count={arriving.length}
       link={VISITS_LINK}
     >
@@ -86,7 +90,7 @@ export function ArrivingCard() {
         visits={arriving}
         empty={
           <EmptyState icon={CalendarClock} title="No hay visitas anunciadas">
-            Las anuncia la residencia. Si llega alguien sin anunciar, leé su DNI.
+            Si llega alguien sin anunciar, leé su DNI.
           </EmptyState>
         }
         describe={(visit) => `Llega ${formatSchedule(visit)}`}
@@ -178,7 +182,7 @@ function VisitRows({ visits, empty, describe, action }: VisitRowsProps) {
           type="button"
           aria-expanded={showsAll}
           onClick={() => setShowsAll((shown) => !shown)}
-          className={buttonClass("secondary", "mt-2 min-h-11 w-full")}
+          className={buttonClass("ghost", "mt-2 w-full", "sm")}
         >
           {showsAll ? "Mostrar menos" : `Mostrar las ${visits.length}`}
         </button>

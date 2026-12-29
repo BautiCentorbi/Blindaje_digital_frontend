@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CircleCheck, Clock, DoorOpen, ShieldCheck } from "lucide-react";
+import { BellRing, CircleCheck, Clock, DoorOpen, ShieldCheck } from "lucide-react";
 import type { VisitItem } from "@/entities/visit/visit";
 import { RejectForm } from "@/features/guard-visits/reject-form";
 import { useGuardVisits } from "@/features/guard-visits/guard-visits-provider";
@@ -44,7 +44,10 @@ export function AttentionCard() {
   );
   const [comparing, setComparing] = useState<VisitItem | null>(null);
   const [rejecting, setRejecting] = useState<VisitItem | null>(null);
-  const [isSending, setIsSending] = useState(false);
+  /** Rechazos enviándose: mientras sale uno se puede estar escribiendo otro. */
+  const [sendingIds, setSendingIds] = useState<string[]>([]);
+  /** Motivos que no salieron, por visita: su formulario puede haberse cerrado. */
+  const [unsentNotes, setUnsentNotes] = useState<Record<string, string>>({});
   const [viewingId, setViewingId] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useConfirmation();
   const [showsAll, setShowsAll] = useState(false);
@@ -59,12 +62,19 @@ export function AttentionCard() {
       );
   // Cambió de estado mientras se escribía: se dice qué pasó en vez de borrarlo sin más.
   const lost =
-    rejecting && !isSending && !waiting.some(({ id }) => id === rejecting.id)
+    rejecting && !sendingIds.includes(rejecting.id) && !waiting.some(({ id }) => id === rejecting.id)
       ? (visits.find(({ id }) => id === rejecting.id) ?? rejecting)
       : null;
 
   return (
-    <PanelCard id="atencion" title="Para atender ahora" count={waiting.length}>
+    <PanelCard
+      id="atencion"
+      title="Para atender ahora"
+      description="En la puerta o esperando respuesta de la casa."
+      icon={BellRing}
+      count={waiting.length}
+      needsAttention={waiting.length > 0}
+    >
       <Confirmation message={confirmation} />
       {lost ? (
         <div role="alert" className="mt-3 rounded-control bg-wait-soft p-3">
@@ -96,6 +106,7 @@ export function AttentionCard() {
           {shown.map((visit) => {
             const isApproved = visit.status === "approved";
             const StatusIcon = isApproved ? CircleCheck : Clock;
+            const isSending = sendingIds.includes(visit.id);
             return (
               <li
                 key={visit.id}
@@ -132,11 +143,22 @@ export function AttentionCard() {
 
                 {rejecting?.id === visit.id ? (
                   <RejectForm
+                    initialNote={unsentNotes[visit.id]}
                     onReject={async (note) => {
-                      setIsSending(true);
-                      // Si falló, queda lo escrito y el motivo aparece arriba en la pantalla.
-                      if (await rejectVisit(visit.id, note)) setRejecting(null);
-                      setIsSending(false);
+                      setSendingIds((ids) => [...ids, visit.id]);
+                      // Si falló, el porqué aparece arriba en la pantalla y lo escrito
+                      // vuelve al abrir de nuevo este rechazo.
+                      const done = await rejectVisit(visit.id, note);
+                      setUnsentNotes((notes) => ({
+                        ...notes,
+                        [visit.id]: done ? "" : note,
+                      }));
+                      if (done) {
+                        setRejecting((current) =>
+                          current?.id === visit.id ? null : current,
+                        );
+                      }
+                      setSendingIds((ids) => ids.filter((id) => id !== visit.id));
                     }}
                     onBack={() => setRejecting(null)}
                   />
@@ -146,6 +168,7 @@ export function AttentionCard() {
                       <button
                         type="button"
                         aria-label={`Validar ingreso de ${visit.visitorName}`}
+                        disabled={isSending}
                         onClick={() => setComparing(visit)}
                         className={buttonClass("success", "w-full sm:w-auto sm:flex-1")}
                       >
@@ -155,19 +178,20 @@ export function AttentionCard() {
                     ) : null}
                     <button
                       type="button"
-                      aria-label={`Detalle de ${visit.visitorName}`}
-                      onClick={() => setViewingId(visit.id)}
-                      className={buttonClass("secondary", "flex-1 sm:flex-none")}
-                    >
-                      Detalle
-                    </button>
-                    <button
-                      type="button"
                       aria-label={`Rechazar a ${visit.visitorName}`}
+                      disabled={isSending}
                       onClick={() => setRejecting(visit)}
                       className={buttonClass("danger", "flex-1 sm:flex-none")}
                     >
-                      Rechazar
+                      {isSending ? "Rechazando..." : "Rechazar"}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Detalle de ${visit.visitorName}`}
+                      onClick={() => setViewingId(visit.id)}
+                      className={buttonClass("ghost", "flex-1 sm:flex-none")}
+                    >
+                      Detalle
                     </button>
                   </div>
                 )}
@@ -181,7 +205,7 @@ export function AttentionCard() {
           type="button"
           aria-expanded={showsAll}
           onClick={() => setShowsAll((shown) => !shown)}
-          className={buttonClass("secondary", "mt-3 w-full")}
+          className={buttonClass("ghost", "mt-3 w-full")}
         >
           {showsAll ? "Ver menos" : `Ver todas (${waiting.length})`}
         </button>

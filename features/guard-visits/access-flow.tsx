@@ -451,7 +451,7 @@ function ActionButton({
       className={
         isSecondary
           ? secondaryButton
-          : buttonClass("success", "min-h-14 w-full text-base")
+          : buttonClass("success", "w-full", "lg")
       }
     >
       {children}

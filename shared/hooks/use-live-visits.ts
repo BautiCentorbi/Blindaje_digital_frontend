@@ -40,7 +40,9 @@ export function useLiveVisits(
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [isLive, setIsLive] = useState(true);
   const [isLoaded, setIsLoaded] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  /** Se van solos cuando una recarga sale bien; los de las acciones, no. */
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const trackStatus = useCallback(
     (visit: VisitItem) => {
@@ -115,6 +117,7 @@ export function useLiveVisits(
       );
       setIsLoading(false);
       setIsLoaded(true);
+      setLoadError(null);
     } catch (cause) {
       if (request === state.last) setIsLoading(false);
       throw cause;
@@ -139,8 +142,12 @@ export function useLiveVisits(
     let active = true;
 
     function reload() {
+      const request = requests.current.last + 1;
       refresh().catch((cause) => {
-        if (active) setError(getErrorMessage(cause));
+        // Si una más nueva ya trajo la lista, esta falla no dice nada.
+        if (active && request > requests.current.applied) {
+          setLoadError(getErrorMessage(cause));
+        }
       });
     }
 
@@ -162,13 +169,18 @@ export function useLiveVisits(
 
   /** Ejecuta una acción en el servidor; la lista solo cambia si salió bien. */
   const runAction = useCallback(
-    async (action: () => Promise<VisitItem>) => {
-      setError(null);
+    async (
+      action: () => Promise<VisitItem>,
+      /** A quién o a qué se refiere, para decirlo si falla. */
+      subject?: string,
+    ) => {
+      setActionError(null);
       try {
         upsertVisit(await action());
         return true;
       } catch (cause) {
-        setError(getErrorMessage(cause));
+        const message = getErrorMessage(cause);
+        setActionError(subject ? `${subject}: ${message}` : message);
         return false;
       }
     },
@@ -179,7 +191,7 @@ export function useLiveVisits(
     if (!cursor) return;
     const started = generation.current;
     setIsLoadingMore(true);
-    setError(null);
+    setActionError(null);
     try {
       const page = await fetchPage(cursor);
       if (started !== generation.current) return;
@@ -189,20 +201,23 @@ export function useLiveVisits(
       });
       setCursor(getCursor(page));
     } catch (cause) {
-      setError(getErrorMessage(cause));
+      setActionError(getErrorMessage(cause));
     } finally {
       setIsLoadingMore(false);
     }
   }, [cursor, fetchPage, changeList]);
 
-  const clearError = useCallback(() => setError(null), []);
+  const clearError = useCallback(() => {
+    setActionError(null);
+    setLoadError(null);
+  }, []);
 
   return {
     visits,
     isLoading,
     isLoaded,
     isLive,
-    error,
+    error: actionError ?? loadError,
     clearError,
     getLatest,
     runAction,

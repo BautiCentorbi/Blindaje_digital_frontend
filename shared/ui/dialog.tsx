@@ -8,7 +8,7 @@ const widths = {
 
 /** Ventanas: en el teléfono salen de abajo, al alcance del pulgar; en lo demás, al centro. */
 export const dialogClass = (width: keyof typeof widths = "sm") =>
-  `m-0 mt-auto max-h-[94dvh] w-full max-w-none overflow-y-auto rounded-t-card bg-surface px-4 pb-4 text-ink shadow-raised backdrop:bg-ink/50 open:animate-enter sm:m-auto sm:rounded-card sm:px-6 sm:pb-6 ${widths[width]}`;
+  `pointer-events-auto m-0 mt-auto max-h-[94dvh] w-full max-w-none overflow-y-auto rounded-t-card bg-surface px-4 pb-4 text-ink shadow-raised backdrop:bg-ink/50 open:animate-enter sm:m-auto sm:rounded-card sm:px-6 sm:pb-6 ${widths[width]}`;
 
 type DialogHeaderProps = {
   titleId: string;
@@ -41,10 +41,13 @@ export function DialogHeader({
   );
 }
 
-/** Las acciones de la ventana, pegadas abajo mientras se recorre lo demás. */
+/**
+ * Las acciones de la ventana, pegadas abajo mientras se recorre lo demás. Con poco alto, como
+ * en el teléfono acostado, van al final: fijas no dejarían ver nada.
+ */
 export function DialogFooter({ children }: { children: React.ReactNode }) {
   return (
-    <div className="sticky -bottom-4 z-10 -mx-4 -mb-4 mt-4 border-t border-line bg-surface p-4 sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:px-6">
+    <div className="sticky -bottom-4 z-10 -mx-4 -mb-4 mt-4 border-t border-line bg-surface p-4 sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:px-6 [@media(max-height:32rem)]:static">
       {children}
     </div>
   );

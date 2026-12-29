@@ -23,6 +23,8 @@ export function OpenTasksCard() {
   return (
     <PanelCard
       title="Tareas pendientes"
+      description="Lo que te asignó la administración."
+      icon={ClipboardCheck}
       count={open.length}
       link={{ href: "/guardia/tareas", label: "Ver todas" }}
     >

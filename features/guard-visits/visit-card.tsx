@@ -195,31 +195,32 @@ export function VisitCard({
           <ExitButton
             visitorName={visit.visitorName}
             onConfirm={() => onCheckOut(visit.id)}
-            className="min-h-12 w-full sm:w-auto"
+            size="md"
+            className="w-full sm:w-auto"
           />
         ) : null}
-
-        <button
-          type="button"
-          aria-label={`Detalle de ${visit.visitorName}`}
-          onClick={() => onView(visit.id)}
-          className={buttonClass("secondary", "flex-1 px-4 sm:flex-none")}
-        >
-          <Eye aria-hidden className="h-4 w-4" />
-          Detalle
-        </button>
 
         {canReject && !isRejecting ? (
           <button
             type="button"
             disabled={isBusy}
             onClick={() => setIsRejecting(true)}
-            className={buttonClass("danger", "flex-1 px-4 sm:flex-none")}
+            className={buttonClass("danger", "flex-1 sm:flex-none")}
           >
             <XCircle aria-hidden className="h-4 w-4" />
             Rechazar
           </button>
         ) : null}
+
+        <button
+          type="button"
+          aria-label={`Detalle de ${visit.visitorName}`}
+          onClick={() => onView(visit.id)}
+          className={buttonClass("ghost", "flex-1 sm:flex-none")}
+        >
+          <Eye aria-hidden className="h-4 w-4" />
+          Detalle
+        </button>
       </div>
 
       {canReject && isRejecting ? (

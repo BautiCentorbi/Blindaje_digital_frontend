@@ -155,23 +155,23 @@ export function DocumentScanner({ onRead, onClose }: DocumentScannerProps) {
               {camera?.zoom ? (
                 <ZoomSlider zoom={camera.zoom} onChange={changeZoom} />
               ) : null}
+              <button
+                type="button"
+                onClick={handleCapture}
+                className={buttonClass("highlight", "w-full")}
+              >
+                No toma el código: leer el texto
+              </button>
               {camera && camera.cameraIds.length > 1 ? (
                 <button
                   type="button"
                   onClick={showNextCamera}
-                  className={secondaryButton}
+                  className={buttonClass("ghost", "w-full")}
                 >
                   No enfoca: probar otra cámara ({cameraPosition + 1} de{" "}
                   {camera.cameraIds.length})
                 </button>
               ) : null}
-              <button
-                type="button"
-                onClick={handleCapture}
-                className={secondaryButton}
-              >
-                No toma el código: leer el texto
-              </button>
             </>
           ) : (
             <p className="text-sm leading-6 text-body">

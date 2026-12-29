@@ -12,7 +12,7 @@ export function ThumbBar({
   return (
     <div
       data-thumb-bar
-      className={`grid auto-cols-fr grid-flow-col gap-2 max-md:flex max-md:[&>button:first-child]:flex-1 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:border-t max-md:border-line max-md:bg-surface max-md:p-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))] ${className}`}
+      className={`grid auto-cols-fr grid-flow-col gap-2 max-md:flex max-md:[&>button]:whitespace-nowrap max-md:[&>button]:px-3 max-md:[&>button:first-child]:flex-1 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:border-t max-md:border-line max-md:bg-surface max-md:p-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))] ${className}`}
     >
       {children}
     </div>

@@ -110,7 +110,11 @@ export function GuardVisitsProvider({ children }: { children: ReactNode }) {
       dismissAnswer,
       rejectVisit: async (visitId: string, note: string) => {
         rejectedHere.current.add(visitId);
-        const done = await runAction(() => rejectVisit(visitId, note));
+        const name = visits.find(({ id }) => id === visitId)?.visitorName;
+        const done = await runAction(
+          () => rejectVisit(visitId, note),
+          name && `Rechazo de ${name}`,
+        );
         // Si falló, todavía puede rechazarla la casa: de eso sí hay que avisar.
         if (!done) rejectedHere.current.delete(visitId);
         return done;

@@ -6,7 +6,7 @@ import { ThumbBar } from "@/shared/ui/thumb-bar";
 export function PanelActions() {
   return (
     <ThumbBar className="md:ml-auto md:w-[28rem] lg:ml-0 lg:w-60 lg:grid-flow-row lg:grid-rows-[1.5fr_1fr]">
-      <AccessButton className="min-h-14 text-base" />
+      <AccessButton />
       <GuardNoteButton isSecondary />
     </ThumbBar>
   );

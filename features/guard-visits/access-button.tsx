@@ -20,7 +20,7 @@ export function AccessButton({
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className={buttonClass("primary", className)}
+        className={buttonClass("primary", className, "lg")}
       >
         <ScanLine aria-hidden className="h-5 w-5" />
         Leer DNI

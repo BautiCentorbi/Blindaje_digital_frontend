@@ -158,7 +158,7 @@ export function VisitCompareDialog({
                 type="button"
                 disabled={!isReady || isSaving}
                 onClick={handleConfirm}
-                className={buttonClass("success", "min-h-14 text-base")}
+                className={buttonClass("success", "", "lg")}
               >
                 {isSaving ? "Registrando..." : "Coincide, dejar ingresar"}
               </button>

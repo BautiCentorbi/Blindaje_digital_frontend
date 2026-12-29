@@ -12,7 +12,7 @@ export function LoadMoreButton({ isLoading, onClick }: LoadMoreButtonProps) {
       type="button"
       onClick={onClick}
       disabled={isLoading}
-      className={buttonClass("secondary", "w-full")}
+      className={buttonClass("ghost", "w-full")}
     >
       {isLoading ? "Cargando..." : "Ver anteriores"}
     </button>

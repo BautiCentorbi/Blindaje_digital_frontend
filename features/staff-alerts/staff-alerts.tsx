@@ -111,10 +111,9 @@ export function StaffAlerts() {
   if (alerts.length === 0) return null;
 
   return (
-    // En el teléfono quedan arriba de la barra de acciones, para no taparla.
     <div
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-[60] mx-auto flex w-full max-w-lg flex-col gap-2 p-4 sm:left-auto sm:right-0 sm:mx-0 max-md:[body:has([data-thumb-bar])_&]:bottom-[calc(5.25rem+env(safe-area-inset-bottom))] max-md:max-h-[calc(100dvh-6rem)] max-md:overflow-y-auto"
+      className="flex w-full max-w-lg shrink-0 flex-col gap-2 self-center sm:self-end"
     >
       {alerts.map((alert) => (
         <div
@@ -145,7 +144,7 @@ export function StaffAlerts() {
             <Link
               href={alert.href}
               onClick={() => dismiss(alert.key)}
-              className={buttonClass("primary", "flex-auto")}
+              className={buttonClass("highlight", "flex-auto")}
             >
               {alert.linkLabel}
             </Link>

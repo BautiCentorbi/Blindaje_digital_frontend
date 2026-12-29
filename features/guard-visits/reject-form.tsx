@@ -6,13 +6,19 @@ import { buttonClass } from "@/shared/ui/button-class";
 import { NoteField } from "@/shared/ui/note-field";
 
 type RejectFormProps = {
+  /** El motivo de un intento que no salió. */
+  initialNote?: string;
   onReject: (note: string) => Promise<void>;
   onBack: () => void;
 };
 
 /** Confirma el rechazo de la guardia y, si quiere, deja el motivo a la vista de la casa. */
-export function RejectForm({ onReject, onBack }: RejectFormProps) {
-  const [note, setNote] = useState("");
+export function RejectForm({
+  initialNote = "",
+  onReject,
+  onBack,
+}: RejectFormProps) {
+  const [note, setNote] = useState(initialNote);
   const [isSaving, setIsSaving] = useState(false);
 
   async function handleReject() {

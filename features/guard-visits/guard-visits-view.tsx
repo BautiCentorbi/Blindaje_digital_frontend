@@ -112,8 +112,8 @@ export function GuardVisitsView({
 
           {isReadOnly ? null : (
             <ThumbBar className="shrink-0">
-              <AccessButton className="min-h-14 px-8 text-base" />
-              <GuardNoteButton isSecondary className="min-h-14" />
+              <AccessButton className="md:px-8" />
+              <GuardNoteButton isSecondary />
             </ThumbBar>
           )}
         </div>
@@ -142,7 +142,7 @@ export function GuardVisitsView({
                 setSearchTerm("");
                 setActiveFilter("overstayed");
               }}
-              className={buttonClass("secondary", "min-h-11")}
+              className={buttonClass("highlight", "", "sm")}
             >
               Revisar
             </button>
@@ -170,29 +170,32 @@ export function GuardVisitsView({
               </p>
             ) : null}
 
-            {search.isSearching ? (
-              <p role="status" className="text-sm text-muted">
-                Buscando...
-              </p>
-            ) : !isLoaded && !search.isActive && visits.length === 0 ? (
-              <div className="flow-root rounded-card bg-surface px-4 pb-4 shadow-card">
-                {isLoading ? (
-                  <SkeletonRows label="Cargando visitas..." rows={3} />
-                ) : (
-                  <VisitsUnavailable />
-                )}
-              </div>
-            ) : (
-              <VisitsList
-                visits={filteredVisits}
-                isReadOnly={isReadOnly}
-                activeFilter={activeFilter}
-                onReject={rejectVisit}
-                onCheckIn={checkInVisit}
-                onCheckOut={checkOutVisit}
-                onView={setSelectedVisitId}
-              />
-            )}
+            {/* Adonde va el foco cuando la fila en la que se estaba deja de estar. */}
+            <div role="region" aria-label="Lista de visitas" data-focus-home>
+              {search.isSearching ? (
+                <p role="status" className="text-sm text-muted">
+                  Buscando...
+                </p>
+              ) : !isLoaded && !search.isActive && visits.length === 0 ? (
+                <div className="flow-root rounded-card bg-surface px-4 pb-4 shadow-card">
+                  {isLoading ? (
+                    <SkeletonRows label="Cargando visitas..." rows={3} />
+                  ) : (
+                    <VisitsUnavailable />
+                  )}
+                </div>
+              ) : (
+                <VisitsList
+                  visits={filteredVisits}
+                  isReadOnly={isReadOnly}
+                  activeFilter={activeFilter}
+                  onReject={rejectVisit}
+                  onCheckIn={checkInVisit}
+                  onCheckOut={checkOutVisit}
+                  onView={setSelectedVisitId}
+                />
+              )}
+            </div>
 
             {hasMore && !search.isActive ? (
               <LoadMoreButton isLoading={isLoadingMore} onClick={loadMore} />

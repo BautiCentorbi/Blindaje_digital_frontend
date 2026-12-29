@@ -373,7 +373,7 @@ export function ManualEntryModal({
                 <button
                   type="submit"
                   disabled={!canSubmit || isSubmitting}
-                  className={buttonClass("primary", "min-h-14 w-full text-base")}
+                  className={buttonClass("primary", "w-full", "lg")}
                 >
                   {isSubmitting ? "Registrando..." : "Registrar y pedir autorización"}
                 </button>

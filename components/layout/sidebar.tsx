@@ -84,7 +84,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
               onNavigate?.();
               leaveMember();
             }}
-            className={buttonClass("secondary", "mb-3 min-h-11 w-full")}
+            className={buttonClass("secondary", "mb-3 w-full", "sm")}
           >
             Cambiar de persona
           </button>
@@ -93,7 +93,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         <button
           type="button"
           onClick={handleLogout}
-          className={buttonClass("secondary", "min-h-11 w-full")}
+          className={buttonClass("secondary", "w-full", "sm")}
         >
           <LogOut aria-hidden className="h-4 w-4" />
           Cerrar sesión

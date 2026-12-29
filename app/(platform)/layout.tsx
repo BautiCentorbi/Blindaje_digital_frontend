@@ -14,9 +14,15 @@ export default function PlatformLayout({
     <ProtectedRoute>
       <GuardVisitsProvider>
         <AppShell>{children}</AppShell>
-        <AnswerAlerts />
-        <StationReadings />
-        <StaffAlerts />
+        {/* Todos los avisos comparten este lugar para no taparse entre sí ni tapar, en el
+            teléfono, la barra de acciones. Sus ventanas van por encima de todo. Quien está
+            en la puerta va primero: su aviso tiene que verse sin desplazar. */}
+        <div className="pointer-events-none fixed inset-0 z-[60] flex flex-col gap-2 overflow-y-auto p-4 max-md:[body:has([data-thumb-bar])_&]:bottom-[calc(5.25rem+env(safe-area-inset-bottom))]">
+          <StationReadings />
+          <AnswerAlerts />
+          <div className="flex-1" />
+          <StaffAlerts />
+        </div>
       </GuardVisitsProvider>
     </ProtectedRoute>
   );

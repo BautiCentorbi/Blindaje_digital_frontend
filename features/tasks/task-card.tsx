@@ -53,7 +53,7 @@ export function TaskCard({ task, isAdmin, onSaved }: TaskCardProps) {
       {task.place || task.dueAt ? (
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-base">
           {task.place ? (
-            <span className="inline-flex min-w-0 items-center gap-1.5 break-words text-body">
+            <span className="inline-flex min-w-0 items-center gap-1.5 wrap-anywhere text-body">
               <MapPin aria-hidden className="h-4 w-4 shrink-0" />
               {task.place}
             </span>

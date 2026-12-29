@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { connectRealtime } from "@/lib/api/realtime";
 import type { StationReading } from "@/lib/api/station";
 import { useAuth } from "@/lib/auth/auth-context";
@@ -52,15 +52,24 @@ function Readings() {
     [],
   );
 
-  const visible = waiting.filter(
-    ({ readAt }) => now - new Date(readAt).getTime() < EXPIRY_MS,
-  );
+  // La lectura más nueva va primero: es quien está en la puerta ahora.
+  const visible = waiting
+    .filter(({ readAt }) => now - new Date(readAt).getTime() < EXPIRY_MS)
+    .reverse();
+  const listRef = useRef<HTMLDivElement>(null);
+  const newestId = visible[0]?.id;
+
+  // Si se habían recorrido los demás avisos, vuelve a mostrar el de la puerta.
+  useEffect(() => {
+    if (newestId) listRef.current?.scrollIntoView({ block: "start" });
+  }, [newestId]);
 
   return (
     <>
       <div
+        ref={listRef}
         aria-live="assertive"
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-[60] mx-auto flex max-h-dvh w-full max-w-lg flex-col gap-2 overflow-y-auto p-4"
+        className="flex w-full scroll-mt-4 max-w-lg shrink-0 flex-col gap-2 self-center"
       >
         {visible.map((reading) => (
           <div
@@ -82,7 +91,7 @@ function Readings() {
                   setCurrent(reading);
                   dismiss(reading.id);
                 }}
-                className={buttonClass("primary", "flex-auto")}
+                className={buttonClass("highlight", "flex-auto")}
               >
                 Atender
               </button>
