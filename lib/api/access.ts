@@ -19,15 +19,16 @@ export type ResidentMovement = {
   registeredBy: string;
 };
 
-const post = <T>(path: string, body: unknown) =>
-  apiFetch<T>(`/api/access${path}`, {
-    method: "POST",
-    body: JSON.stringify(body),
-  });
+const post = <T>(path: string, body: unknown, changesNothing = false) =>
+  apiFetch<T>(
+    `/api/access${path}`,
+    { method: "POST", body: JSON.stringify(body) },
+    { changesNothing },
+  );
 
 /** Vacío si el DNI no es de un residente del barrio. */
 export const identifyResident = (document: string) =>
-  post<IdentifiedResident[]>("/identify", { document });
+  post<IdentifiedResident[]>("/identify", { document }, true);
 export const registerResidentMovement = (
   memberId: number,
   document: string,

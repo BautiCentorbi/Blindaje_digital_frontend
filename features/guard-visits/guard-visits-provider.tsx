@@ -19,9 +19,11 @@ import {
   type ManualVisitInput,
   type VehicleEntry,
 } from "@/lib/api/visits";
+import { isUnconfirmed } from "@/lib/api/client";
 import { playChime } from "@/lib/chime";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useLiveVisits } from "@/shared/hooks/use-live-visits";
+import { buttonClass } from "@/shared/ui/button-class";
 
 /** Al volver de una desconexión larga no se avisa lo que ya es viejo. */
 const RECENT_MS = 60 * 60_000;
@@ -41,6 +43,8 @@ type GuardVisitsContextValue = {
   /** Pedidos que la casa respondió, o que vencieron, y la guardia todavía no vio. */
   answeredIds: string[];
   dismissAnswer: (visitId: string) => void;
+  /** Rechazos de los que no llegó respuesta: pueden haber quedado igual. */
+  unconfirmedRejectionIds: string[];
   rejectVisit: (visitId: string, note: string) => Promise<boolean>;
   checkInVisit: (
     visitId: string,
@@ -63,11 +67,15 @@ export function GuardVisitsProvider({ children }: { children: ReactNode }) {
   const isGuard = user?.role === "guard";
   const [answeredIds, setAnsweredIds] = useState<string[]>([]);
   const rejectedHere = useRef(new Set<string>());
+  const [unconfirmedRejectionIds, setUnconfirmedRejectionIds] = useState<string[]>([]);
 
   const handleAnswered = useCallback(
     (visit: VisitItem) => {
+      // Si rechazó la casa hay que avisar, aunque desde acá también se haya intentado.
       const isOwn =
-        visit.status === "rejected" && rejectedHere.current.has(visit.id);
+        visit.status === "rejected" &&
+        visit.decidedBy === "La guardia" &&
+        rejectedHere.current.has(visit.id);
       const isOld =
         visit.scheduledAt !== undefined &&
         Date.now() - new Date(visit.scheduledAt).getTime() > RECENT_MS;
@@ -108,16 +116,25 @@ export function GuardVisitsProvider({ children }: { children: ReactNode }) {
       isLoading,
       answeredIds,
       dismissAnswer,
+      unconfirmedRejectionIds,
       rejectVisit: async (visitId: string, note: string) => {
         rejectedHere.current.add(visitId);
+        /** Un intento anterior sin respuesta pudo haber llegado: sigue siendo propio. */
+        const mayBeDone = unconfirmedRejectionIds.includes(visitId);
         const name = visits.find(({ id }) => id === visitId)?.visitorName;
-        const done = await runAction(
-          () => rejectVisit(visitId, note),
+        return runAction(
+          () =>
+            rejectVisit(visitId, note).catch((cause) => {
+              if (isUnconfirmed(cause)) {
+                setUnconfirmedRejectionIds((ids) => [...ids, visitId]);
+              } else if (!mayBeDone) {
+                // El servidor lo negó: un rechazo que se vea después es de otra persona.
+                rejectedHere.current.delete(visitId);
+              }
+              throw cause;
+            }),
           name && `Rechazo de ${name}`,
         );
-        // Si falló, todavía puede rechazarla la casa: de eso sí hay que avisar.
-        if (!done) rejectedHere.current.delete(visitId);
-        return done;
       },
       checkInVisit: (visitId: string, vehicle?: VehicleEntry | null) =>
         runAction(() => registerEntry(visitId, vehicle)),
@@ -141,6 +158,7 @@ export function GuardVisitsProvider({ children }: { children: ReactNode }) {
       isLoading,
       answeredIds,
       dismissAnswer,
+      unconfirmedRejectionIds,
       runAction,
     ],
   );
@@ -148,24 +166,30 @@ export function GuardVisitsProvider({ children }: { children: ReactNode }) {
   return (
     <GuardVisitsContext.Provider value={value}>
       {children}
-
-      {error ? (
-        <div
-          role="alert"
-          className="fixed left-1/2 top-4 z-[70] flex w-[min(520px,calc(100vw-2rem))] -translate-x-1/2 items-center justify-between gap-3 rounded-card border border-no-line bg-no-soft px-4 py-2 text-sm font-semibold text-no shadow-raised"
-        >
-          <span>{error}</span>
-          <button
-            type="button"
-            onClick={clearError}
-            className="min-h-11 shrink-0 px-1 underline"
-          >
-            Cerrar
-          </button>
-        </div>
-      ) : null}
-
     </GuardVisitsContext.Provider>
+  );
+}
+
+/** Por qué falló la última acción. Va con los demás avisos, para no tapar ninguno. */
+export function VisitError() {
+  const { error, clearError } = useGuardVisits();
+  if (!error) return null;
+
+  return (
+    <div
+      role="alert"
+      className="pointer-events-auto flow-root w-full max-w-lg shrink-0 self-center rounded-card border border-no-line bg-no-soft px-4 py-3 text-sm font-semibold text-no shadow-raised"
+    >
+      {/* Primero y flotando: queda arriba a la vista por largo que sea el texto. */}
+      <button
+        type="button"
+        onClick={clearError}
+        className={buttonClass("secondary", "float-right ml-3", "sm")}
+      >
+        Cerrar
+      </button>
+      <p className="wrap-anywhere">{error}</p>
+    </div>
   );
 }
 

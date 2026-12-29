@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getErrorMessage } from "@/lib/api/client";
+import { ApiError, getErrorMessage, isUnconfirmed } from "@/lib/api/client";
 import { connectRealtime } from "@/lib/api/realtime";
 import { VISITS_PAGE_SIZE } from "@/lib/api/visits";
 import { isClosed } from "@/lib/visits";
@@ -181,10 +181,13 @@ export function useLiveVisits(
       } catch (cause) {
         const message = getErrorMessage(cause);
         setActionError(subject ? `${subject}: ${message}` : message);
+        // Pudo haberse hecho igual, o (409) la visita ya cambió: la lista muestra cómo quedó.
+        const isOutdated = cause instanceof ApiError && cause.status === 409;
+        if (isOutdated || isUnconfirmed(cause)) refresh().catch(() => {});
         return false;
       }
     },
-    [upsertVisit],
+    [upsertVisit, refresh],
   );
 
   const loadMore = useCallback(async () => {

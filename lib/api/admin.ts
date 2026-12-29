@@ -63,9 +63,10 @@ export async function fetchVisitorVisits(
   const { visits, hasMore } = await apiFetch<{
     visits: BackendVisit[];
     hasMore: boolean;
-  }>("/api/admin/visits-report/visitor", {
-    method: "POST",
-    body: JSON.stringify({ document, days }),
-  });
+  }>(
+    "/api/admin/visits-report/visitor",
+    { method: "POST", body: JSON.stringify({ document, days }) },
+    { changesNothing: true },
+  );
   return { visits: visits.map(mapBackendVisit), hasMore };
 }

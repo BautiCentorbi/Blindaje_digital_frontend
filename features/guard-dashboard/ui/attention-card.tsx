@@ -34,8 +34,14 @@ function describeLost({ visitorName, status, decidedBy }: VisitItem) {
 
 /** Quien está en la puerta o esperando respuesta: lo primero que hay que atender. */
 export function AttentionCard() {
-  const { visits, isLoaded, isLoading, checkInVisit, rejectVisit } =
-    useGuardVisits();
+  const {
+    visits,
+    isLoaded,
+    isLoading,
+    unconfirmedRejectionIds,
+    checkInVisit,
+    rejectVisit,
+  } = useGuardVisits();
   const { atDoor, unanswered } = groupOpenVisits(visits);
   const waiting = [...atDoor, ...unanswered];
   const freshIds = useFreshIds(
@@ -65,6 +71,8 @@ export function AttentionCard() {
     rejecting && !sendingIds.includes(rejecting.id) && !waiting.some(({ id }) => id === rejecting.id)
       ? (visits.find(({ id }) => id === rejecting.id) ?? rejecting)
       : null;
+  // Sin respuesta del servidor no se sabe si el rechazo llegó: solo se dice cómo quedó.
+  const isUnconfirmed = lost !== null && unconfirmedRejectionIds.includes(lost.id);
 
   return (
     <PanelCard
@@ -79,7 +87,11 @@ export function AttentionCard() {
       {lost ? (
         <div role="alert" className="mt-3 rounded-control bg-wait-soft p-3">
           <p className="wrap-anywhere text-base font-semibold text-wait">
-            {describeLost(lost)} Tu rechazo no se envió.
+            {!isUnconfirmed
+              ? `${describeLost(lost)} Tu rechazo no se envió.`
+              : lost.status === "rejected" && lost.decidedBy === "La guardia"
+                ? `El ingreso de ${lost.visitorName} quedó rechazado.`
+                : describeLost(lost)}
           </p>
           <button
             type="button"

@@ -1,6 +1,6 @@
 import type { VisitItem, VisitStatus } from "@/entities/visit/visit";
 import { formatUnit } from "@/lib/units";
-import { apiFetch } from "./client";
+import { apiFetch, PHOTO_TIMEOUT_MS } from "./client";
 
 export type BackendVisit = {
   id: number;
@@ -123,11 +123,19 @@ async function fetchList(path: string): Promise<VisitItem[]> {
   return data.map(mapBackendVisit);
 }
 
-async function postVisit(path: string, body?: unknown): Promise<VisitItem> {
-  const data = await apiFetch<BackendVisit>(path, {
-    method: "POST",
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+async function postVisit(
+  path: string,
+  body?: unknown,
+  timeoutMs?: number,
+): Promise<VisitItem> {
+  const data = await apiFetch<BackendVisit>(
+    path,
+    {
+      method: "POST",
+      body: body === undefined ? undefined : JSON.stringify(body),
+    },
+    { timeoutMs },
+  );
   return mapBackendVisit(data);
 }
 
@@ -144,10 +152,11 @@ export const fetchOwnVisits = (before?: string) =>
   fetchPage("/api/visits/mis-visitas", before);
 
 export async function searchVisits(text: string): Promise<VisitItem[]> {
-  const data = await apiFetch<BackendVisit[]>("/api/visits/search", {
-    method: "POST",
-    body: JSON.stringify({ text }),
-  });
+  const data = await apiFetch<BackendVisit[]>(
+    "/api/visits/search",
+    { method: "POST", body: JSON.stringify({ text }) },
+    { changesNothing: true },
+  );
   return data.map(mapBackendVisit);
 }
 
@@ -159,10 +168,11 @@ export type VisitorHistory = {
 };
 
 export const fetchVisitorHistory = (document: string) =>
-  apiFetch<VisitorHistory>("/api/visits/history", {
-    method: "POST",
-    body: JSON.stringify({ document }),
-  });
+  apiFetch<VisitorHistory>(
+    "/api/visits/history",
+    { method: "POST", body: JSON.stringify({ document }) },
+    { changesNothing: true },
+  );
 export const fetchResidents = () =>
   apiFetch<ResidentOption[]>("/api/residents");
 
@@ -173,10 +183,11 @@ const toPayload = ({ plate, licensePhoto }: VehicleEntry) => ({
 });
 
 export const registerManualVisit = (input: ManualVisitInput) =>
-  postVisit("/api/visits/manual", {
-    ...input,
-    vehicle: input.vehicle && toPayload(input.vehicle),
-  });
+  postVisit(
+    "/api/visits/manual",
+    { ...input, vehicle: input.vehicle && toPayload(input.vehicle) },
+    input.vehicle ? PHOTO_TIMEOUT_MS : undefined,
+  );
 export const announceVisit = (input: AnnouncedVisitInput) =>
   postVisit("/api/visits", input);
 export const cancelVisit = (id: string) =>
@@ -187,12 +198,16 @@ export const rejectVisit = (id: string, note: string) =>
   postVisit(`/api/visits/${id}/reject`, { note });
 /** null es a pie; si no se indica, entra con lo que se registró al pedir la autorización. */
 export const registerEntry = (id: string, vehicle?: VehicleEntry | null) =>
-  postVisit(`/api/visits/${id}/entry`, {
-    vehicle: vehicle && toPayload(vehicle),
-  });
+  postVisit(
+    `/api/visits/${id}/entry`,
+    { vehicle: vehicle && toPayload(vehicle) },
+    vehicle ? PHOTO_TIMEOUT_MS : undefined,
+  );
 export async function fetchLicensePhoto(id: string) {
   const { image } = await apiFetch<{ image: string }>(
     `/api/visits/${id}/license-photo`,
+    undefined,
+    { timeoutMs: PHOTO_TIMEOUT_MS },
   );
   return JPEG_PREFIX + image;
 }

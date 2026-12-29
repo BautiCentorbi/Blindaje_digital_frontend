@@ -30,10 +30,10 @@ export const fetchMembers = () => apiFetch<HouseholdMember[]>(MEMBERS);
 export const addMember = (input: NewMemberInput) =>
   send<HouseholdMember>("POST", MEMBERS, input);
 export const startMemberSession = (id: number, pin: string) =>
-  send<SessionTokens & { member: SessionMember }>(
-    "POST",
+  apiFetch<SessionTokens & { member: SessionMember }>(
     `${MEMBERS}/${id}/session`,
-    { pin },
+    { method: "POST", body: JSON.stringify({ pin }) },
+    { changesNothing: true },
   );
 export const changeMemberPin = (id: number, pin: string) =>
   send<{
@@ -44,6 +44,10 @@ export const changeMemberPin = (id: number, pin: string) =>
 export const setMemberDocument = (id: number, document: string | null) =>
   send<HouseholdMember>("PUT", `${MEMBERS}/${id}/document`, { document });
 export const leaveMemberSession = () =>
-  send<SessionTokens>("POST", "/api/household/session/leave");
+  apiFetch<SessionTokens>(
+    "/api/household/session/leave",
+    { method: "POST" },
+    { changesNothing: true },
+  );
 export const removeMember = (id: number) =>
   send<HouseholdMember>("DELETE", `${MEMBERS}/${id}`);

@@ -67,6 +67,8 @@ test("la administración ve quién viene seguido y abre sus visitas", async ({
 
   const visits = admin.getByRole("dialog", { name: VISITOR_NAME });
   await expect(visits.getByRole("alert")).toContainText("No se pudo conectar");
+  // Solo consultaba: no hay nada guardado que revisar.
+  await expect(visits.getByRole("alert")).not.toContainText("se guardó");
   await visits.getByRole("button", { name: "Reintentar" }).click();
   await expect(visits.getByRole("article")).toHaveCount(3);
   await admin.keyboard.press("Escape");

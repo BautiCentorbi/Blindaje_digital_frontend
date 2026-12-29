@@ -1,4 +1,4 @@
-import type { APIRequestContext } from "@playwright/test";
+import type { APIRequestContext, Route } from "@playwright/test";
 import {
   askHouse,
   expect,
@@ -558,4 +558,150 @@ test("una recarga automática que sale bien borra el error de carga, no el de un
   });
   await expect(attention).toContainText("Visita 2");
   await expect(failure).toContainText("Rechazo de Visita 1");
+});
+
+test("un pedido que nunca responde libera el botón y avisa que no se pudo confirmar", async ({
+  openAs,
+  neighborhood,
+  request,
+}) => {
+  const { guard, resident } = neighborhood.accounts;
+  await askFor(request, guard.tokens.token, resident.id, 1);
+
+  const page = await openAs("guard", "/login");
+  // El reloj de la prueba permite adelantar el tiempo límite sin esperarlo.
+  await page.clock.install();
+  await page.goto("/guardia");
+  const attention = page.locator("#atencion");
+  await attention.getByRole("button", { name: "Rechazar a Visita 1" }).click();
+  await page.route("**/reject", () => {});
+  const sent = page.waitForRequest("**/reject");
+  await attention.getByRole("button", { name: "Rechazar ingreso" }).click();
+  await sent;
+  await expect(attention.getByRole("button", { name: "Rechazando..." })).toBeDisabled();
+
+  await page.clock.fastForward(20_000);
+  await expect(
+    page.getByRole("alert").filter({ hasText: "no pudimos confirmar si se guardó" }),
+  ).toBeVisible();
+  await expect(attention.getByRole("button", { name: "Rechazar ingreso" })).toBeEnabled();
+});
+
+test("un rechazo que llegó sin que volviera la respuesta figura como rechazado", async ({
+  openAs,
+  neighborhood,
+  request,
+}) => {
+  const { guard, resident } = neighborhood.accounts;
+  await askFor(request, guard.tokens.token, resident.id, 1);
+
+  const page = await openAs("guard", "/login");
+  // Sin avisos en vivo: el estado real solo puede llegar con la recarga de la lista.
+  await page.routeWebSocket(/\/ws$/, () => {});
+  await page.route("**/reject", async (route) => {
+    await route.fetch();
+    await route.abort();
+  });
+  await page.goto("/guardia");
+  const attention = page.locator("#atencion");
+  await attention.getByRole("button", { name: "Rechazar a Visita 1" }).click();
+  await attention.getByRole("button", { name: "Rechazar ingreso" }).click();
+
+  await expect(attention.getByRole("alert")).toContainText(
+    "El ingreso de Visita 1 quedó rechazado.",
+  );
+  await expect(attention.getByRole("alert")).not.toContainText("no se envió");
+  // La recarga no borra el error, ni avisa como ajeno el rechazo propio.
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Rechazo de Visita 1" }),
+  ).toBeVisible();
+  await expect(page.getByText("Ingreso rechazado", { exact: true })).toBeHidden();
+});
+
+for (const { title, fail, isDenied } of [
+  {
+    title: "no salió",
+    fail: (route: Route) => route.abort(),
+    isDenied: false,
+  },
+  {
+    title: "el servidor negó",
+    fail: (route: Route) => route.fulfill({ status: 409, json: { message: "No se puede" } }),
+    isDenied: true,
+  },
+]) {
+  test(`si después de un rechazo que ${title} rechaza la casa, se dice qué pasó`, async ({
+    openAs,
+    neighborhood,
+    request,
+  }) => {
+    const { guard, resident } = neighborhood.accounts;
+    const [id] = await askFor(request, guard.tokens.token, resident.id, 1);
+
+    const page = await openAs("guard");
+    await waitUntilLive(page);
+    const attention = page.locator("#atencion");
+    await page.route("**/reject", fail);
+    await attention.getByRole("button", { name: "Rechazar a Visita 1" }).click();
+    await attention.getByRole("button", { name: "Rechazar ingreso" }).click();
+    await expect(attention.getByRole("button", { name: "Rechazar ingreso" })).toBeEnabled();
+
+    await call(request, resident.tokens.token, `/visits/${id}/reject`, {});
+    const notice = attention.getByRole("alert");
+    await expect(notice).toContainText("rechazó el ingreso de Visita 1.");
+    // Solo se asegura que no se envió cuando el servidor contestó que no.
+    await expect(notice.getByText("Tu rechazo no se envió")).toHaveCount(isDenied ? 1 : 0);
+    await expect(page.getByText("Ingreso rechazado", { exact: true })).toBeVisible();
+  });
+}
+
+test("reintentar un rechazo que ya había llegado actualiza la fila sin avisarlo como ajeno", async ({
+  openAs,
+  neighborhood,
+  request,
+}) => {
+  const { guard, resident } = neighborhood.accounts;
+  await askFor(request, guard.tokens.token, resident.id, 1);
+
+  const page = await openAs("guard", "/login");
+  let isOnline = true;
+  const connections: { close: () => Promise<void> }[] = [];
+  await page.routeWebSocket(/\/ws$/, (socket) => {
+    if (!isOnline) return void socket.close();
+    socket.connectToServer();
+    connections.push(socket);
+  });
+  await page.goto("/guardia");
+  const attention = page.locator("#atencion");
+  await attention.getByRole("button", { name: "Rechazar a Visita 1" }).click();
+
+  // Se corta todo justo después de que el servidor recibe el rechazo.
+  isOnline = false;
+  await Promise.all(connections.map((socket) => socket.close()));
+  await page.route(VISITS, (route) => route.abort());
+  await page.route(
+    "**/reject",
+    async (route) => {
+      await route.fetch();
+      await route.abort();
+    },
+    { times: 1 },
+  );
+  const reloadFailed = page.waitForEvent("requestfailed", (failed) =>
+    failed.url().endsWith("/backend/api/visits"),
+  );
+  const confirm = attention.getByRole("button", { name: "Rechazar ingreso" });
+  await confirm.click();
+  await reloadFailed;
+
+  // Vuelven los pedidos, todavía sin avisos en vivo: el reintento recibe un 409.
+  await page.unroute(VISITS);
+  await confirm.click();
+  await expect(attention.getByRole("alert")).toContainText(
+    "El ingreso de Visita 1 quedó rechazado.",
+  );
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Rechazo de Visita 1" }),
+  ).toContainText("ya ingresó o está cerrada");
+  await expect(page.getByText("Ingreso rechazado", { exact: true })).toBeHidden();
 });
