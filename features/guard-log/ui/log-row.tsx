@@ -230,7 +230,9 @@ export function LogRow({ entry }: { entry: LogEntry }) {
             {label}
             {entry.important ? (
               <span className="ml-2 rounded-full bg-wait-soft px-2 py-0.5 text-xs font-semibold text-wait">
-                Importante
+                {entry.actorRole === "ADMIN"
+                  ? "Aviso a los guardias"
+                  : "Importante"}
               </span>
             ) : null}
           </p>

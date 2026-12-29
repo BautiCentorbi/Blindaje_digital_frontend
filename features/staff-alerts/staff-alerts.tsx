@@ -22,8 +22,9 @@ type Alert = {
 
 /**
  * Avisos en cualquier pantalla, con un sonido. A la administración: cada novedad del personal y
- * cada tarea que se termina. A guardias y supervisores: cada tarea que les asignan. Con la app
- * cerrada llegan como notificación del teléfono las tareas y las novedades importantes.
+ * cada tarea que se termina. A guardias y supervisores: cada tarea que les asignan y cada aviso
+ * que la administración les dirige. Con la app cerrada llegan como notificación del teléfono las
+ * tareas y las novedades importantes.
  */
 export function StaffAlerts() {
   const { user } = useAuth();
@@ -50,21 +51,24 @@ export function StaffAlerts() {
     const disconnect = connectRealtime({
       onLog: (entry) => {
         // Las propias no hace falta avisarlas.
-        if (
-          !isAdmin ||
-          entry.type !== "GUARD_NOTE" ||
-          entry.actorName === myName
-        ) {
-          return;
-        }
+        if (entry.type !== "GUARD_NOTE" || entry.actorName === myName) return;
+        // Importante y de la administración: es un aviso para la puerta.
+        const isForGate = entry.important && entry.actorRole === "ADMIN";
+        if (!isAdmin && !isForGate) return;
         show({
           key: `note-${entry.id}`,
-          heading: entry.important ? "Novedad importante" : "Novedad",
+          heading: isForGate
+            ? isAdmin
+              ? "Aviso a los guardias"
+              : "Aviso de la administración"
+            : entry.important
+              ? "Novedad importante"
+              : "Novedad",
           text: entry.note ?? "",
           byline: entry.actorName && `Escribió: ${entry.actorName}`,
-          href: "/administracion/bitacora",
+          href: isAdmin ? "/administracion/bitacora" : "/guardia/bitacora",
           linkLabel: "Ver en la bitácora",
-          isUrgent: entry.important,
+          isUrgent: isForGate ? isGateStaff : entry.important,
         });
       },
       onTask: (task) => {

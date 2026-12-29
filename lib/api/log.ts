@@ -42,7 +42,7 @@ export type LogEntry = {
   actorRole: string | null;
   /** En los cambios de cuentas, el tipo de la cuenta afectada. */
   accountRole: string | null;
-  /** Novedad que avisa a la administración en el teléfono. */
+  /** Novedad que avisa en el teléfono: a la administración o, si la escribió ella, a los guardias. */
   important: boolean;
 };
 
@@ -70,10 +70,27 @@ function groupOf(type: LogType): LogGroup {
 export const isInGroup = (entry: LogEntry, group?: LogGroup) =>
   !group || groupOf(entry.type) === group;
 
-export const addGuardNote = (note: string, important: boolean) =>
+/** A quién avisa una novedad de la administración. */
+export type NoteRecipient =
+  | "NOBODY"
+  | "GUARDS"
+  | "ALL_RESIDENCES"
+  | "RESIDENCE";
+
+export const addGuardNote = (input: {
+  note: string;
+  /** El personal de la puerta: avisa a la administración. */
+  important?: boolean;
+  /** Solo la administración. */
+  to?: NoteRecipient;
+  /** Para las residencias, lo mismo que pide un comunicado. */
+  title?: string;
+  requestId?: string;
+  residentId?: number;
+}) =>
   apiFetch<LogEntry>("/api/log/notes", {
     method: "POST",
-    body: JSON.stringify({ note, important }),
+    body: JSON.stringify(input),
   });
 
 /** De lo más nuevo a lo más viejo, a partir del registro `before`. */

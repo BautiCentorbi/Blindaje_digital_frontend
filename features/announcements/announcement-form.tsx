@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { sendAnnouncement, type Announcement } from "@/lib/api/announcements";
 import { getErrorMessage } from "@/lib/api/client";
-import { fetchResidents, type ResidentOption } from "@/lib/api/visits";
-import { formatUnit } from "@/lib/units";
-
-const residenceName = ({ fullName, unit }: ResidentOption) =>
-  unit ? `${formatUnit(unit)} · ${fullName}` : fullName;
+import {
+  ResidenceSelect,
+  residenceName,
+  useResidents,
+} from "./residence-select";
 
 const FIELD =
   "w-full rounded-2xl border border-[#dddde6] bg-white px-4 py-3 text-base text-[#1f1f24] outline-none placeholder:text-[#767680] focus:border-violet-500 focus:ring-4 focus:ring-violet-500/10 disabled:bg-[#f7f7fa]";
@@ -21,7 +21,7 @@ export function AnnouncementForm({
   const formId = useId();
   /** El mismo hasta que se envía o cambia el texto: reintentar no lo manda dos veces. */
   const requestId = useRef<string | null>(null);
-  const [residents, setResidents] = useState<ResidentOption[]>([]);
+  const residence = useResidents();
   const [residentId, setResidentId] = useState("");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -31,20 +31,9 @@ export function AnnouncementForm({
   const [isSent, setIsSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isWriting = step === "writing";
-  const recipient = residents.find(({ id }) => String(id) === residentId);
-
-  useEffect(() => {
-    let active = true;
-    fetchResidents()
-      .then((list) => {
-        if (active) setResidents(list);
-      })
-      // Sin la lista se puede escribir igual a todas.
-      .catch(console.error);
-    return () => {
-      active = false;
-    };
-  }, []);
+  const recipient = residence.residents.find(
+    ({ id }) => String(id) === residentId,
+  );
 
   function handleReview(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -94,7 +83,9 @@ export function AnnouncementForm({
         >
           Para
         </label>
-        <select
+        <ResidenceSelect
+          {...residence}
+          emptyLabel="Todas las residencias"
           id={`${formId}-to`}
           value={residentId}
           onChange={(event) => {
@@ -103,14 +94,7 @@ export function AnnouncementForm({
           }}
           disabled={!isWriting}
           className={FIELD}
-        >
-          <option value="">Todas las residencias</option>
-          {residents.map((resident) => (
-            <option key={resident.id} value={resident.id}>
-              {residenceName(resident)}
-            </option>
-          ))}
-        </select>
+        />
       </div>
       <div className="space-y-2">
         <label

@@ -28,11 +28,11 @@ export const adminPushMessages: Record<PushState, string> = {
     "Este navegador no puede recibir avisos. Las novedades se ven en la bitácora.",
 };
 
-/** Guardias y supervisores reciben en el teléfono las tareas que les asignan. */
+/** Guardias y supervisores reciben en el teléfono sus tareas y los avisos de la administración. */
 export const staffPushMessages: Record<PushState, string> = {
   ...residentMessages,
-  on: "Este dispositivo avisa cuando te asignan una tarea, aunque la app esté cerrada.",
-  off: "Enterate cuando te asignan una tarea, aunque tengas la app cerrada.",
+  on: "Este dispositivo avisa cuando te asignan una tarea o la administración les avisa algo a los guardias, aunque la app esté cerrada.",
+  off: "Enterate cuando te asignan una tarea o la administración les avisa algo a los guardias, aunque tengas la app cerrada.",
   unavailable:
     "Este navegador no puede recibir avisos. Las tareas se ven en esta sección.",
 };
